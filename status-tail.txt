@@ -1,35 +1,3 @@
-> Task :kit:prepareComposeResourcesTaskForCommonMain NO-SOURCE
-> Task :kit:generateResourceAccessorsForCommonMain SKIPPED
-> Task :kit:convertXmlValueResourcesForIosArm64Main NO-SOURCE
-> Task :kit:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
-> Task :kit:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
-> Task :kit:generateResourceAccessorsForIosArm64Main SKIPPED
-> Task :kit:convertXmlValueResourcesForIosMain NO-SOURCE
-> Task :kit:copyNonXmlValueResourcesForIosMain NO-SOURCE
-> Task :kit:prepareComposeResourcesTaskForIosMain NO-SOURCE
-> Task :kit:generateResourceAccessorsForIosMain SKIPPED
-> Task :kit:convertXmlValueResourcesForNativeMain NO-SOURCE
-> Task :kit:copyNonXmlValueResourcesForNativeMain NO-SOURCE
-> Task :kit:prepareComposeResourcesTaskForNativeMain NO-SOURCE
-> Task :kit:generateResourceAccessorsForNativeMain SKIPPED
-> Task :kit:generateActualResourceCollectorsForIosArm64Main SKIPPED
-> Task :kit:generateComposeResClass SKIPPED
-> Task :kit:generateExpectResourceCollectorsForCommonMain SKIPPED
-
-> Task :app:checkIosArm64MainComposeLibrariesCompatibility
-w: Skiko dependencies' versions are incompatible.
-    io.coil-kt.coil3:coil-core-iosarm64:3.6.3
-    \--- org.jetbrains.skiko:skiko:0.150.1 -> 0.156.1
-
-This may lead to compilation errors or unexpected behavior at runtime.
-Such version mismatch might be caused by dependency constraints in one of the included libraries.
-You can inspect resulted dependencies tree via `./gradlew :app:dependencies  --configuration iosArm64CompileKlibraries`.
-See more details in Gradle documentation: https://docs.gradle.org/current/userguide/viewing_debugging_dependencies.html#sec:listing-dependencies
-If the mismatch is expected, you can exclude a library from this check:
-    compose { dependencyCompatibility { exclude("<group>") } }
-
-Note: Skiko is considered implementation detail in Compose Multiplatform and might be incompatible across versions.
-Please align Skiko dependencies to the same version. If possible, avoid direct Skiko references and use Compose APIs instead.
 
 
 > Task :app:kmpPartiallyResolvedDependenciesChecker
@@ -41,35 +9,37 @@ Kotlin/Native bundle directory /home/runner/.konan/kotlin-native-prebuilt-linux-
 > Task :platform:downloadKotlinNativeDistribution
 > Task :app:downloadKotlinNativeDistribution
 > Task :kit:downloadKotlinNativeDistribution
-> Task :app:convertXmlValueResourcesForAppleMain NO-SOURCE
-> Task :app:convertXmlValueResourcesForCommonMain NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForAppleMain NO-SOURCE
 > Task :app:convertXmlValueResourcesForIosArm64Main NO-SOURCE
+> Task :app:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :app:convertXmlValueResourcesForAppleMain NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForCommonMain NO-SOURCE
-> Task :app:prepareComposeResourcesTaskForAppleMain NO-SOURCE
-> Task :app:generateResourceAccessorsForAppleMain SKIPPED
 > Task :app:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
 > Task :app:generateResourceAccessorsForIosArm64Main SKIPPED
 > Task :app:prepareComposeResourcesTaskForCommonMain NO-SOURCE
-> Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:generateResourceAccessorsForCommonMain SKIPPED
-> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
+> Task :app:prepareComposeResourcesTaskForAppleMain NO-SOURCE
+> Task :app:generateResourceAccessorsForAppleMain SKIPPED
+> Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
+> Task :app:convertXmlValueResourcesForNativeMain NO-SOURCE
 > Task :app:generateComposeResClass SKIPPED
 > Task :app:generateExpectResourceCollectorsForCommonMain SKIPPED
-> Task :app:convertXmlValueResourcesForNativeMain NO-SOURCE
+> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForNativeMain NO-SOURCE
-> Task :app:prepareComposeResourcesTaskForIosMain NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForNativeMain NO-SOURCE
 > Task :app:generateResourceAccessorsForNativeMain SKIPPED
+> Task :app:prepareComposeResourcesTaskForIosMain NO-SOURCE
 > Task :app:generateResourceAccessorsForIosMain SKIPPED
 > Task :app:generateActualResourceCollectorsForIosArm64Main SKIPPED
 > Task :core:exportCrossCompilationMetadataForIosArm64ApiElements
 > Task :kit:exportCrossCompilationMetadataForIosArm64ApiElements
 
 > Task :platform:compileKotlinIosArm64 FAILED
-e: file:///home/runner/work/CopyCu/CopyCu/platform/src/iosMain/kotlin/com/jmcomiccu/platform/TextEncoding.ios.kt:6:28 Unresolved reference 'NSViewController'.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798392782525.json
+e: file:///home/runner/work/CopyCu/CopyCu/platform/src/iosMain/kotlin/com/jmcomiccu/platform/TextEncoding.ios.kt:12:26 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/CopyCu/CopyCu/platform/src/iosMain/kotlin/com/jmcomiccu/platform/TextEncoding.ios.kt:13:40 Unresolved reference 'create'.
+e: file:///home/runner/work/CopyCu/CopyCu/platform/src/iosMain/kotlin/com/jmcomiccu/platform/TextEncoding.ios.kt:15:18 Unresolved reference 'create'.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798392881410.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/CopyCu/CopyCu/build/reports/problems/problems-report.html
 
@@ -112,6 +82,36 @@ org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':platfor
 	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:475)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:392)
+	at org.gradle.execution.plan.DefaultPlanExecutor.process(DefaultPlanExecutor.java:118)
+	at org.gradle.execution.DefaultBuildWorkExecutor.executePlan(DefaultBuildWorkExecutor.java:143)
+	at org.gradle.execution.DefaultBuildWorkExecutor.displayOrExecutePlan(DefaultBuildWorkExecutor.java:128)
+	at org.gradle.execution.DefaultBuildWorkExecutor$1.call(DefaultBuildWorkExecutor.java:79)
+	at org.gradle.execution.DefaultBuildWorkExecutor$1.call(DefaultBuildWorkExecutor.java:75)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.execution.DefaultBuildWorkExecutor.execute(DefaultBuildWorkExecutor.java:75)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$executeTasks$0(DefaultBuildLifecycleController.java:322)
+	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:324)
+	at org.gradle.internal.model.StateTransitionController.lambda$tryTransition$0(StateTransitionController.java:235)
+	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:45)
+	at org.gradle.internal.model.StateTransitionController.tryTransition(StateTransitionController.java:235)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.executeTasks(DefaultBuildLifecycleController.java:313)
+	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.runWork(DefaultBuildWorkGraphController.java:207)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:291)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:289)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:285)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:277)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:128)
+	at org.gradle.composite.internal.DefaultBuildController.doRun(DefaultBuildController.java:182)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:199)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:199)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:65)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
 Caused by: org.jetbrains.kotlin.backend.konan.KonanCompilationException: Compilation finished with errors
@@ -236,7 +236,7 @@ Caused by: org.jetbrains.kotlin.backend.konan.KonanCompilationException: Compila
 	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
 	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:364)
-	... 25 more
+	... 55 more
 
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
@@ -245,6 +245,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 15s
+BUILD FAILED in 21s
 14 actionable tasks: 14 executed
 Configuration cache entry stored.
