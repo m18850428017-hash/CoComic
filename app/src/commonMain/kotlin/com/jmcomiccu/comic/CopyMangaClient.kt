@@ -148,7 +148,7 @@ internal fun base64Encode(text: String): String {
     return out.toString()
 }
 
-internal class CopyMangaClient(
+class CopyMangaClient(
     private val prefs: KeyValuePrefs,
 ) {
     private val lock = Any()
@@ -322,7 +322,7 @@ internal class CopyMangaClient(
             lastRequestAt = platformCurrentTimeMillis()
             httpClient.newCall(request).execute()
         }
-        response.use {
+        return response.use {
             val bodyText = it.body.string()
             if (!it.isSuccessful) {
                 throw CopyMangaException(it.code, "HTTP ${it.code}")

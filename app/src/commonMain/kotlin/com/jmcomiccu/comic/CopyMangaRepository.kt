@@ -34,11 +34,14 @@ class CopyMangaRepository(
         }
     }
 
-    private fun copyMangaMessage(error: CopyMangaException): String = when {
-        error.riskControlled -> "拷贝漫画触发风控，请稍后重试或切换线路"
-        error.code == 401 || error.code == 403 -> "登录已失效或未登录，请重新登录"
-        error.message.contains("登入", ignoreCase = true) || error.message.contains("登录", ignoreCase = true) -> error.message
-        else -> error.message.ifBlank { "请求失败" }
+    private fun copyMangaMessage(error: CopyMangaException): String {
+        val message = error.message.orEmpty()
+        return when {
+            error.riskControlled -> "拷贝漫画触发风控，请稍后重试或切换线路"
+            error.code == 401 || error.code == 403 -> "登录已失效或未登录，请重新登录"
+            message.contains("登入", ignoreCase = true) || message.contains("登录", ignoreCase = true) -> message
+            else -> message.ifBlank { "请求失败" }
+        }
     }
 
     private fun parseAuthor(comic: JsonObject): String {
