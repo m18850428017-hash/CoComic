@@ -207,7 +207,8 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
                 onRetry = checkInSource::refresh,
                 onOpenCalendar = { showCalendar = true },
             )
-        }        item(key = "local") {
+        }
+        item(key = "local") {
             ListSection(title = stringResource(R.string.mine_local)) {
                 if (shelfTabHidden) {
                     ArrowPreference(
