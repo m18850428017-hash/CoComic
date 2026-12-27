@@ -1,0 +1,68 @@
+name: Probe CopyManga API
+on:
+  push:
+    paths:
+      - '.github/workflows/probe.yml'
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Probe endpoints
+        run: |
+          python3 - <<'PY'
+          import urllib.request, json, time, re
+          hosts=['https://api.copy5000.com','https://api.copy4000.com']
+          H={'User-Agent':'COPY/3.0.6','Version':'2026-12-01','platform':'1','Origin':'https://www.copy5000.com','Referer':'https://www.copy5000.com/','Accept':'application/json'}
+          def call(path):
+              for h in hosts:
+                  try:
+                      r=urllib.request.urlopen(urllib.request.Request(h+path,headers=H),timeout=20)
+                      j=json.loads(r.read())
+                      print('OK',h,path,'code',j.get('code'),'msg',j.get('message'))
+                      if j.get('code')==200: return j
+                      print(' body',str(j)[:240])
+                  except Exception as e:
+                      print('ERR',h,path,type(e).__name__,str(e)[:100])
+                  time.sleep(1)
+              return None
+          def brief(v,depth=0):
+              if depth>4: return str(v)[:120]
+              if isinstance(v,dict): return {k:brief(x,depth+1) for k,x in list(v.items())[:18]}
+              if isinstance(v,list): return [brief(x,depth+1) for x in v[:2]] + ([f'...({len(v)})'] if len(v)>2 else [])
+              if isinstance(v,str): return v[:140]
+              return v
+          j=call('/api/v3/system/network21?platform=1')
+          if j: print('NETWORK',json.dumps(j.get('results'),ensure_ascii=False)[:500])
+          j=call('/api/v3/h5/homeIndex')
+          if j:
+              print('HOME keys',list(j['results'].keys()))
+              for k in ['recComics','hotComics','newComics','finishComics','rankDayComics']:
+                  v=j['results'].get(k); print('HOME',k,json.dumps(brief(v),ensure_ascii=False)[:700])
+          j=call('/api/v3/search/comic?platform=1&q=test&limit=3&offset=0')
+          if j: print('SEARCH',json.dumps(brief(j['results']),ensure_ascii=False)[:800])
+          j=call('/api/v3/comic2/taikadelixin?platform=1')
+          if j:
+              res=j['results']; print('DETAIL keys',list(res.keys()))
+              print('DETAIL comic',json.dumps(brief(res.get('comic',{})),ensure_ascii=False)[:900])
+              print('DETAIL groups',json.dumps(brief(res.get('groups',{})),ensure_ascii=False)[:500])
+              groups=list((res.get('groups') or {}).keys())
+              g=groups[0] if groups else 'default'
+              j2=call(f'/api/v3/comic/taikadelixin/group/{g}/chapters?platform=1&limit=5&offset=0')
+              if j2:
+                  print('CHAPTERS keys',list(j2['results'].keys()) if isinstance(j2['results'],dict) else type(j2['results']))
+                  print('CHAPTERS',json.dumps(brief(j2['results']),ensure_ascii=False)[:1400])
+                  lst=j2['results'].get('list') or []
+                  if lst:
+                      cid=lst[0].get('uuid') or lst[0].get('id')
+                      print('USE CHAPTER',cid)
+                      j3=call(f'/api/v3/comic/taikadelixin/chapter2/{cid}?platform=1')
+                      if j3: print('CHAPTER2',json.dumps(brief(j3['results']),ensure_ascii=False)[:1600])
+          j=call('/api/v3/h5/discoverIndex?type=1')
+          if j: print('DISCOVER',json.dumps(brief(j['results']),ensure_ascii=False)[:800])
+          j=call('/api/v3/ranks?type=1&date_type=day&limit=5&offset=0')
+          if j: print('RANKS',json.dumps(brief(j['results']),ensure_ascii=False)[:800])
+          j=call('/api/v3/search/key?limit=10&offset=0')
+          if j: print('HOTKEY',json.dumps(brief(j['results']),ensure_ascii=False)[:500])
+          PY
