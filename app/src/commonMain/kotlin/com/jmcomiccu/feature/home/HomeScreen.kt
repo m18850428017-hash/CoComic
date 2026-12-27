@@ -37,6 +37,7 @@ import com.zeroui.kit.glass.topBarBlurSource
 import com.zeroui.kit.glass.topBarColor
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.TopDownloads
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -80,6 +81,13 @@ fun HomeScreen(
                                     Icon(
                                         imageVector = MiuixIcons.Symbol.Search.vector(),
                                         contentDescription = stringResource(R.string.search),
+                                        tint = MiuixTheme.colorScheme.onSurface,
+                                    )
+                                }
+                                IconButton(onClick = { onNavigate(AppRoute.Ranking()) }) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Symbol.TopDownloads.vector(),
+                                        contentDescription = stringResource(R.string.ranking_title),
                                         tint = MiuixTheme.colorScheme.onSurface,
                                     )
                                 }

@@ -406,7 +406,7 @@ fun AboutPage(
     }
 
     BgEffectBackground(
-        dynamicBackground = true,
+        dynamicBackground = false,
         modifier = Modifier.fillMaxSize(),
         isFullSize = true,
         alpha = { 1f - scrollProgress },

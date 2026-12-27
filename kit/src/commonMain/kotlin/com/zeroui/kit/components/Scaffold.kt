@@ -55,6 +55,9 @@ import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults as MiuixTopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.TopAppBarState as MiuixTopAppBarState
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState as rememberMiuixTopAppBarState
+import com.zeroui.kit.glass.isLiquidEnabled
+import com.zeroui.kit.glass.shaderUsable
+import com.zeroui.kit.theme.LocalBlurEnabled
 
 /** Page scaffold that hosts popups and draws the current page background. */
 @Composable
@@ -77,7 +80,15 @@ fun Scaffold(
         else -> MiuixTheme.colorScheme.surface
     }
     val page = LocalPageBackground.current?.takeIf { containerColor == Color.Unspecified }
-    val glassPage = page?.takeIf { it.cards != CardMaterial.Solid }
+    val shaderUsable = shaderUsable() && !isMaterial()
+    val glassPage = page?.takeIf { bg ->
+        when (bg.cards) {
+            CardMaterial.Solid -> false
+            CardMaterial.Liquid -> shaderUsable && isLiquidEnabled()
+            CardMaterial.Blur -> shaderUsable && LocalBlurEnabled.current
+            CardMaterial.Hyper -> shaderUsable && isHyperGlass()
+        }
+    }
     val wrappedContent: @Composable (PaddingValues) -> Unit = if (glassPage == null) {
         content
     } else {
@@ -85,7 +96,7 @@ fun Scaffold(
     }
     CompositionLocalProvider(LocalOverlayHost provides true) {
         MiuixScaffold(
-            modifier = if (page != null) {
+            modifier = if (page != null && glassPage == null) {
                 modifier.drawBehind {
                     drawRect(color)
                     drawPageBackground(page, color)

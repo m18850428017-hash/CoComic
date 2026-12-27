@@ -17,10 +17,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,8 +41,8 @@ import com.jmcomiccu.comic.Outcome
 import com.jmcomiccu.comic.Paged
 import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
-import com.jmcomiccu.feature.comic.CopyComicGridCard
 import com.jmcomiccu.feature.account.appContainer
+import com.jmcomiccu.feature.comic.CopyComicGridCard
 import com.jmcomiccu.navigation.AppRoute
 import com.zeroui.kit.components.Icon
 import com.zeroui.kit.components.IconButton
@@ -54,11 +58,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.TopDownloads
 
-/** CopyManga discover/ranking browser with official theme/top/ordering rows. */
+/** CopyManga discover/ranking browser for both manga and light novels. */
 class CopyBrowseViewModel(
     private val comics: ComicSource,
     private val explore: ExploreSource,
+    private val novelMode: Boolean,
     initialOrdering: String,
 ) : ViewModel() {
     private val filtersState = MutableStateFlow(CopyMangaFilters())
@@ -72,16 +79,28 @@ class CopyBrowseViewModel(
     val ordering: StateFlow<String> = orderingState.asStateFlow()
 
     private val pager = ListPager(viewModelScope, ComicCard::id) { page ->
-        when (val result = comics.browseFilters(themeState.value, topState.value, orderingState.value, page)) {
-            is Outcome.Ok -> Outcome.Ok(Paged(result.value.comics, result.value.total))
-            is Outcome.Err -> result
+        if (novelMode) {
+            when (val result = explore.browseNovels(themeState.value, topState.value, orderingState.value, page)) {
+                is Outcome.Ok -> Outcome.Ok(Paged(result.value.items.map {
+                    ComicCard(id = it.id, title = it.title, author = it.author, coverUrl = it.coverUrl.orEmpty())
+                }, result.value.total))
+                is Outcome.Err -> result
+            }
+        } else {
+            when (val result = comics.browseFilters(themeState.value, topState.value, orderingState.value, page)) {
+                is Outcome.Ok -> Outcome.Ok(Paged(result.value.comics, result.value.total))
+                is Outcome.Err -> result
+            }
         }
     }
     val list: StateFlow<ListState<ComicCard>> = pager.state
 
     init {
         viewModelScope.launch {
-            val loaded = (explore.copyFilters() as? Outcome.Ok)?.value ?: CopyMangaFilters()
+            val loaded = when (val result = if (novelMode) explore.novelFilters() else explore.copyFilters()) {
+                is Outcome.Ok -> result.value
+                is Outcome.Err -> CopyMangaFilters()
+            }
             filtersState.value = loaded
             if (orderingState.value.isBlank()) {
                 orderingState.value = loaded.ordering.firstOrNull()?.value ?: "datetime_updated"
@@ -113,15 +132,16 @@ class CopyBrowseViewModel(
 }
 
 @Composable
-fun CopyDiscoverScreen(
-    @StringRes titleRes: Int,
-    initialOrdering: String = "datetime_updated",
-    bottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
+private fun BrowsePane(
+    novelMode: Boolean,
+    initialOrdering: String,
     onNavigate: (AppRoute) -> Unit,
+    modifier: Modifier = Modifier,
+    bottomPadding: Dp = 0.dp,
 ) {
     val container = appContainer()
-    val viewModel = appViewModel(key = "copybrowse:${titleRes}:$initialOrdering") {
-        CopyBrowseViewModel(container.comics, container.explore, initialOrdering)
+    val viewModel = appViewModel(key = "copybrowse:${if (novelMode) "novel" else "comic"}:$initialOrdering") {
+        CopyBrowseViewModel(container.comics, container.explore, novelMode, initialOrdering)
     }
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val selectedTop by viewModel.top.collectAsStateWithLifecycle()
@@ -132,7 +152,11 @@ fun CopyDiscoverScreen(
 
     val topOptions = remember(filters.top) { listOf(FilterOption("全部", "")) + filters.top }
     val themeOptions = remember(filters.themes) { listOf(FilterOption("全部", "")) + filters.themes }
-    val orderingOptions = remember(filters.ordering) { filters.ordering.ifEmpty { listOf(FilterOption("更新時間", "datetime_updated"), FilterOption("熱度", "popular")) } }
+    val orderingOptions = remember(filters.ordering) {
+        filters.ordering.ifEmpty {
+            listOf(FilterOption("更新时间", "datetime_updated"), FilterOption("热度", "popular"))
+        }
+    }
 
     val shouldLoadMore by remember(gridState, list.items.size) {
         derivedStateOf {
@@ -144,8 +168,86 @@ fun CopyDiscoverScreen(
         if (shouldLoadMore) viewModel.loadMore()
     }
 
+    Column(modifier = modifier.fillMaxSize()) {
+        TabRow(
+            tabs = topOptions.map { it.name },
+            selectedTabIndex = topOptions.indexOfFirst { it.value == selectedTop }.coerceAtLeast(0),
+            onTabSelected = { viewModel.selectTop(topOptions[it].value) },
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+        )
+        TabRow(
+            tabs = themeOptions.map { it.name },
+            selectedTabIndex = themeOptions.indexOfFirst { it.value == selectedTheme }.coerceAtLeast(0),
+            onTabSelected = { viewModel.selectTheme(themeOptions[it].value) },
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+        )
+        TabRow(
+            tabs = orderingOptions.map { it.name },
+            selectedTabIndex = orderingOptions.indexOfFirst { it.value == selectedOrdering }.coerceAtLeast(0),
+            onTabSelected = { viewModel.selectOrdering(orderingOptions[it].value) },
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+        )
+        when {
+            list.initial && list.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            list.error != null && list.items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                TextButton(text = "重试", onClick = viewModel::retry)
+            }
+            list.items.isEmpty() && !list.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "暂无内容", color = ZeroTheme.colors.contentMuted)
+            }
+            else -> LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                state = gridState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 8.dp,
+                    bottom = bottomPadding + 12.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                items(list.items, key = { it.id }) { card ->
+                    CopyComicGridCard(
+                        card = card,
+                        onClick = {
+                            if (novelMode) onNavigate(AppRoute.Novel(card.id))
+                            else onNavigate(AppRoute.AlbumDetail(card.id))
+                        },
+                    )
+                }
+                if (list.loading || list.error != null) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                            if (list.loading) LoadingIndicator()
+                            else TextButton(text = "重试", onClick = viewModel::retry)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CopyDiscoverScreen(
+    @StringRes titleRes: Int,
+    initialOrdering: String = "datetime_updated",
+    bottomPadding: Dp = 0.dp,
+    onNavigate: (AppRoute) -> Unit,
+    onBack: (() -> Unit)? = null,
+    showCategoryKind: Boolean = true,
+    showRankingAction: Boolean = true,
+    showSettingsAction: Boolean = true,
+) {
+    var kind by rememberSaveable { mutableIntStateOf(0) }
+    val novelMode = showCategoryKind && kind == 1
+
     ZeroPageFrame(
         title = stringResource(titleRes),
+        onBack = onBack,
+        bottomInset = bottomPadding,
         actions = {
             IconButton(onClick = { onNavigate(AppRoute.Search()) }) {
                 Icon(
@@ -154,61 +256,42 @@ fun CopyDiscoverScreen(
                     tint = ZeroTheme.colors.content,
                 )
             }
+            if (showRankingAction) {
+                IconButton(onClick = { onNavigate(AppRoute.Ranking()) }) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.TopDownloads.vector(),
+                        contentDescription = stringResource(R.string.ranking_title),
+                        tint = ZeroTheme.colors.content,
+                    )
+                }
+            }
+            if (showSettingsAction) {
+                IconButton(onClick = { onNavigate(AppRoute.AppSettings) }) {
+                    Icon(
+                        imageVector = MiuixIcons.Symbol.Settings.vector(),
+                        contentDescription = stringResource(R.string.app_settings),
+                        tint = ZeroTheme.colors.content,
+                    )
+                }
+            }
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-            TabRow(
-                tabs = topOptions.map { it.name },
-                selectedTabIndex = topOptions.indexOfFirst { it.value == selectedTop }.coerceAtLeast(0),
-                onTabSelected = { viewModel.selectTop(topOptions[it].value) },
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-            )
-            TabRow(
-                tabs = themeOptions.map { it.name },
-                selectedTabIndex = themeOptions.indexOfFirst { it.value == selectedTheme }.coerceAtLeast(0),
-                onTabSelected = { viewModel.selectTheme(themeOptions[it].value) },
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-            )
-            TabRow(
-                tabs = orderingOptions.map { it.name },
-                selectedTabIndex = orderingOptions.indexOfFirst { it.value == selectedOrdering }.coerceAtLeast(0),
-                onTabSelected = { viewModel.selectOrdering(orderingOptions[it].value) },
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-            )
-            when {
-                list.initial && list.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                list.error != null && list.items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    TextButton(text = "重试", onClick = viewModel::retry)
-                }
-                list.items.isEmpty() && !list.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = "暂无内容", color = ZeroTheme.colors.contentMuted)
-                }
-                else -> LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    state = gridState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 12.dp,
-                        end = 12.dp,
-                        top = 8.dp,
-                        bottom = padding.calculateBottomPadding() + bottomPadding + 12.dp,
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    items(list.items, key = { it.id }) { card ->
-                        CopyComicGridCard(card = card, onClick = { onNavigate(AppRoute.AlbumDetail(card.id)) })
-                    }
-                    if (list.loading || list.error != null) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                                if (list.loading) LoadingIndicator()
-                                else TextButton(text = "重试", onClick = viewModel::retry)
-                            }
-                        }
-                    }
-                }
+            if (showCategoryKind) {
+                TabRow(
+                    tabs = listOf("漫画", "轻小说"),
+                    selectedTabIndex = kind,
+                    onTabSelected = { kind = it },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+                )
             }
+            BrowsePane(
+                novelMode = novelMode,
+                initialOrdering = initialOrdering,
+                onNavigate = onNavigate,
+                modifier = Modifier.weight(1f),
+                bottomPadding = padding.calculateBottomPadding(),
+            )
         }
     }
 }

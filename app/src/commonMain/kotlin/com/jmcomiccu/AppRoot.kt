@@ -58,7 +58,7 @@ import com.jmcomiccu.feature.category.LatestScreen
 import com.jmcomiccu.feature.category.RandomScreen
 import com.jmcomiccu.feature.category.SerialsScreen
 import com.jmcomiccu.feature.category.WeekScreen
-import com.jmcomiccu.feature.discover.RankingScreen
+import com.jmcomiccu.feature.discover.CopyDiscoverScreen
 import com.jmcomiccu.feature.explore.ArticleScreen
 import com.jmcomiccu.feature.explore.ArticlesScreen
 import com.jmcomiccu.feature.explore.CheckInHistoryScreen
@@ -308,7 +308,17 @@ private fun AppPages(controller: NavController, pageTransition: PageTransition) 
         }
         val back: () -> Unit = { controller.pop() }
         val go: (AppRoute) -> Unit = { controller.pushUnique(it) }
-        page<AppRoute.Ranking>(controller) { route -> RankingScreen(category = route.category, onBack = back, onNavigate = go) }
+        page<AppRoute.Ranking>(controller) {
+            CopyDiscoverScreen(
+                titleRes = R.string.ranking_title,
+                initialOrdering = "popular",
+                onNavigate = go,
+                onBack = controller::pop,
+                showCategoryKind = false,
+                showRankingAction = false,
+                showSettingsAction = true,
+            )
+        }
         page<AppRoute.Latest>(controller) { LatestScreen(onBack = back, onNavigate = go) }
         page<AppRoute.RandomPicks>(controller) { RandomScreen(onBack = back, onNavigate = go) }
         page<AppRoute.WeekPicks>(controller) { WeekScreen(onBack = back, onNavigate = go) }

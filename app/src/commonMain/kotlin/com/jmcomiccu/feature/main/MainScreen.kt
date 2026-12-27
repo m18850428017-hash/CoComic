@@ -82,7 +82,6 @@ import com.jmcomiccu.feature.account.appContainer
 import com.jmcomiccu.feature.category.CategoryScreen
 import com.jmcomiccu.feature.home.HomeScreen
 import com.jmcomiccu.feature.discover.CopyDiscoverScreen
-import com.jmcomiccu.feature.explore.NovelsScreen
 import com.jmcomiccu.feature.home.rememberPageBackground
 import com.jmcomiccu.feature.settings.BackgroundScope
 import com.jmcomiccu.feature.settings.LocalAppController
@@ -258,18 +257,6 @@ fun MainScreen(
                 MainTab.Discover -> CopyDiscoverScreen(
                     titleRes = R.string.tab_discover,
                     initialOrdering = "datetime_updated",
-                    bottomPadding = padding,
-                    onNavigate = onNavigate,
-                )
-                MainTab.Novels -> NovelsScreen(
-                    onBack = {},
-                    onNavigate = onNavigate,
-                    showBack = false,
-                    bottomPadding = padding,
-                )
-                MainTab.Ranking -> CopyDiscoverScreen(
-                    titleRes = R.string.ranking_title,
-                    initialOrdering = "popular",
                     bottomPadding = padding,
                     onNavigate = onNavigate,
                 )

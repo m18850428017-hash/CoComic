@@ -226,13 +226,13 @@ private fun GlassCard(
     val defaults = CardDefaults.defaultColors()
     val base = defaults.color
     val blur = glass.blur
-    val liquid = glass.liquid
+    val liquid = glass.backdrop ?: glass.liquid?.layer
     val squircle = rememberSquircleShape(cornerRadius)
     val intensity = LocalLiquidIntensity.current
     val glassModifier = when {
         glass.hyper && blur != null -> modifier.hyperGlassSurface(blur, hyperGlassShape(cornerRadius), ZeroTheme.isDark)
         liquid != null -> modifier.liquidGlassOver(
-            backdrop = liquid.layer,
+            backdrop = liquid,
             shape = { RoundedCornerShape(cornerRadius) },
             tint = base.copy(alpha = LiquidTintAlpha),
             intensity = intensity,

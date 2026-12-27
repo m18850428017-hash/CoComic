@@ -122,6 +122,13 @@ interface ExploreSource {
     /** CopyManga dynamic theme/top/ordering filters. */
     suspend fun copyFilters(): Outcome<CopyMangaFilters> = Outcome.Ok(CopyMangaFilters())
 
+    /** CopyManga light-novel theme/top/ordering filters. */
+    suspend fun novelFilters(): Outcome<CopyMangaFilters> = Outcome.Ok(CopyMangaFilters())
+
+    /** Browse light novels with theme/top/ordering filters. */
+    suspend fun browseNovels(theme: String, top: String, ordering: String, page: Int): Outcome<Paged<NovelCard>> =
+        novels(page, ordering)
+
     /** Newest albums. */
     suspend fun latest(page: Int): Outcome<ComicPage>
 

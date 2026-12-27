@@ -23,6 +23,7 @@ class CopyMangaRepository(
     private var hotTagsAt = 0L
     private var homeCache: List<HomeSection> = emptyList()
     private var filtersCache: CopyMangaFilters? = null
+    private var novelFiltersCache: CopyMangaFilters? = null
     private val volumeTextCache = mutableMapOf<String, NovelText>()
 
     private suspend fun <T> call(block: suspend () -> T): Outcome<T> = withContext(Dispatchers.Default) {
@@ -562,6 +563,46 @@ class CopyMangaRepository(
         ),
         ordering = fallbackOrdering,
     )
+
+    override suspend fun novelFilters(): Outcome<CopyMangaFilters> = withContext(Dispatchers.Default) {
+        novelFiltersCache?.let { return@withContext Outcome.Ok(it) }
+        val parsed = runCatching {
+            val results = client.api("GET", "/api/v3/h5/filter/book/tags").obj() ?: return@runCatching null
+            val themes = results.arr("theme")?.mapNotNull { element ->
+                val obj = element as? JsonObject ?: return@mapNotNull null
+                val name = obj.str("name") ?: return@mapNotNull null
+                val value = obj.str("path_word") ?: return@mapNotNull null
+                FilterOption(name, value)
+            }.orEmpty()
+            val top = results.arr("top")?.mapNotNull { element ->
+                val obj = element as? JsonObject ?: return@mapNotNull null
+                val name = obj.str("name") ?: return@mapNotNull null
+                val value = obj.str("path_word") ?: return@mapNotNull null
+                FilterOption(name, value)
+            }.orEmpty()
+            val ordering = results.arr("ordering")?.mapNotNull { element ->
+                val obj = element as? JsonObject ?: return@mapNotNull null
+                val name = obj.str("name") ?: return@mapNotNull null
+                val value = obj.str("path_word") ?: return@mapNotNull null
+                FilterOption(name, value)
+            }.orEmpty()
+            if (themes.isEmpty()) null else CopyMangaFilters(themes, top, ordering.ifEmpty { fallbackOrdering })
+        }.getOrNull() ?: fallbackFilters
+        novelFiltersCache = parsed
+        Outcome.Ok(parsed)
+    }
+
+    override suspend fun browseNovels(theme: String, top: String, ordering: String, page: Int): Outcome<Paged<NovelCard>> = call {
+        val query = linkedMapOf(
+            "limit" to "21",
+            "offset" to pageOffset(page, 21).toString(),
+            "ordering" to if (ordering == "popular") "-popular" else "-datetime_updated",
+        )
+        if (theme.isNotBlank()) query["theme"] = theme
+        if (top.isNotBlank()) query["top"] = top
+        val res = client.api("GET", "/api/v3/books", query = query).obj()
+        parseNovelPaged(res)
+    }
 
     override suspend fun latest(page: Int): Outcome<ComicPage> = call {
         val res = client.api(
