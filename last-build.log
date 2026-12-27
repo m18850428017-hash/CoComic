@@ -62,30 +62,30 @@ Please align Skiko dependencies to the same version. If possible, avoid direct S
 > Task :platform:downloadKotlinNativeDistribution
 Kotlin/Native bundle directory /home/runner/.konan/kotlin-native-prebuilt-linux-x86_64-2.4.21 is not empty. Native bundle files will be overwritten.
 
-> Task :kit:downloadKotlinNativeDistribution
 > Task :app:downloadKotlinNativeDistribution
 > Task :core:downloadKotlinNativeDistribution
-> Task :app:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :kit:downloadKotlinNativeDistribution
 > Task :app:convertXmlValueResourcesForAppleMain NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForCommonMain NO-SOURCE
-> Task :app:convertXmlValueResourcesForIosArm64Main NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForAppleMain NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
-> Task :app:prepareComposeResourcesTaskForCommonMain NO-SOURCE
-> Task :app:generateResourceAccessorsForCommonMain SKIPPED
+> Task :app:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :app:convertXmlValueResourcesForIosArm64Main NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForAppleMain NO-SOURCE
+> Task :app:copyNonXmlValueResourcesForCommonMain NO-SOURCE
 > Task :app:generateResourceAccessorsForAppleMain SKIPPED
+> Task :app:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
 > Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
-> Task :app:convertXmlValueResourcesForNativeMain NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:generateResourceAccessorsForIosArm64Main SKIPPED
+> Task :app:prepareComposeResourcesTaskForCommonMain NO-SOURCE
+> Task :app:convertXmlValueResourcesForNativeMain NO-SOURCE
+> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
+> Task :app:generateResourceAccessorsForCommonMain SKIPPED
 > Task :app:generateComposeResClass SKIPPED
-> Task :app:generateExpectResourceCollectorsForCommonMain SKIPPED
 > Task :app:copyNonXmlValueResourcesForNativeMain NO-SOURCE
+> Task :app:generateExpectResourceCollectorsForCommonMain SKIPPED
+> Task :app:prepareComposeResourcesTaskForNativeMain NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForIosMain NO-SOURCE
 > Task :app:generateResourceAccessorsForIosMain SKIPPED
-> Task :app:prepareComposeResourcesTaskForNativeMain NO-SOURCE
 > Task :app:generateResourceAccessorsForNativeMain SKIPPED
 > Task :app:generateActualResourceCollectorsForIosArm64Main SKIPPED
 > Task :core:exportCrossCompilationMetadataForIosArm64ApiElements
@@ -93,16 +93,20 @@ Kotlin/Native bundle directory /home/runner/.konan/kotlin-native-prebuilt-linux-
 > Task :platform:compileKotlinIosArm64 FROM-CACHE
 > Task :core:compileKotlinIosArm64 FROM-CACHE
 
-> Task :kit:compileKotlinIosArm64 FAILED
-e: file:///home/runner/work/CopyCu/CopyCu/kit/src/commonMain/kotlin/com/zeroui/kit/glass/PageBackground.kt:103:27 Unresolved reference 'coordinates' on receiver of type 'DrawScope'.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798397886940.json
+> Task :kit:compileKotlinIosArm64
+w: file:///home/runner/work/CopyCu/CopyCu/kit/src/commonMain/kotlin/com/zeroui/kit/components/LiquidDropdown.kt:114:21 Condition is always 'true'.
+w: file:///home/runner/work/CopyCu/CopyCu/kit/src/commonMain/kotlin/com/zeroui/kit/navigation/ZeroNavHost.kt:101:5 'fun BackHandler(enabled: Boolean = ..., onBack: () -> Unit): Unit' is deprecated. Use NavigationEventHandler instead.
+
+> Task :app:compileKotlinIosArm64 FAILED
+e: file:///home/runner/work/CopyCu/CopyCu/app/src/commonMain/kotlin/com/jmcomiccu/feature/main/MainScreen.kt:250:13 'when' expression must be exhaustive. Add the 'Novels', 'Ranking' branches or an 'else' branch.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798397980420.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/CopyCu/CopyCu/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':kit:compileKotlinIosArm64' (registered in build file 'kit/build.gradle.kts').
+Execution failed for task ':app:compileKotlinIosArm64' (registered in build file 'app/build.gradle.kts').
 > Compilation finished with errors
 
 * Try:
@@ -111,7 +115,7 @@ Execution failed for task ':kit:compileKotlinIosArm64' (registered in build file
 > Get more help at https://help.gradle.org.
 
 * Exception is:
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':kit:compileKotlinIosArm64' (registered in build file 'kit/build.gradle.kts').
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileKotlinIosArm64' (registered in build file 'app/build.gradle.kts').
 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.lambda$doExecute$1(DefaultTaskNodeExecutor.java:367)
 	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:365)
@@ -271,6 +275,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 29s
-16 actionable tasks: 14 executed, 2 from cache
+BUILD FAILED in 51s
+17 actionable tasks: 15 executed, 2 from cache
 Configuration cache entry stored.
