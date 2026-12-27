@@ -100,7 +100,7 @@ private class StaticLayerBackdrop(val layer: GraphicsLayer) : Backdrop {
         coordinates: LayoutCoordinates?,
         layerBlock: (GraphicsLayerScope.() -> Unit)?,
     ) {
-        val source = this.coordinates ?: return
+        val source = this@StaticLayerBackdrop.coordinates ?: return
         val target = coordinates ?: return
         withTransform({
             val offset = try {
