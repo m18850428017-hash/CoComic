@@ -7,14 +7,14 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jmcomiccu.BuildConfig
 import com.jmcomiccu.comic.AccountSource
-import com.jmcomiccu.comic.CopyMangaClient
-import com.jmcomiccu.comic.CopyMangaRepository
+import com.jmcomiccu.comic.ComicRepository
 import com.jmcomiccu.comic.ComicService
 import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.CoverHeaderMap
 import com.jmcomiccu.comic.ExploreSource
 import com.jmcomiccu.comic.LineSource
 import com.jmcomiccu.comic.MemberSource
+import com.jmcomiccu.comic.createComicCore
 import com.jmcomiccu.data.AccountRepository
 import com.jmcomiccu.data.BlockedWords
 import com.jmcomiccu.data.CheckInRepository
@@ -46,6 +46,7 @@ import com.jmcomiccu.feature.widget.shelfWidgetSummary
 import com.jmcomiccu.platform.AppContext
 import com.jmcomiccu.platform.AppEnvironment
 import io.kazusa.jmcomic.core.platform.child
+import io.kazusa.jmcomic.core.runtime.JmxCore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -76,18 +77,21 @@ class AppContainer(context: AppContext) {
             AppEnvironment.log("Settings", "Stored settings were unreadable; defaults loaded", it)
         }
     }
-    val copyClient: CopyMangaClient by lazy {
-        CopyMangaClient(appContext.preferences("copycu_state"))
+    val comicCore: JmxCore by lazy {
+        createComicCore(appContext) { settings.settings.value.contentLanguage }
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val blockedWords: BlockedWords by lazy {
         BlockedWords(SharedPreferencesTextStore(appContext, UserPreferences, "blocked_words"))
     }
     private val service: ComicService by lazy {
-        CopyMangaRepository(
-            client = copyClient,
+        ComicRepository(
+            core = comicCore,
+            shuntStore = SharedPreferencesTextStore(appContext, UserPreferences, "image_shunt"),
             blockedWords = { blockedWords.words.value },
-        )
+        ).also { repository ->
+            repository.reauthenticate = { account.refreshSession() }
+        }
     }
     val comics: ComicSource get() = service
     val accountSource: AccountSource get() = service
@@ -119,7 +123,7 @@ class AppContainer(context: AppContext) {
         val root = appContext.filesDir.child("downloads")
         DownloadRepository(
             source = service,
-            fetcher = HttpPageFetcher { copyClient.httpClient },
+            fetcher = HttpPageFetcher { comicCore.imageHttpClient },
             root = root,
             index = FileTextStore(root.child("index.json")),
             scope = scope,

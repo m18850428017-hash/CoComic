@@ -47,7 +47,7 @@ private val TopBarBlurFadeDistance = 48.dp
 
 /** True when AGSL runtime shaders are available. */
 // RuntimeShader only exists from API 33, whatever the library check says.
-fun shaderUsable(): Boolean = false // Runtime shader blur/liquid glass is too heavy on iOS GPU
+fun shaderUsable(): Boolean = isRuntimeShaderSupported()
 
 /** Sampling layer for floating bars; null when blur and the HyperOS 4 glass are off or not available. */
 @Composable

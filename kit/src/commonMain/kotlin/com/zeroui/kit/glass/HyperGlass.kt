@@ -34,7 +34,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 /** True when the HyperOS 4 glass is active. */
 @Composable
 @ReadOnlyComposable
-fun isHyperGlass(): Boolean = LocalGlassMode.current == GlassMode.Hyper && !isMaterial() && shaderUsable()
+fun isHyperGlass(): Boolean = LocalGlassMode.current == GlassMode.Hyper && !isMaterial()
 
 /** True inside a scaffold that hosts overlay dialogs, sheets and menus. */
 internal val LocalOverlayHost = staticCompositionLocalOf { false }

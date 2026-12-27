@@ -24,7 +24,7 @@ import com.zeroui.kit.theme.LocalGlassMode
 import com.zeroui.kit.theme.isMaterial
 
 /** True when the platform runtime shader support is available. */
-fun isLiquidGlassSupported(): Boolean = false // Avoid heavy Skia runtime shader on iOS
+fun isLiquidGlassSupported(): Boolean = top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()
 
 /** Liquid Glass strength multiplier. */
 val LocalLiquidIntensity = compositionLocalOf { 1f }

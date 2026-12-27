@@ -17,10 +17,10 @@ targets:
       - path: iosApp/Resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.copycu
-        PRODUCT_NAME: CopyCu
+        PRODUCT_BUNDLE_IDENTIFIER: com.jmcomiccu
+        PRODUCT_NAME: JMComicCu
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: CopyCu
+        INFOPLIST_KEY_CFBundleDisplayName: ComicCu
         INFOPLIST_KEY_UIViewControllerBasedStatusBarAppearance: NO
         INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone: YES
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Pick a home background image"
@@ -32,8 +32,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.0.1"
+        CURRENT_PROJECT_VERSION: "2"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../app/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
         OTHER_LDFLAGS: "$(inherited) -framework ComposeApp"

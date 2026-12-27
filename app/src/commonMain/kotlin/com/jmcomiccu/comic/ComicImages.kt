@@ -36,9 +36,9 @@ import okio.use
 
 /** Request headers of album covers. */
 val CoverHeaderMap: Map<String, String> = mapOf(
-    "User-Agent" to CopyMangaUserAgent,
+    "User-Agent" to JmxProtocolConstants.MobileUserAgent,
     "Accept" to "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-    "Referer" to "$CopyMangaWebOrigin/",
+    "Referer" to "https://18comic.vip/",
 )
 
 private val CoverHeaders: NetworkHeaders = CoverHeaderMap.toNetworkHeaders()
