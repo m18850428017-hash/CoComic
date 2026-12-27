@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "JMComicCu"
+rootProject.name = "CopyCu"
 
 include(":platform")
 include(":core")

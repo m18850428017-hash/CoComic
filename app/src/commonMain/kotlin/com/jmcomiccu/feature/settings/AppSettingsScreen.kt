@@ -91,7 +91,7 @@ import com.zeroui.kit.components.PressFeedback
 import kotlin.math.roundToInt
 
 /** Repository used for update checks and the source link. */
-const val AppRepository = "m18850428017-hash/JMComicCu"
+const val AppRepository = "m18850428017-hash/CopyCu"
 
 /** Download site. */
 const val AppSiteUrl = "wedeep.top"

@@ -147,12 +147,12 @@ class CopyMangaRepository(
         if (page <= 1) Outcome.Ok(ComicPage(section.comics, section.comics.size)) else Outcome.Ok(ComicPage(emptyList(), section.comics.size))
 
     override suspend fun browse(category: String, order: String, time: String, page: Int): Outcome<ComicPage> = call {
-        val dateType = when {
-            time.contains("week", ignoreCase = true) -> "week"
-            time.contains("month", ignoreCase = true) -> "month"
-            time.contains("day", ignoreCase = true) -> "day"
-            time.isNotBlank() -> time.lowercase()
-            else -> ""
+        val dateType = when (time.trim().lowercase()) {
+            "w", "week" -> "week"
+            "m", "month" -> "month"
+            "d", "day" -> "day"
+            "" -> ""
+            else -> time.lowercase()
         }
         if (dateType.isNotEmpty()) {
             val res = client.api(

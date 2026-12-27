@@ -28,7 +28,7 @@ fun buildImageLoader(container: AppContainer, cacheDir: Path): ImageLoader =
                 .build()
         }
         .components {
-            add(NetworkImageFetcher.Factory { container.comicCore.imageHttpClient })
+            add(NetworkImageFetcher.Factory { container.copyClient.httpClient })
         }
         .build()
 

@@ -122,9 +122,6 @@ private val HubEntries = listOf(
     HubEntry(R.string.latest_title, { MiuixIcons.Symbol.Update.vector() }, AppRoute.Latest),
     HubEntry(R.string.featured_title, { MiuixIcons.Symbol.DailySelection.vector() }, AppRoute.Featured),
     HubEntry(R.string.random_title, { MiuixIcons.Symbol.Refresh.vector() }, AppRoute.RandomPicks),
-    HubEntry(R.string.creators_title, { MiuixIcons.Symbol.Community.vector() }, AppRoute.Creators),
-    HubEntry(R.string.novels_title, { MiuixIcons.Symbol.Read.vector() }, AppRoute.Novels),
-    HubEntry(R.string.articles_title, { MiuixIcons.Symbol.Document.vector() }, AppRoute.Articles),
 )
 
 /** Outer margin of the hub's rows and tiles. */
