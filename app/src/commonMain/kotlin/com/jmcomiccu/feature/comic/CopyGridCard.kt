@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jmcomiccu.comic.ComicCard
+import com.jmcomiccu.feature.explore.RemoteImage
 import com.zeroui.kit.components.Text
 import com.zeroui.kit.theme.ZeroTheme
 import kotlin.math.roundToInt

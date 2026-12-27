@@ -72,7 +72,7 @@ import com.jmcomiccu.data.shelf.Bookshelf
 import com.jmcomiccu.data.shelf.ShelfAlbum
 import com.jmcomiccu.data.shelf.ShelfCheck
 import com.jmcomiccu.feature.account.appContainer
-import com.jmcomiccu.feature.comic.RemoteImage
+import com.jmcomiccu.feature.explore.RemoteImage
 import com.jmcomiccu.feature.comic.GridEdge
 import com.jmcomiccu.feature.comic.ComicCover
 import com.jmcomiccu.feature.comic.ComicGridCells
