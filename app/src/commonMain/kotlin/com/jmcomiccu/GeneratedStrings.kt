@@ -960,6 +960,12 @@ internal object GeneratedStringsApp {
         "Enter a new host if domains change",
         "e.g. api.copy5000.com",
         "Enter a valid host",
+        "Love",
+        "Comedy",
+        "Adventure",
+        "Yuri",
+        "Fantasy",
+        "Campus",
     )
     val ZH: Array<String?> = arrayOf(
         "关于",
@@ -1918,6 +1924,12 @@ internal object GeneratedStringsApp {
         "域名失效时可手动输入新域名",
         "例如 api.copy5000.com",
         "请输入有效的域名",
+        "爱情",
+        "欢乐向",
+        "冒险",
+        "百合",
+        "奇幻",
+        "校园",
     )
     val RU: Array<String?> = arrayOf(
         "О приложении",
@@ -2876,5 +2888,11 @@ internal object GeneratedStringsApp {
         "Введите новый хост при смене домена",
         "например api.copy5000.com",
         "Введите корректный хост",
+        "Любовь",
+        "Юмор",
+        "Приключения",
+        "Юри",
+        "Фэнтези",
+        "Школа",
     )
 }

@@ -198,16 +198,6 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(CardPadding),
             )
         }
-        item(key = "checkIn") {
-            CheckInCard(
-                signedIn = account != null,
-                state = checkIn,
-                onLogin = { showLogin = true },
-                onCheckIn = checkInSource::checkIn,
-                onRetry = checkInSource::refresh,
-                onOpenCalendar = { showCalendar = true },
-            )
-        }
         item(key = "local") {
             ListSection(title = stringResource(R.string.mine_local)) {
                 if (shelfTabHidden) {
@@ -242,30 +232,6 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
                     summary = stringResource(R.string.lines_summary),
                     startAction = { PreferenceIcon(MineIcons.lines) },
                     onClick = { onNavigate(AppRoute.Lines) },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.interests_title),
-                    summary = stringResource(R.string.mine_interests_summary),
-                    startAction = { PreferenceIcon(MineIcons.interests) },
-                    onClick = { onNavigate(AppRoute.Interests) },
-                )
-                SwitchPreference(
-                    checked = autoCheckIn,
-                    onCheckedChange = controller::setAutoCheckIn,
-                    title = stringResource(R.string.auto_checkin),
-                    summary = stringResource(R.string.auto_checkin_summary),
-                    startAction = { PreferenceIcon(MineIcons.autoCheckIn) },
-                )
-                DropdownPreference(
-                    title = stringResource(R.string.content_language),
-                    summary = stringResource(R.string.content_language_summary),
-                    startAction = { PreferenceIcon(MineIcons.language) },
-                    items = listOf(
-                        stringResource(R.string.content_language_simplified),
-                        stringResource(R.string.content_language_traditional),
-                    ),
-                    selectedIndex = languages.indexOf(language),
-                    onSelectedIndexChange = { controller.setContentLanguage(languages[it]) },
                 )
             }
         }

@@ -19,6 +19,10 @@ interface ComicSource {
 
     /** Image pages of a chapter. */
     suspend fun chapter(chapterId: String): Outcome<ReaderChapter>
+
+    /** Browse with theme/top-region/ordering filters (CopyManga source). */
+    suspend fun browseFilters(theme: String, top: String, ordering: String, page: Int): Outcome<ComicPage> =
+        browse(theme.ifEmpty { "0" }, ordering, top, page)
 }
 
 private val EventSectionTitle = Regex("""^\s*C\d{2,3}(?!\d)""", RegexOption.IGNORE_CASE)

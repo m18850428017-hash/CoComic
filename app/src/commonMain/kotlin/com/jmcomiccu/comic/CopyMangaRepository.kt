@@ -1,6 +1,7 @@
 package com.jmcomiccu.comic
 
 import com.jmcomiccu.data.searchExcluding
+import com.jmcomiccu.platform.decodeLegacyChineseBytes
 import com.jmcomiccu.platform.platformCurrentTimeMillis
 import io.kazusa.jmcomic.core.api.HomePromoteSection
 import io.kazusa.jmcomic.core.image.ImagePlan
@@ -21,6 +22,8 @@ class CopyMangaRepository(
     private var hotTagsCache: List<String> = emptyList()
     private var hotTagsAt = 0L
     private var homeCache: List<HomeSection> = emptyList()
+    private var filtersCache: CopyMangaFilters? = null
+    private val volumeTextCache = mutableMapOf<String, NovelText>()
 
     private suspend fun <T> call(block: suspend () -> T): Outcome<T> = withContext(Dispatchers.Default) {
         try {
@@ -35,7 +38,7 @@ class CopyMangaRepository(
     }
 
     private fun copyMangaMessage(error: CopyMangaException): String {
-        val message = error.message.orEmpty()
+        val message = error.cleanMessage()
         return when {
             error.riskControlled -> "拷贝漫画触发风控，请稍后重试或切换线路"
             error.code == 401 || error.code == 403 -> "登录已失效或未登录，请重新登录"
@@ -68,7 +71,11 @@ class CopyMangaRepository(
     private fun parseWrappedCard(element: Any?): ComicCard? {
         val obj = element as? JsonObject ?: return null
         val comic = obj.obj("comic") ?: obj
-        return parseCard(comic)
+        val card = parseCard(comic) ?: return null
+        return card.copy(
+            updatedAt = obj.str("datetime_updated", "datetime_created") ?: comic.str("datetime_updated", "datetime_created"),
+            popularity = obj.int("popular") ?: comic.int("popular"),
+        )
     }
 
     private fun parseList(root: JsonObject?): Pair<List<ComicCard>, Int?> {
@@ -151,10 +158,9 @@ class CopyMangaRepository(
             "w", "week" -> "week"
             "m", "month" -> "month"
             "d", "day" -> "day"
-            "" -> ""
-            else -> time.lowercase()
+            else -> null
         }
-        if (dateType.isNotEmpty()) {
+        if (dateType != null) {
             val res = client.api(
                 "GET",
                 "/api/v3/ranks",
@@ -163,11 +169,29 @@ class CopyMangaRepository(
             val (cards, total) = parseList(res)
             return@call ComicPage(cards, total)
         }
-        val res = client.api(
-            "GET",
-            "/api/v3/comics",
-            query = mapOf("free_type" to "0", "limit" to "21", "offset" to pageOffset(page, 21).toString()),
-        ).obj()
+        val query = linkedMapOf(
+            "free_type" to "0",
+            "limit" to "21",
+            "offset" to pageOffset(page, 21).toString(),
+            "ordering" to "-datetime_updated",
+        )
+        val theme = category.trim().takeUnless { it.isEmpty() || it == "0" || it == "all" }
+        if (theme != null) query["theme"] = theme
+        val res = client.api("GET", "/api/v3/comics", query = query).obj()
+        val (cards, total) = parseList(res)
+        ComicPage(cards, total)
+    }
+
+    override suspend fun browseFilters(theme: String, top: String, ordering: String, page: Int): Outcome<ComicPage> = call {
+        val query = linkedMapOf(
+            "free_type" to "0",
+            "limit" to "21",
+            "offset" to pageOffset(page, 21).toString(),
+            "ordering" to if (ordering == "popular") "-popular" else "-datetime_updated",
+        )
+        if (theme.isNotBlank()) query["theme"] = theme
+        if (top.isNotBlank()) query["top"] = top
+        val res = client.api("GET", "/api/v3/comics", query = query).obj()
         val (cards, total) = parseList(res)
         ComicPage(cards, total)
     }
@@ -483,6 +507,62 @@ class CopyMangaRepository(
         finalTags
     }
 
+    override suspend fun copyFilters(): Outcome<CopyMangaFilters> = withContext(Dispatchers.Default) {
+        filtersCache?.let { return@withContext Outcome.Ok(it) }
+        val parsed = runCatching {
+            val results = client.api("GET", "/api/v3/h5/filter/comic/tags", query = mapOf("type" to "1")).obj()
+                ?: return@runCatching null
+            val themes = results.arr("theme")?.mapNotNull { element ->
+                val obj = element as? JsonObject ?: return@mapNotNull null
+                val name = obj.str("name") ?: return@mapNotNull null
+                val value = obj.str("path_word") ?: return@mapNotNull null
+                FilterOption(name, value)
+            }.orEmpty()
+            val top = results.arr("top")?.mapNotNull { element ->
+                val obj = element as? JsonObject ?: return@mapNotNull null
+                val name = obj.str("name") ?: return@mapNotNull null
+                val value = obj.str("path_word") ?: return@mapNotNull null
+                FilterOption(name, value)
+            }.orEmpty()
+            val ordering = results.arr("ordering")?.mapNotNull { element ->
+                val obj = element as? JsonObject ?: return@mapNotNull null
+                val name = obj.str("name") ?: return@mapNotNull null
+                val value = obj.str("path_word") ?: return@mapNotNull null
+                FilterOption(name, value)
+            }.orEmpty()
+            if (themes.isEmpty()) null else CopyMangaFilters(themes, top, ordering.ifEmpty { fallbackOrdering })
+        }.getOrNull() ?: fallbackFilters
+        filtersCache = parsed
+        Outcome.Ok(parsed)
+    }
+
+    private val fallbackOrdering = listOf(
+        FilterOption("更新時間", "datetime_updated"),
+        FilterOption("熱度", "popular"),
+    )
+
+    private val fallbackFilters = CopyMangaFilters(
+        themes = listOf(
+            FilterOption("愛情", "aiqing"), FilterOption("歡樂向", "huanlexiang"),
+            FilterOption("冒險", "maoxian"), FilterOption("百合", "baihe"),
+            FilterOption("奇幻", "qihuan"), FilterOption("校园", "xiaoyuan"),
+            FilterOption("科幻", "kehuan"), FilterOption("東方", "dongfang"),
+            FilterOption("耽美", "danmei"), FilterOption("TL", "teenslove"),
+            FilterOption("格鬥", "gedou"), FilterOption("轻小说", "qingxiaoshuo"),
+            FilterOption("生活", "shenghuo"), FilterOption("其他", "qita"),
+            FilterOption("悬疑", "xuanyi"), FilterOption("萌系", "mengxi"),
+            FilterOption("神鬼", "shengui"), FilterOption("职场", "zhichang"),
+            FilterOption("治愈", "zhiyu"), FilterOption("节操", "jiecao"),
+        ),
+        top = listOf(
+            FilterOption("日漫", "japan"),
+            FilterOption("韓漫", "korea"),
+            FilterOption("美漫", "west"),
+            FilterOption("已完結", "finish"),
+        ),
+        ordering = fallbackOrdering,
+    )
+
     override suspend fun latest(page: Int): Outcome<ComicPage> = call {
         val res = client.api(
             "GET",
@@ -532,10 +612,141 @@ class CopyMangaRepository(
     override suspend fun creatorWorks(page: Int, query: String): Outcome<Paged<CreatorWorkCard>> = Outcome.Ok(Paged(emptyList(), 0))
     override suspend fun authorWorks(authorId: String): Outcome<List<CreatorWorkCard>> = Outcome.Ok(emptyList())
     override suspend fun creatorWork(workId: String): Outcome<CreatorWorkView> = Outcome.Err("CopyCu 暂不支持创作者专栏")
-    override suspend fun novels(page: Int, order: String): Outcome<Paged<NovelCard>> = Outcome.Ok(Paged(emptyList(), 0))
-    override suspend fun searchNovels(query: String, page: Int): Outcome<Paged<NovelCard>> = Outcome.Ok(Paged(emptyList(), 0))
-    override suspend fun novel(novelId: String): Outcome<NovelInfo> = Outcome.Err("CopyCu 暂不支持小说")
-    override suspend fun novelChapter(chapterId: String): Outcome<NovelText> = Outcome.Err("CopyCu 暂不支持小说")
+    private fun parseNovelCard(obj: JsonObject): NovelCard? {
+        val id = obj.str("path_word", "uuid") ?: return null
+        val authors = obj.arr("author")?.mapNotNull { element ->
+            when (element) {
+                is JsonObject -> element.str("name")
+                else -> element.text()
+            }
+        }.orEmpty().joinToString(" / ")
+        return NovelCard(
+            id = id,
+            title = stripHtml(obj.str("name")) ?: "未命名",
+            author = authors,
+            coverUrl = obj.str("cover"),
+            lastChapter = obj.str("last_chapter_name") ?: (obj.obj("last_chapter")?.str("name")).orEmpty(),
+        )
+    }
+
+    private fun parseNovelPaged(root: JsonObject?): Paged<NovelCard> {
+        val obj = root ?: return Paged(emptyList(), 0)
+        val list = obj.arr("list") ?: JsonArray(emptyList())
+        val cards = list.mapNotNull { element ->
+            val item = element as? JsonObject ?: return@mapNotNull null
+            parseNovelCard(item.obj("book") ?: item)
+        }
+        return Paged(cards, obj.int("total") ?: cards.size)
+    }
+
+    private suspend fun loadBookDetail(novelId: String): JsonObject {
+        val root = client.api("GET", "/api/v3/book/${percentEncodeValue(novelId)}").obj()
+            ?: throw CopyMangaException(-1, "轻小说详情数据异常")
+        return root
+    }
+
+    override suspend fun novels(page: Int, order: String): Outcome<Paged<NovelCard>> = call {
+        val res = client.api(
+            "GET",
+            "/api/v3/books",
+            query = mapOf(
+                "ordering" to if (order == "mv" || order == "popular") "-popular" else "-datetime_updated",
+                "limit" to "21",
+                "offset" to pageOffset(page, 21).toString(),
+            ),
+        ).obj()
+        parseNovelPaged(res)
+    }
+
+    override suspend fun searchNovels(query: String, page: Int): Outcome<Paged<NovelCard>> = call {
+        val res = client.api(
+            "GET",
+            "/api/v3/search/books",
+            query = mapOf(
+                "q" to query,
+                "q_type" to "",
+                "limit" to "21",
+                "offset" to pageOffset(page, 21).toString(),
+            ),
+        ).obj()
+        parseNovelPaged(res)
+    }
+
+    override suspend fun novel(novelId: String): Outcome<NovelInfo> = call {
+        val root = loadBookDetail(novelId)
+        val results = root.obj("results") ?: root
+        val book = results.obj("book") ?: throw CopyMangaException(-1, "轻小说不存在或已下架")
+        val pathWord = book.str("path_word") ?: novelId
+        val uuid = book.str("uuid").orEmpty()
+        if (uuid.isNotBlank()) client.saveFavoriteCache("book:$pathWord", uuid)
+        val volumeRoot = client.api("GET", "/api/v3/book/${percentEncodeValue(pathWord)}/volumes").obj()
+        val volumeItems = volumeRoot?.arr("list").orEmpty()
+        val chapters = volumeItems.mapNotNull { element ->
+            val obj = element as? JsonObject ?: return@mapNotNull null
+            val id = obj.str("id") ?: return@mapNotNull null
+            NovelChapterItem(
+                id = "$pathWord|$id",
+                title = stripHtml(obj.str("name")) ?: "卷 $id",
+                isNew = false,
+            )
+        }
+        val author = book.arr("author")?.mapNotNull { element ->
+            when (element) {
+                is JsonObject -> element.str("name")
+                else -> element.text()
+            }
+        }.orEmpty().joinToString(" / ")
+        NovelInfo(
+            id = pathWord,
+            title = stripHtml(book.str("name")) ?: "未命名",
+            author = author,
+            coverUrl = book.str("cover"),
+            description = stripHtml(book.str("brief")),
+            tags = book.arr("theme")?.mapNotNull { (it as? JsonObject)?.str("name") }.orEmpty(),
+            views = results.int("popular") ?: book.int("popular"),
+            likes = null,
+            updated = book.str("datetime_updated").orEmpty(),
+            status = book.obj("status")?.str("display").orEmpty(),
+            chapters = chapters,
+            related = emptyList(),
+        )
+    }
+
+    override suspend fun novelChapter(chapterId: String): Outcome<NovelText> = call {
+        volumeTextCache[chapterId]?.let { return@call it }
+        val sep = chapterId.indexOf('|')
+        if (sep <= 0) throw CopyMangaException(-1, "小说章节编号无效")
+        val pathWord = chapterId.substring(0, sep)
+        val volumeId = chapterId.substring(sep + 1)
+        val root = client.api(
+            "GET",
+            "/api/v3/book/${percentEncodeValue(pathWord)}/volume/${percentEncodeValue(volumeId)}",
+        ).obj() ?: throw CopyMangaException(-1, "小说章节数据异常")
+        val results = root.obj("results") ?: root
+        if (results.bool("is_lock") == true) {
+            throw CopyMangaException(403, "该卷需要登录、付费或暂时不可用")
+        }
+        val volume = results.obj("volume") ?: throw CopyMangaException(-1, "小说卷不存在")
+        val address = volume.str("txt_addr")
+        if (address.isNullOrBlank()) throw CopyMangaException(403, "该卷暂时没有可显示的内容")
+        val bytes = client.downloadBytes(address)
+        val encoding = volume.str("txt_encoding").orEmpty()
+        val text = if (encoding.contains("GBK", ignoreCase = true) || encoding.contains("GB2312", ignoreCase = true)) {
+            decodeLegacyChineseBytes(bytes)
+        } else {
+            runCatching { bytes.decodeToString() }.getOrElse { decodeLegacyChineseBytes(bytes) }
+        }
+        val paragraphs = text.replace("\r\n", "\n").replace('\r', '\n')
+            .split('\n')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        val result = NovelText(
+            title = stripHtml(volume.str("name")) ?: "第 $volumeId 卷",
+            paragraphs = paragraphs,
+        )
+        volumeTextCache[chapterId] = result
+        result
+    }
     override suspend fun articles(page: Int, type: String): Outcome<Paged<ArticleCard>> = Outcome.Ok(Paged(emptyList(), 0))
     override suspend fun article(articleId: String): Outcome<ArticleInfo> = Outcome.Err("CopyCu 暂不支持文章")
 
@@ -555,7 +766,36 @@ class CopyMangaRepository(
     override suspend fun checkInYears(userId: String): Outcome<List<String>> = Outcome.Ok(emptyList())
     override suspend fun checkInEvents(year: String): Outcome<List<CheckInEvent>> = Outcome.Ok(emptyList())
     override suspend fun officialArchive(albumId: String): Outcome<OfficialArchive> = Outcome.Err("CopyCu 暂不支持官方下载")
-    override suspend fun novelFavorites(page: Int): Outcome<Paged<NovelCard>> = Outcome.Ok(Paged(emptyList(), 0))
-    override suspend fun toggleNovelFavorite(novelId: String): Outcome<String> = Outcome.Err("CopyCu 暂不支持小说")
+    override suspend fun novelFavorites(page: Int): Outcome<Paged<NovelCard>> = call {
+        val res = client.api(
+            "GET",
+            "/api/v3/member/collect/books",
+            query = mapOf(
+                "free_type" to "1",
+                "limit" to "21",
+                "offset" to pageOffset(page, 21).toString(),
+                "ordering" to "-datetime_updated",
+            ),
+        ).obj()
+        parseNovelPaged(res)
+    }
+
+    override suspend fun toggleNovelFavorite(novelId: String): Outcome<String> = call {
+        val root = loadBookDetail(novelId)
+        val book = (root.obj("results") ?: root).obj("book") ?: throw CopyMangaException(-1, "轻小说不存在")
+        val uuid = book.str("uuid") ?: throw CopyMangaException(-1, "无法获取轻小说编号")
+        val query = runCatching {
+            client.api("GET", "/api/v3/book/${percentEncodeValue(novelId)}/query").obj()?.obj("results")
+        }.getOrNull()
+        val collect = query?.get("collect")
+        val currently = collect != null && collect.text() != "0" && collect.text() != "false"
+        client.api(
+            method = "POST",
+            path = "/api/v3/member/collect/book",
+            form = mapOf("book_id" to uuid, "is_collect" to if (currently) "0" else "1"),
+            allowRetry = false,
+        )
+        if (currently) "已取消收藏" else "已加入收藏"
+    }
     override suspend fun likeArticle(articleId: String): Outcome<String> = Outcome.Err("CopyCu 暂不支持文章")
 }

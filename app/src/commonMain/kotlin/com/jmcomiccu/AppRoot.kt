@@ -47,7 +47,6 @@ import com.jmcomiccu.feature.settings.BackupPage
 import com.jmcomiccu.feature.settings.ContributorsPage
 import com.jmcomiccu.feature.settings.GlassIntensityPage
 import com.jmcomiccu.feature.settings.HomeBackgroundPage
-import com.jmcomiccu.feature.settings.NetworkProxyPage
 import com.jmcomiccu.feature.settings.LocalAppController
 import com.jmcomiccu.feature.settings.LicensesPage
 import com.jmcomiccu.feature.settings.NavTabsPage
@@ -185,7 +184,6 @@ private fun AppPages(controller: NavController, pageTransition: PageTransition) 
                     onTheme = { controller.pushUnique(AppRoute.Theme) },
                     onAbout = { controller.pushUnique(AppRoute.About) },
                     onBackup = { controller.pushUnique(AppRoute.Backup) },
-                    onNetworkProxy = { controller.pushUnique(AppRoute.NetworkProxy) },
                 )
             }
         }
@@ -201,9 +199,6 @@ private fun AppPages(controller: NavController, pageTransition: PageTransition) 
         }
         page<AppRoute.NavTabs>(controller) {
             SettingsPage(controller, R.string.nav_tabs_title) { padding -> NavTabsPage(padding) }
-        }
-        page<AppRoute.NetworkProxy>(controller) {
-            SettingsPage(controller, R.string.proxy_title) { padding -> NetworkProxyPage(padding) }
         }
         page<AppRoute.HomeBackground>(controller) {
             val snackbar = remember { SnackbarHostState() }

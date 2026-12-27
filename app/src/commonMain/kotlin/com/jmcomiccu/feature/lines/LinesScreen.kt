@@ -198,33 +198,7 @@ fun LinesScreen(onBack: () -> Unit) {
                 )
             }
         }
-        item(key = "image") {
-            ListSection(title = stringResource(R.string.lines_image)) {
-                ChoiceRow(
-                    title = stringResource(R.string.lines_auto),
-                    summary = lines.imageCurrent?.let { stringResource(R.string.lines_image_current, it) },
-                    icon = ImageIcon,
-                    selected = lines.shunt == null,
-                    busy = ui.switchingShunt == "",
-                    onClick = { viewModel.useShunt(null) },
-                )
-                if (lines.shunts.isEmpty()) {
-                    ListRow(
-                        title = stringResource(R.string.lines_image_none),
-                        summary = stringResource(R.string.retry),
-                        onClick = { viewModel.reload() },
-                    )
-                }
-                lines.shunts.forEach { shunt ->
-                    ChoiceRow(
-                        title = shunt.name,
-                        selected = lines.shunt == shunt.id,
-                        busy = ui.switchingShunt == shunt.id,
-                        onClick = { viewModel.useShunt(shunt.id) },
-                    )
-                }
-            }
-        }
+
         item(key = "note") {
             Text(
                 text = ui.message?.ifBlank { null } ?: stringResource(R.string.lines_note),

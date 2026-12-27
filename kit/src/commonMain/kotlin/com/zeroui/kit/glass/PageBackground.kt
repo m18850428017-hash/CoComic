@@ -81,7 +81,6 @@ internal fun PageGlassHost(bg: PageBackground, base: Color, content: @Composable
                     Box(
                         Modifier
                             .matchParentSize()
-                            .graphicsLayer()
                             .liquidSource(backdrop)
                             .drawBehind {
                                 drawRect(base)
@@ -103,7 +102,6 @@ internal fun PageGlassHost(bg: PageBackground, base: Color, content: @Composable
                     Box(
                         Modifier
                             .matchParentSize()
-                            .graphicsLayer()
                             .drawBehind {
                                 drawRect(base)
                                 drawPageBackground(bg, base)

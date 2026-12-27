@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,6 +72,7 @@ import com.jmcomiccu.data.shelf.Bookshelf
 import com.jmcomiccu.data.shelf.ShelfAlbum
 import com.jmcomiccu.data.shelf.ShelfCheck
 import com.jmcomiccu.feature.account.appContainer
+import com.jmcomiccu.feature.comic.RemoteImage
 import com.jmcomiccu.feature.comic.GridEdge
 import com.jmcomiccu.feature.comic.ComicCover
 import com.jmcomiccu.feature.comic.ComicGridCells
@@ -114,6 +116,9 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
     val check by bookshelf.check.collectAsStateWithLifecycle()
     val records by container.history.records.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var shelfKind by rememberSaveable { mutableIntStateOf(0) }
+    val novelShelf = container.novelBookshelf
+    val novelShelfState by novelShelf.shelf.collectAsStateWithLifecycle()
     var selected by remember { mutableStateOf(emptySet<String>()) }
     var moving by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
@@ -176,6 +181,61 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            TabRow(
+                tabs = listOf(stringResource(R.string.copycu_shelf_comics), stringResource(R.string.copycu_shelf_novels)),
+                selectedTabIndex = shelfKind,
+                onTabSelected = { shelfKind = it; selected = emptySet() },
+                modifier = Modifier.padding(horizontal = GridEdge, vertical = 4.dp),
+            )
+            if (shelfKind == 1) {
+                val novels = novelShelfState.novels
+                if (novels.isEmpty()) {
+                    StateMessage(message = "轻小说书架为空，去轻小说页把小说加入书架吧")
+                    return@Column
+                }
+                LazyVerticalGrid(
+                    columns = ComicGridCells,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = GridEdge,
+                        end = GridEdge,
+                        top = 8.dp,
+                        bottom = padding.calculateBottomPadding() + 12.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(novels, key = { it.id }) { novel ->
+                        Column(modifier = Modifier.fillMaxWidth().combinedClickable(
+                            onClick = {
+                                if (novel.lastChapterId.isNotBlank()) onNavigate(AppRoute.NovelReader(novel.id, novel.lastChapterId))
+                                else onNavigate(AppRoute.Novel(novel.id))
+                            },
+                            onLongClick = { novelShelf.remove(novel.id) },
+                        )) {
+                            RemoteImage(
+                                url = novel.coverUrl.orEmpty(),
+                                modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(10.dp)),
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = novel.title,
+                                style = ZeroTheme.typography.label,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = novel.author,
+                                style = ZeroTheme.typography.caption,
+                                color = ZeroTheme.colors.contentMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                return@Column
+            }
             if (tabs.size > 1) {
                 TabRow(
                     tabs = tabs,

@@ -11,7 +11,6 @@ import com.jmcomiccu.comic.buildImageLoader
 import com.jmcomiccu.comic.installImageLoader
 import com.jmcomiccu.core.AppGraph
 import com.jmcomiccu.data.HomeBackground
-import com.jmcomiccu.data.applyToRuntime
 import com.jmcomiccu.data.agreementAccepted
 import com.jmcomiccu.data.LocaleHelper
 import com.jmcomiccu.data.toThemeSettings
@@ -37,7 +36,6 @@ fun initializeApp() {
     StringRegistry.registerAppStrings { id, language, args -> AppStrings.resolve(id, language, args) }
     appContext.installStringLookup { id, args -> AppStrings.resolve(id, LanguageState.current, args) ?: "" }
     val container = AppGraph.init(appContext)
-    container.settings.settings.value.proxy.applyToRuntime()
     LocaleHelper.apply(container.settings.settings.value.language)
     installImageLoader(buildImageLoader(container, appContext.cacheDir))
     registerPlatformDrawables()
@@ -60,9 +58,6 @@ fun AppContent() {
     }
     LaunchedEffect(settings.language) {
         LocaleHelper.apply(settings.language)
-    }
-    LaunchedEffect(settings.proxy) {
-        settings.proxy.applyToRuntime()
     }
     HighRefreshRateEffect(settings.extras.refreshRate)
     val controller = remember(container) {

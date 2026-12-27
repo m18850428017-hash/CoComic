@@ -958,6 +958,14 @@ object R {
         const val copycu_manual_host_summary: Int = 10953
         const val copycu_manual_host_hint: Int = 10954
         const val copycu_manual_host_invalid: Int = 10955
+        const val copycu_cat_love: Int = 10956
+        const val copycu_cat_comedy: Int = 10957
+        const val copycu_cat_adventure: Int = 10958
+        const val copycu_cat_yuri: Int = 10959
+        const val copycu_cat_fantasy: Int = 10960
+        const val copycu_cat_campus: Int = 10961
+        const val copycu_shelf_comics: Int = 10962
+        const val copycu_shelf_novels: Int = 10963
     }
     object drawable {
         const val contributor_xocio: Int = 30000

@@ -10,11 +10,15 @@ import top.yukonga.miuix.kmp.icon.symbol.Book
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
 import top.yukonga.miuix.kmp.icon.symbol.Profile
 import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.Read
+import top.yukonga.miuix.kmp.icon.symbol.TopDownloads
 
 /** Top-level tabs; [removable] tabs can be hidden from the navigation bar. */
 enum class MainTab(@StringRes val labelRes: Int, val removable: Boolean) {
     Home(R.string.tab_home, false),
     Discover(R.string.tab_discover, true),
+    Novels(R.string.novels_title, true),
+    Ranking(R.string.ranking_title, true),
     Shelf(R.string.tab_shelf, true),
     Mine(R.string.tab_mine, false),
 }
@@ -23,6 +27,8 @@ enum class MainTab(@StringRes val labelRes: Int, val removable: Boolean) {
 fun mainTabIcon(tab: MainTab): ImageVector = when (tab) {
     MainTab.Home -> MiuixIcons.Symbol.HomeScreen.vector()
     MainTab.Discover -> MiuixIcons.Symbol.GridView.vector()
+    MainTab.Novels -> MiuixIcons.Symbol.Read.vector()
+    MainTab.Ranking -> MiuixIcons.Symbol.TopDownloads.vector()
     MainTab.Shelf -> MiuixIcons.Symbol.Book.vector()
     MainTab.Mine -> MiuixIcons.Symbol.Profile.vector()
 }

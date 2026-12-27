@@ -47,7 +47,6 @@ fun HomeScreen(
     onUpdateClick: () -> Unit,
     onNavigate: (AppRoute) -> Unit,
 ) {
-    val viewModel = appViewModel { FeedViewModel(feed, taste, history) }
     val homeBackground = LocalPageBackground.current ?: rememberPageBackground()
 
     CompositionLocalProvider(LocalPageBackground provides homeBackground) {
@@ -97,13 +96,13 @@ fun HomeScreen(
             },
         ) { innerPadding ->
             Box(Modifier.fillMaxSize().topBarBlurSource(topBarBackdrop)) {
-                HomeFeed(
-                    viewModel = viewModel,
+                CopyHomeGrid(
                     contentPadding = PaddingValues(
-                        top = innerPadding.calculateTopPadding(),
-                        bottom = innerPadding.calculateBottomPadding() + bottomPadding,
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = innerPadding.calculateTopPadding() + 8.dp,
+                        bottom = innerPadding.calculateBottomPadding() + bottomPadding + 12.dp,
                     ),
-                    topBarScroll = scrollBehavior,
                     onNavigate = onNavigate,
                     scrollToTopRequests = scrollToTop,
                 )

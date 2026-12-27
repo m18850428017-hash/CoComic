@@ -78,6 +78,18 @@ data class NovelInfo(
 @Immutable
 data class NovelText(val title: String, val paragraphs: List<String>)
 
+/** One option of a CopyManga filter row. */
+@Immutable
+data class FilterOption(val name: String, val value: String)
+
+/** Dynamic filter options returned by CopyManga's discover filter API. */
+@Immutable
+data class CopyMangaFilters(
+    val themes: List<FilterOption> = emptyList(),
+    val top: List<FilterOption> = emptyList(),
+    val ordering: List<FilterOption> = emptyList(),
+)
+
 /** One article in a list. */
 @Immutable
 data class ArticleCard(
@@ -106,6 +118,9 @@ data class ArticleInfo(
 interface ExploreSource {
     /** Hot search tags. */
     suspend fun hotTags(): Outcome<List<String>>
+
+    /** CopyManga dynamic theme/top/ordering filters. */
+    suspend fun copyFilters(): Outcome<CopyMangaFilters> = Outcome.Ok(CopyMangaFilters())
 
     /** Newest albums. */
     suspend fun latest(page: Int): Outcome<ComicPage>

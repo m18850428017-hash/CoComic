@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -105,7 +106,7 @@ class NovelsViewModel(private val explore: ExploreSource, private val member: Me
 
 /** Novel directory. */
 @Composable
-fun NovelsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
+fun NovelsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit, showBack: Boolean = true, bottomPadding: Dp = 0.dp) {
     val viewModel = appViewModel { NovelsViewModel(explore, member) }
     val tab by viewModel.tab.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -115,7 +116,8 @@ fun NovelsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
     ListLoadMoreEffect(listState, viewModel::loadMore)
     ZeroPageFrame(
         title = stringResource(R.string.novels_title),
-        onBack = onBack,
+        onBack = if (showBack) onBack else null,
+        bottomInset = bottomPadding,
         topBarBottom = {
             SearchField(
                 state = search,
@@ -158,7 +160,9 @@ private fun NovelRow(novel: NovelCard, onClick: () -> Unit) {
 fun NovelScreen(novelId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
     val viewModel = appViewModel(key = "novel:$novelId") { NovelDetailViewModel(explore, member, novelId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val account = appAccount()
+    val novelShelf = appContainer().novelBookshelf
+    val shelfState by novelShelf.shelf.collectAsStateWithLifecycle()
+    val inShelf = shelfState.novels.any { it.id == novelId }
     val snackbar = remember { SnackbarHostState() }
     MessageEffect(viewModel.messages, snackbar)
     val loginText = stringResource(R.string.login_required)
@@ -167,11 +171,22 @@ fun NovelScreen(novelId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> U
         onBack = onBack,
         snackbarHost = { SnackbarHost(snackbar) },
         actions = {
-            IconButton(onClick = { if (account == null) viewModel.notice(loginText) else viewModel.toggleFavorite() }) {
+            IconButton(onClick = {
+                if (inShelf) {
+                    novelShelf.remove(novelId)
+                    viewModel.notice("已从轻小说书架移除")
+                } else {
+                    val ready = (state as? Loadable.Ready)?.value
+                    if (ready != null) {
+                        novelShelf.add(ready)
+                        viewModel.notice("已加入轻小说书架")
+                    }
+                }
+            }) {
                 Icon(
                     imageVector = MiuixIcons.Symbol.Starred.vector(),
                     contentDescription = stringResource(R.string.novel_favorite),
-                    tint = ZeroTheme.colors.content,
+                    tint = if (inShelf) ZeroTheme.colors.accent else ZeroTheme.colors.content,
                 )
             }
         },

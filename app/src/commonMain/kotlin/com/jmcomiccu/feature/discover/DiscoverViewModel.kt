@@ -14,15 +14,13 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /** Category filter of the browse tab. */
 enum class BrowseCategory(@StringRes val labelRes: Int, val value: String) {
-    All(R.string.category_all, JmxMagicConstants.CATEGORY_ALL),
-    Doujin(R.string.category_doujin, JmxMagicConstants.CATEGORY_DOUJIN),
-    Single(R.string.category_single, JmxMagicConstants.CATEGORY_SINGLE),
-    Short(R.string.category_short, JmxMagicConstants.CATEGORY_SHORT),
-    Hanman(R.string.category_hanman, JmxMagicConstants.CATEGORY_HANMAN),
-    Meiman(R.string.category_meiman, JmxMagicConstants.CATEGORY_MEIMAN),
-    Cosplay(R.string.category_cosplay, JmxMagicConstants.CATEGORY_DOUJIN_COSPLAY),
-    ThreeD(R.string.category_3d, JmxMagicConstants.CATEGORY_3D),
-    Another(R.string.category_another, JmxMagicConstants.CATEGORY_ANOTHER),
+    All(R.string.category_all, "0"),
+    Love(R.string.copycu_cat_love, "aiqing"),
+    Comedy(R.string.copycu_cat_comedy, "huanlexiang"),
+    Adventure(R.string.copycu_cat_adventure, "maoxian"),
+    Yuri(R.string.copycu_cat_yuri, "baihe"),
+    Fantasy(R.string.copycu_cat_fantasy, "qihuan"),
+    Campus(R.string.copycu_cat_campus, "xiaoyuan"),
 }
 
 /** Sort order and time range of the browse tab. */

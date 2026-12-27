@@ -45,7 +45,19 @@ internal class CopyMangaException(
     val code: Int,
     message: String,
 ) : Exception(message) {
-    val riskControlled: Boolean get() = code == 210
+    val riskControlled: Boolean
+        get() {
+            if (code != 210) return false
+            val text = message.orEmpty()
+            return text.contains("破解") || text.contains("最新APP") || text.contains("等待") ||
+                text.contains("限制") || text.contains("風控") || text.contains("风控")
+        }
+}
+
+internal fun CopyMangaException.cleanMessage(): String {
+    val raw = message.orEmpty().trim()
+    val stripped = raw.removePrefix("Error:").trim().trim('"')
+    return stripped.ifBlank { raw }
 }
 
 internal object CopyMangaJson {
@@ -360,6 +372,18 @@ class CopyMangaClient(
             prefs.putString(KEY_TOKEN, newToken)
         }
         return obj
+    }
+
+    suspend fun downloadBytes(url: String): ByteArray = withContext(Dispatchers.Default) {
+        val request = Request.Builder().url(url)
+            .header("User-Agent", CopyMangaUserAgent)
+            .header("Referer", "$CopyMangaWebOrigin/")
+            .get()
+            .build()
+        httpClient.newCall(request).execute().use {
+            if (!it.isSuccessful) throw CopyMangaException(it.code, "HTTP ${it.code}")
+            it.body.bytes()
+        }
     }
 
     suspend fun memberInfo(): JsonObject? = runCatching {

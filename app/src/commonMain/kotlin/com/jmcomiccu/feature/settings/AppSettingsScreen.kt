@@ -155,18 +155,11 @@ fun AppSettingsPage(
         item {
             ListCard(RowCardModifier) {
                 ArrowPreference(
-                    title = stringResource(R.string.proxy_title),
-                    startAction = { PreferenceIcon(SettingIcons.tune) },
-                    summary = stringResource(R.string.proxy_sub),
-                    onClick = onNetworkProxy,
-                )
-                ArrowPreference(
                     title = stringResource(R.string.backup_title),
                     startAction = { PreferenceIcon(SettingIcons.backup) },
                     summary = stringResource(R.string.backup_sub),
                     onClick = onBackup,
                 )
-                AddWidgetRow()
             }
         }
 
@@ -195,41 +188,6 @@ fun AppSettingsPage(
                     summary = stringResource(R.string.auto_check_update_sub),
                     checked = controller.settings.autoCheckUpdate,
                     onCheckedChange = { controller.setAutoCheckUpdate(it) },
-                )
-            }
-        }
-
-        item { SectionTitle(stringResource(R.string.privacy_section)) }
-        item {
-            var iconVisible by remember { mutableStateOf(LauncherIcon.isVisible(context)) }
-            var showHideConfirm by remember { mutableStateOf(false) }
-            ListCard(RowCardModifier) {
-                SwitchPreference(
-                    title = stringResource(R.string.hide_launcher_icon),
-                    startAction = { PreferenceIcon(SettingIcons.hideLauncher) },
-                    summary = stringResource(R.string.hide_launcher_icon_sub),
-                    checked = !iconVisible,
-                    onCheckedChange = { hide ->
-                        if (hide) {
-                            showHideConfirm = true
-                        } else {
-                            iconVisible = true
-                            LauncherIcon.setVisible(context, true)
-                        }
-                    },
-                )
-            }
-            if (showHideConfirm) {
-                ConfirmDialog(
-                    title = stringResource(R.string.hide_launcher_icon),
-                    message = stringResource(R.string.hide_launcher_icon_confirm_msg),
-                    confirmText = stringResource(R.string.hide_launcher_icon_do),
-                    onDismiss = { showHideConfirm = false },
-                    onConfirm = {
-                        showHideConfirm = false
-                        iconVisible = false
-                        LauncherIcon.setVisible(context, false)
-                    },
                 )
             }
         }

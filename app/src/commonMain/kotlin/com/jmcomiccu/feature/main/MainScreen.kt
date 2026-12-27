@@ -81,6 +81,8 @@ import com.jmcomiccu.data.UpdateResult
 import com.jmcomiccu.feature.account.appContainer
 import com.jmcomiccu.feature.category.CategoryScreen
 import com.jmcomiccu.feature.home.HomeScreen
+import com.jmcomiccu.feature.discover.CopyDiscoverScreen
+import com.jmcomiccu.feature.explore.NovelsScreen
 import com.jmcomiccu.feature.home.rememberPageBackground
 import com.jmcomiccu.feature.settings.BackgroundScope
 import com.jmcomiccu.feature.settings.LocalAppController
@@ -253,7 +255,24 @@ fun MainScreen(
                     onUpdateClick = { if (availableUpdate != null) showUpdateDialog = true },
                     onNavigate = onNavigate,
                 )
-                MainTab.Discover -> CategoryScreen(bottomPadding = padding, onNavigate = onNavigate)
+                MainTab.Discover -> CopyDiscoverScreen(
+                    titleRes = R.string.tab_discover,
+                    initialOrdering = "datetime_updated",
+                    bottomPadding = padding,
+                    onNavigate = onNavigate,
+                )
+                MainTab.Novels -> NovelsScreen(
+                    onBack = {},
+                    onNavigate = onNavigate,
+                    showBack = false,
+                    bottomPadding = padding,
+                )
+                MainTab.Ranking -> CopyDiscoverScreen(
+                    titleRes = R.string.ranking_title,
+                    initialOrdering = "popular",
+                    bottomPadding = padding,
+                    onNavigate = onNavigate,
+                )
                 MainTab.Shelf -> BookshelfScreen(onNavigate = onNavigate, bottomPadding = padding)
                 MainTab.Mine -> MineScreen(bottomPadding = padding, onNavigate = onNavigate)
                 null -> Unit

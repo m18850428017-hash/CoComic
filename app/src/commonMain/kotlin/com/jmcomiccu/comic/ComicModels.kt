@@ -17,6 +17,8 @@ data class ComicCard(
     val title: String,
     val author: String,
     val coverUrl: String,
+    val updatedAt: String? = null,
+    val popularity: Int? = null,
 )
 
 /** One page of a paged comic list. */

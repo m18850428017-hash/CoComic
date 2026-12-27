@@ -36,6 +36,7 @@ import com.jmcomiccu.data.download.NetworkMonitor
 import com.jmcomiccu.data.feed.FeedRepository
 import com.jmcomiccu.data.feed.TasteRepository
 import com.jmcomiccu.data.shelf.BookshelfRepository
+import com.jmcomiccu.data.shelf.NovelShelfRepository
 import com.jmcomiccu.data.stats.ReadingTimeRepository
 import com.jmcomiccu.data.together.InviteClipboard
 import com.jmcomiccu.data.together.TogetherRepository
@@ -132,6 +133,9 @@ class AppContainer(context: AppContext) {
     }
     val network: NetworkMonitor by lazy { NetworkMonitor() }
     val exporter: DownloadExporter by lazy { DownloadExporter(appContext, downloads, scope) }
+    val novelBookshelf: NovelShelfRepository by lazy {
+        NovelShelfRepository(SharedPreferencesTextStore(appContext, UserPreferences, "novel_bookshelf"))
+    }
     val bookshelf: BookshelfRepository by lazy {
         BookshelfRepository(service, bookshelfStore(appContext), scope).also { repository ->
             scope.launch {
