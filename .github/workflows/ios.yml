@@ -1,4 +1,4 @@
-# CI CopyCu build
+# CI CopyCu first test build
 name: Build iOS IPA
 
 on:
