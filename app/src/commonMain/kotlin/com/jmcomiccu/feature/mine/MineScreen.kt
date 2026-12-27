@@ -207,60 +207,7 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
                 onRetry = checkInSource::refresh,
                 onOpenCalendar = { showCalendar = true },
             )
-        }
-        item(key = "community") {
-            ListSection(title = stringResource(R.string.mine_community)) {
-                ArrowPreference(
-                    title = stringResource(R.string.together_title),
-                    summary = room?.let { stringResource(R.string.together_in_room, it.members.size) }
-                        ?: stringResource(R.string.together_mine_summary),
-                    startAction = { PreferenceIcon(MineIcons.together) },
-                    onClick = { onNavigate(AppRoute.Together) },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.notifications_title),
-                    summary = unread?.takeIf { it > 0 }?.let { stringResource(R.string.mine_notifications_unread, it) }
-                        ?: stringResource(R.string.mine_notifications_summary),
-                    startAction = { PreferenceIcon(MineIcons.notifications) },
-                    onClick = { onNavigate(AppRoute.Notifications) },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.tags_title),
-                    summary = stringResource(R.string.mine_tags_summary),
-                    startAction = { PreferenceIcon(MineIcons.tags) },
-                    onClick = { onNavigate(AppRoute.TagFavorites) },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.tracking_title),
-                    summary = stringResource(R.string.mine_tracking_summary),
-                    startAction = { PreferenceIcon(MineIcons.tracking) },
-                    onClick = { onNavigate(AppRoute.Tracking) },
-                )
-            }
-        }
-        item(key = "tools") {
-            ListSection(title = stringResource(R.string.mine_tools)) {
-                ArrowPreference(
-                    title = stringResource(R.string.tasks_title),
-                    summary = stringResource(R.string.mine_tasks_summary),
-                    startAction = { PreferenceIcon(MineIcons.tasks) },
-                    onClick = { onNavigate(AppRoute.Tasks) },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.checkin_history_title),
-                    summary = stringResource(R.string.mine_checkin_history_summary),
-                    startAction = { PreferenceIcon(MineIcons.checkInHistory) },
-                    onClick = { onNavigate(AppRoute.CheckInHistory) },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.tag_block_title),
-                    summary = stringResource(R.string.mine_tag_block_summary),
-                    startAction = { PreferenceIcon(MineIcons.tagBlock) },
-                    onClick = { onNavigate(AppRoute.TagBlock) },
-                )
-            }
-        }
-        item(key = "local") {
+        }        item(key = "local") {
             ListSection(title = stringResource(R.string.mine_local)) {
                 if (shelfTabHidden) {
                     ArrowPreference(

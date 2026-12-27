@@ -956,6 +956,10 @@ internal object GeneratedStringsApp {
         "Edit proxy",
         "Delete",
         "Follow global",
+        "Manual API host",
+        "Enter a new host if domains change",
+        "e.g. api.copy5000.com",
+        "Enter a valid host",
     )
     val ZH: Array<String?> = arrayOf(
         "关于",
@@ -1910,6 +1914,10 @@ internal object GeneratedStringsApp {
         "编辑代理",
         "删除",
         "跟随全局",
+        "手动填写 API 域名",
+        "域名失效时可手动输入新域名",
+        "例如 api.copy5000.com",
+        "请输入有效的域名",
     )
     val RU: Array<String?> = arrayOf(
         "О приложении",
@@ -2864,5 +2872,9 @@ internal object GeneratedStringsApp {
         "Изменить прокси",
         "Удалить",
         "Как глобальный",
+        "Ввести API-хост",
+        "Введите новый хост при смене домена",
+        "например api.copy5000.com",
+        "Введите корректный хост",
     )
 }

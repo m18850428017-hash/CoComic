@@ -954,6 +954,10 @@ object R {
         const val proxy_edit: Int = 10949
         const val proxy_delete: Int = 10950
         const val proxy_follow_global: Int = 10951
+        const val copycu_manual_host: Int = 10952
+        const val copycu_manual_host_summary: Int = 10953
+        const val copycu_manual_host_hint: Int = 10954
+        const val copycu_manual_host_invalid: Int = 10955
     }
     object drawable {
         const val contributor_xocio: Int = 30000

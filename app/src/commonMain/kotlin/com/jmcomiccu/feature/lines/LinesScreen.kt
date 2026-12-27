@@ -1,10 +1,18 @@
 package com.jmcomiccu.feature.lines
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -23,6 +31,9 @@ import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
 import com.zeroui.kit.components.Icon
 import com.zeroui.kit.components.IconButton
+import com.zeroui.kit.components.DialogButtons
+import com.zeroui.kit.components.ManagedDialog
+import com.zeroui.kit.components.TextField
 import com.zeroui.kit.components.IconHue
 import com.zeroui.kit.components.ListRow
 import com.zeroui.kit.components.ListSection
@@ -125,6 +136,7 @@ fun LinesScreen(onBack: () -> Unit) {
     val viewModel = appViewModel(key = "lines") { LinesViewModel(lines) }
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val lines = ui.lines
+    var showManualHost by remember { mutableStateOf(false) }
 
     ZeroPage(
         title = stringResource(R.string.lines_title),
@@ -174,6 +186,18 @@ fun LinesScreen(onBack: () -> Unit) {
                 }
             }
         }
+        item(key = "manual") {
+            val listed = lines.apiHosts.map { it.host }
+            val manual = lines.apiManual?.takeIf { it !in listed }
+            ListSection(title = stringResource(R.string.copycu_manual_host)) {
+                ChoiceRow(
+                    title = manual ?: stringResource(R.string.copycu_manual_host),
+                    summary = manual?.let { stringResource(R.string.lines_current, it) } ?: stringResource(R.string.copycu_manual_host_summary),
+                    selected = manual != null,
+                    onClick = { showManualHost = true },
+                )
+            }
+        }
         item(key = "image") {
             ListSection(title = stringResource(R.string.lines_image)) {
                 ChoiceRow(
@@ -209,6 +233,16 @@ fun LinesScreen(onBack: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
             )
         }
+    }
+
+    if (showManualHost) {
+        ManualHostDialog(
+            onDismiss = { showManualHost = false },
+            onApply = { host ->
+                showManualHost = false
+                viewModel.useApiHost(host)
+            },
+        )
     }
 }
 
@@ -251,4 +285,28 @@ private fun ChoiceRow(
         },
         onClick = onClick,
     )
+}
+
+@Composable
+private fun ManualHostDialog(onDismiss: () -> Unit, onApply: (String) -> Unit) {
+    val input = rememberTextFieldState()
+    val host = input.text.toString().trim()
+    ManagedDialog(onDismiss = onDismiss, title = stringResource(R.string.copycu_manual_host)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            TextField(
+                state = input,
+                label = stringResource(R.string.copycu_manual_host_hint),
+                useLabelAsPlaceholder = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(16.dp))
+            DialogButtons(
+                confirmText = stringResource(R.string.ok),
+                confirmEnabled = host.isNotEmpty() && !host.contains(' '),
+                onConfirm = { close { onApply(host) } },
+                onCancel = { close(onDismiss) },
+            )
+        }
+    }
 }
