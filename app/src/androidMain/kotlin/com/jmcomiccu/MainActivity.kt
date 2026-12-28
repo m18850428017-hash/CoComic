@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         appendLine("CopyCu Android crash report")
         appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
         appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-        appendLine("App: 0.3.2")
+        appendLine("App: 0.3.3")
         appendLine()
         appendLine(throwable.stackTraceToString())
     }
@@ -117,8 +117,12 @@ class MainActivity : ComponentActivity() {
         AndroidHost.init(applicationContext)
         AndroidHost.activity = this
         if (crashFile.exists()) {
-            runCatching { showCrashScreen(crashFile.readText()) }
-            return
+            val old = runCatching { crashFile.readText() }.getOrDefault("")
+            if (old.contains("App: 0.3.3")) {
+                runCatching { showCrashScreen(old) }
+                return
+            }
+            runCatching { crashFile.delete() }
         }
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
