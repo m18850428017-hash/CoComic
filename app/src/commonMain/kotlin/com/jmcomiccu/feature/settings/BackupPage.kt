@@ -2,7 +2,6 @@ package com.jmcomiccu.feature.settings
 
 import com.jmcomiccu.data.AppFormat
 import com.jmcomiccu.data.formatDateTime
-import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding

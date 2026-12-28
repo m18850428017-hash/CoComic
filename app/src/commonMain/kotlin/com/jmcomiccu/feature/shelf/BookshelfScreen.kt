@@ -26,7 +26,6 @@ import com.jmcomiccu.data.relativeTimeSpan
 import io.kazusa.jmcomic.core.platform.child
 import io.kazusa.jmcomic.core.platform.ensureDirectory
 import io.kazusa.jmcomic.core.platform.writeText
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
