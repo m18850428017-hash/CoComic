@@ -1,4 +1,4 @@
-# Android build check 17
+# Android build check 16
 name: Build Android APK
 
 on:
@@ -61,15 +61,15 @@ jobs:
           set -euo pipefail
           APK="$(find androidApp/build/outputs/apk/release -name '*.apk' | head -n 1)"
           test -f "$APK"
-          cp "$APK" CopyCu-android-0.4.0.apk
-          ls -lh CopyCu-android-0.4.0.apk
-          gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "CopyCu Android latest" --notes "CopyCu Android APK (0.4.0)" --target main
-          gh release upload android-latest CopyCu-android-0.4.0.apk --clobber
+          cp "$APK" CoComic-android-0.4.0.apk
+          ls -lh CoComic-android-0.4.0.apk
+          gh release view cocomic-android-latest >/dev/null 2>&1 || gh release create cocomic-android-latest --title "CoComic Android latest" --notes "CoComic Android APK (0.4.0)" --target main
+          gh release upload cocomic-android-latest CoComic-android-0.4.0.apk --clobber
 
       - name: Upload artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: CopyCu-android-apk
-          path: CopyCu-android-0.4.0.apk
+          name: CoComic-android-apk
+          path: CoComic-android-0.4.0.apk
           if-no-files-found: ignore

@@ -31,6 +31,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "actions@github.com"
           if ! git diff --cached --quiet; then
-            git commit -m "Sync CopyCu source from bundle"
+            git commit -m "Sync CoComic source from bundle"
             git push origin HEAD:main
           fi

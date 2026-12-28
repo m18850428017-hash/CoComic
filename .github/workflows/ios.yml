@@ -1,4 +1,4 @@
-# CI CopyCu iOS 0.4.0 build
+# CI CoComic iOS build
 name: Build iOS IPA
 
 on:
@@ -139,7 +139,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          rm -rf Payload CopyCu-unsigned.ipa
+          rm -rf Payload CoComic-unsigned.ipa
           mkdir -p Payload
           cp -R iosProbe.xcarchive/Products/Applications/CopyCu.app Payload/
           APP="Payload/CopyCu.app"
@@ -149,21 +149,21 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :UILaunchScreen dict" "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Delete :UIViewControllerBasedStatusBarAppearance" "$APP/Info.plist" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :UIViewControllerBasedStatusBarAppearance bool false" "$APP/Info.plist"
-          zip -qry CopyCu-unsigned.ipa Payload
-          ls -lh CopyCu-unsigned.ipa
+          zip -qry CoComic-unsigned.ipa Payload
+          ls -lh CoComic-unsigned.ipa
 
       - name: Publish release asset
         run: |
           set -uo pipefail
-          gh release view copycu-latest >/dev/null 2>&1 || gh release create copycu-latest --title "CopyCu latest" --notes "CopyCu auto-built unsigned IPA" --prerelease || true
-          gh release upload copycu-latest "$RUNNER_TEMP/CopyCu-unsigned.ipa" --clobber
-          gh release view copycu-latest >/dev/null 2>&1
+          gh release view cocomic-latest >/dev/null 2>&1 || gh release create cocomic-latest --title "CoComic latest" --notes "CoComic 自动构建未签名 IPA（iOS），需要自行签名后安装" --prerelease || true
+          gh release upload cocomic-latest "$RUNNER_TEMP/CoComic-unsigned.ipa" --clobber
+          gh release view cocomic-latest >/dev/null 2>&1
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CopyCu-unsigned
-          path: ${{ runner.temp }}/CopyCu-unsigned.ipa
+          name: CoComic-unsigned
+          path: ${{ runner.temp }}/CoComic-unsigned.ipa
           if-no-files-found: error
 
       - name: Publish status
@@ -205,7 +205,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          ls -lh CopyCu-unsigned.ipa
-          gh release view copycu-latest >/dev/null 2>&1 || gh release create copycu-latest --title "CopyCu latest" --notes "CopyCu auto-built unsigned IPA" --prerelease
-          gh release upload copycu-latest CopyCu-unsigned.ipa --clobber
-          gh release view copycu-latest
+          ls -lh CoComic-unsigned.ipa
+          gh release view cocomic-latest >/dev/null 2>&1 || gh release create cocomic-latest --title "CoComic latest" --notes "CoComic 自动构建未签名 IPA（iOS），需要自行签名后安装" --prerelease
+          gh release upload cocomic-latest CoComic-unsigned.ipa --clobber
+          gh release view cocomic-latest
