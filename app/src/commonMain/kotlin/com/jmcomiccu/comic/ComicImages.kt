@@ -122,6 +122,28 @@ private class ScrambledDecoderFactory(private val plan: ImagePlan) : Decoder.Fac
     override fun hashCode(): Int = plan.hashCode()
 }
 
+/** Decodes reader pages at original resolution, bypassing Coil's target-size sampling. */
+private class FullSizeDecoder(
+    private val source: ImageSource,
+    private val url: String,
+) : Decoder {
+    override suspend fun decode(): DecodeResult = withContext(Dispatchers.Default) {
+        val bytes = source.source().use { it.readByteArray() }
+        val bitmap = decodeOriginalCoilBitmap(bytes)
+            ?: error("original image decode failed")
+        com.jmcomiccu.data.DetailedLog.log("READER", "decode ${bitmap.width}x${bitmap.height} bytes=${bytes.size} url=$url")
+        DecodeResult(image = bitmap.asImage(), isSampled = false)
+    }
+}
+
+private class FullSizeDecoderFactory(private val url: String) : Decoder.Factory {
+    override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder =
+        FullSizeDecoder(result.source, url)
+
+    override fun equals(other: Any?): Boolean = other is FullSizeDecoderFactory && other.url == url
+    override fun hashCode(): Int = url.hashCode()
+}
+
 /** Fetches http(s) images through the shared core client with image-host routing/failover. */
 class NetworkImageFetcher(
     private val clientProvider: () -> OkHttpClient,

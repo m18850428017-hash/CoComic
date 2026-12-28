@@ -609,6 +609,77 @@ private fun PreloadEffect(pages: List<ReaderPage>, current: Int, count: Int, wid
     }
 }
 
+/** Applies the selected page-turn animation to one pager page without per-frame recomposition. */
+private fun Modifier.pageTurnEffect(
+    animation: PageTurnAnimation,
+    index: Int,
+    pagerState: PagerState,
+    rightToLeft: Boolean,
+): Modifier {
+    if (animation == PageTurnAnimation.Original) return this
+    val onTop = (animation == PageTurnAnimation.Cover || animation == PageTurnAnimation.Simulation) &&
+        index == pagerState.currentPage
+    return this
+        .zIndex(if (onTop) 1f else 0f)
+        .graphicsLayer {
+            val page = pagerState.currentPage
+            val offset = pagerState.currentPageOffsetFraction
+            val scroll = page + offset
+            val delta = index - scroll
+            val destination = when {
+                offset > 0.0001f -> page + 1
+                offset < -0.0001f -> page - 1
+                else -> page
+            }
+            val directionWidth = if (rightToLeft) -size.width else size.width
+            when (animation) {
+                PageTurnAnimation.Original -> Unit
+                PageTurnAnimation.Pan -> {
+                    val away = abs(delta).coerceIn(0f, 1f)
+                    val scale = 1f - 0.04f * away
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = 1f - 0.10f * away
+                }
+                PageTurnAnimation.Cover -> {
+                    if (index == destination) translationX = -delta * directionWidth
+                }
+                PageTurnAnimation.Simulation -> {
+                    if (index == destination) {
+                        translationX = -delta * directionWidth
+                    } else if (index == page && abs(offset) > 0.001f) {
+                        val progress = abs(offset).coerceIn(0f, 1f)
+                        val forward = offset > 0f
+                        transformOrigin = TransformOrigin(if (forward) 0f else 1f, 0.5f)
+                        rotationY = (if (forward) -1f else 1f) * progress * 68f
+                        cameraDistance = 14f * density
+                        translationX = (if (forward) -1f else 1f) * progress * size.width * 0.05f
+                    }
+                }
+            }
+        }
+        .drawWithContent {
+            drawContent()
+            if (animation == PageTurnAnimation.Cover || animation == PageTurnAnimation.Simulation) {
+                val page = pagerState.currentPage
+                val offset = pagerState.currentPageOffsetFraction
+                if (index == page && abs(offset) > 0.001f) {
+                    val progress = abs(offset).coerceIn(0f, 1f)
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Black.copy(alpha = 0f),
+                                Color.Black.copy(alpha = 0.32f * progress),
+                            ),
+                            startX = 0f,
+                            endX = size.width,
+                        ),
+                    )
+                }
+            }
+        }
+}
+
 /** One screen of the paged modes: a page, or two pages meeting in the middle. */
 @Composable
 private fun PagedSpread(pages: List<ReaderPage>, rightToLeft: Boolean, slotPx: Int, zoomed: Boolean, onEdge: ((Int, Color) -> Unit)?) {
