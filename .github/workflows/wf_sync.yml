@@ -1,0 +1,36 @@
+name: Sync source from bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '_port_bundle.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply bundle and push source
+        run: |
+          set -euo pipefail
+          if [ ! -f _port_bundle.zip ]; then echo 'no bundle'; exit 0; fi
+          unzip -q -o _port_bundle.zip -d .
+          if [ -f _port_delete.txt ]; then
+            while IFS= read -r path; do
+              [ -n "$path" ] && rm -rf -- "$path"
+            done < _port_delete.txt
+          fi
+          rm -f _port_bundle.zip _port_delete.txt
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "actions@github.com"
+          if ! git diff --cached --quiet; then
+            git commit -m "Sync CoComic source from bundle"
+            git push origin HEAD:main
+          fi
