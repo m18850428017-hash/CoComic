@@ -8,6 +8,7 @@ import com.zeroui.kit.theme.DarkMode
 import com.zeroui.kit.theme.GlassMode
 import com.zeroui.kit.theme.MotionMode
 import com.zeroui.kit.theme.ThemeSettings
+import com.zeroui.kit.theme.platformDefaultGlassMode
 import com.zeroui.kit.theme.UiStyle
 import com.jmcomiccu.comic.ContentLanguage
 import com.jmcomiccu.data.shelf.ShelfSort
@@ -32,7 +33,7 @@ data class AppSettings(
     val colorSpec: ColorSpecMode = ColorSpecMode.Auto,
     val pureBlack: Boolean = false,
     val reduceMotion: MotionMode = MotionMode.System,
-    val glassMode: GlassMode = GlassMode.Liquid,
+    val glassMode: GlassMode = platformDefaultGlassMode(),
     val glassIntensity: Int = 100,
     val predictiveBack: PredictiveBackMode = PredictiveBackMode.Custom,
     val iconStyle: SettingIconStyle = SettingIconStyle.Filled,
