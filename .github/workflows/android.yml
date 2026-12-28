@@ -1,4 +1,4 @@
-# Android build check 2
+# Android build check 3
 name: Build Android APK
 
 on:
@@ -54,7 +54,7 @@ jobs:
       - name: Build release APK
         run: |
           set -o pipefail
-          ./gradlew :androidApp:assembleRelease --stacktrace 2>&1 | tee /tmp/android-build.log | tail -n 160
+          bash ./gradlew :androidApp:assembleRelease --stacktrace 2>&1 | tee /tmp/android-build.log | tail -n 160
 
       - name: Package and publish
         run: |
