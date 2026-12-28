@@ -1,4 +1,4 @@
-# CI CoComic iOS build
+# CI CoComic iOS 0.4.1 build
 name: Build iOS IPA
 
 on:
