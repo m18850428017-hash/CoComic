@@ -23,7 +23,7 @@ Get the latest builds from [Releases](https://github.com/m18850428017-hash/CopyC
 | iOS | unsigned IPA in `copycu-latest` | Current version `0.4.0 (5)`; self-sign before installing |
 | Android | APK in `android-latest` | Current version `0.4.0 (8)`; fixed release key for in-place updates, Android 8.0+ |
 
-> The app is now branded **CoComic** with a new icon; package filenames and Release tags will be renamed in upcoming builds.
+> The source has been renamed to **CoComic** with a new icon. Upcoming builds will ship with the CoComic name and icon; the 0.4.0 packages currently in Releases still use the old CopyCu branding. Package filenames and Release tags will be renamed in upcoming builds.
 
 ## Features
 

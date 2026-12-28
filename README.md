@@ -23,7 +23,7 @@ CoComic 与拷贝漫画及其运营方、权利方没有隶属、合作、授权
 | iOS | `copycu-latest` 中的未签名 IPA | 当前版本 `0.4.0 (5)`，需要自行签名后安装（TrollStore / 证书签名工具等） |
 | Android | `android-latest` 中的 APK | 当前版本 `0.4.0 (8)`，固定签名支持覆盖更新，要求 Android 8.0+ |
 
-> 最新版本已更新为 **CoComic** 名称与新图标；安装包文件名和 Release 标签将随后续构建统一调整。
+> 源码已更名为 **CoComic** 并更换新图标；下一次构建起安装包将使用 CoComic 名称与新图标，当前 Releases 中的 0.4.0 安装包仍为旧 CopyCu 品牌。安装包文件名和 Release 标签将随后续构建统一调整。
 
 ## 功能
 
