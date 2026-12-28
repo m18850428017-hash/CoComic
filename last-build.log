@@ -8,9 +8,9 @@ Reason: simulator tests require macOS
 Solution: To suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.
 
 
+> Task :core:kmpPartiallyResolvedDependenciesChecker
 > Task :platform:kmpPartiallyResolvedDependenciesChecker
 > Task :platform:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :core:kmpPartiallyResolvedDependenciesChecker
 > Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :kit:checkIosArm64MainComposeLibrariesCompatibility
 > Task :kit:kmpPartiallyResolvedDependenciesChecker
@@ -59,36 +59,36 @@ Please align Skiko dependencies to the same version. If possible, avoid direct S
 > Task :app:kmpPartiallyResolvedDependenciesChecker
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
 
-> Task :core:downloadKotlinNativeDistribution
+> Task :platform:downloadKotlinNativeDistribution
 Kotlin/Native bundle directory /home/runner/.konan/kotlin-native-prebuilt-linux-x86_64-2.4.21 is not empty. Native bundle files will be overwritten.
 
 > Task :app:downloadKotlinNativeDistribution
-> Task :platform:downloadKotlinNativeDistribution
 > Task :kit:downloadKotlinNativeDistribution
+> Task :core:downloadKotlinNativeDistribution
 > Task :app:convertXmlValueResourcesForAppleMain NO-SOURCE
+> Task :app:copyNonXmlValueResourcesForAppleMain NO-SOURCE
 > Task :app:convertXmlValueResourcesForCommonMain NO-SOURCE
 > Task :app:convertXmlValueResourcesForIosArm64Main NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForCommonMain NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForAppleMain NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForAppleMain NO-SOURCE
+> Task :app:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
 > Task :app:generateResourceAccessorsForAppleMain SKIPPED
 > Task :app:prepareComposeResourcesTaskForCommonMain NO-SOURCE
-> Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
-> Task :app:generateResourceAccessorsForCommonMain SKIPPED
-> Task :app:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
 > Task :app:generateResourceAccessorsForIosArm64Main SKIPPED
+> Task :app:generateResourceAccessorsForCommonMain SKIPPED
 > Task :app:generateComposeResClass SKIPPED
 > Task :app:generateExpectResourceCollectorsForCommonMain SKIPPED
-> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:convertXmlValueResourcesForNativeMain NO-SOURCE
+> Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForNativeMain NO-SOURCE
-> Task :app:prepareComposeResourcesTaskForIosMain NO-SOURCE
-> Task :app:generateResourceAccessorsForIosMain SKIPPED
+> Task :core:exportCrossCompilationMetadataForIosArm64ApiElements
+> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForNativeMain NO-SOURCE
 > Task :app:generateResourceAccessorsForNativeMain SKIPPED
+> Task :app:prepareComposeResourcesTaskForIosMain NO-SOURCE
+> Task :app:generateResourceAccessorsForIosMain SKIPPED
 > Task :app:generateActualResourceCollectorsForIosArm64Main SKIPPED
-> Task :core:exportCrossCompilationMetadataForIosArm64ApiElements
 > Task :kit:exportCrossCompilationMetadataForIosArm64ApiElements
 
 > Task :platform:compileKotlinIosArm64
@@ -131,7 +131,7 @@ w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomi
 w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/platform/DateTimeCompat.kt:9:65 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
 w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/data/PlatformFormat.ios.kt:41:79 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
 w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/data/PlatformFormat.ios.kt:50:79 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798480395756.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798480452848.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/CoComic/CoComic/build/reports/problems/problems-report.html
 
