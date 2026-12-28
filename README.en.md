@@ -10,7 +10,7 @@
 
 > This project is intended for adults. If you are under 18, do not download, build, install or use it.
 
-**CoComic** is an unofficial CopyManga (copy5000 / mangacopy) client for **iOS and Android**, built with Kotlin Multiplatform and Compose Multiplatform. Its UI uses the ZeroUI / Miuix design system and supports Liquid Glass, Miuix blur and HyperOS 4 materials with high-refresh-rate, smooth reading.
+**CoComic** is an unofficial CopyManga (copy5000 / mangacopy) client for **iOS and Android**, built with Kotlin Multiplatform and Compose Multiplatform. Its interface, components, reader and settings are based on the base UI of [Nagikun0/JMComicCu](https://github.com/Nagikun0/JMComicCu) and use the ZeroUI / Miuix design system, supporting Liquid Glass, Miuix blur and HyperOS 4 materials with high-refresh-rate, smooth reading.
 
 CoComic is not affiliated with, endorsed by or authorized by CopyManga or its operators or rights holders. The repository does not provide or store any comics; everything shown comes from third-party services that the user chooses to access.
 
@@ -23,7 +23,7 @@ Get the latest builds from [Releases](https://github.com/m18850428017-hash/CopyC
 | iOS | unsigned IPA in Releases | Current version `0.4.0 (5)`; self-sign before installing |
 | Android | APK in Releases | Current version `0.4.0 (8)`; fixed release key for in-place updates, Android 8.0+ |
 
-> The source has been renamed to **CoComic** with a new icon. Upcoming builds will ship with the CoComic name and icon, and package filenames will use CoComic; the 0.4.0 packages currently in Releases still use the old CopyCu branding.
+> The source has been renamed to **CoComic** with a new icon. A new Android build is published as a CoComic APK; the next iOS build will use the CoComic name, new icon and CoComic filenames. The old copycu-latest iOS 0.4.0 package still uses the old CopyCu branding.
 
 ## Features
 

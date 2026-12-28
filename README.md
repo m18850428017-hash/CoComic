@@ -10,7 +10,7 @@
 
 > 本项目面向成年用户；未满 18 周岁请勿下载、编译、安装或使用。
 
-**CoComic** 是一个面向 **iOS 与 Android** 的拷贝漫画（copy5000 / mangacopy）第三方客户端，使用 Kotlin Multiplatform + Compose Multiplatform 构建。界面基于 ZeroUI 的 Miuix 视觉体系，支持 **Liquid Glass / Miuix 模糊 / HyperOS 4** 等高级材质，保留高刷新率与流畅阅读体验。
+**CoComic** 是一个面向 **iOS 与 Android** 的拷贝漫画（copy5000 / mangacopy）第三方客户端，使用 Kotlin Multiplatform + Compose Multiplatform 构建。界面、组件、阅读器与设置基于 [Nagikun0/JMComicCu](https://github.com/Nagikun0/JMComicCu) 的基础 UI 演化，并采用 ZeroUI 的 Miuix 视觉体系，支持 **Liquid Glass / Miuix 模糊 / HyperOS 4** 等高级材质，保留高刷新率与流畅阅读体验。
 
 CoComic 与拷贝漫画及其运营方、权利方没有隶属、合作、授权或官方认可关系。仓库不提供、不存储任何漫画内容，应用显示的数据来自用户主动访问的第三方服务。
 
@@ -23,7 +23,7 @@ CoComic 与拷贝漫画及其运营方、权利方没有隶属、合作、授权
 | iOS | Releases 中的未签名 IPA | 当前版本 `0.4.0 (5)`，需要自行签名后安装（TrollStore / 证书签名工具等） |
 | Android | Releases 中的 APK | 当前版本 `0.4.0 (8)`，固定签名支持覆盖更新，要求 Android 8.0+ |
 
-> 源码已更名为 **CoComic** 并更换新图标；下一次构建起安装包将使用 CoComic 名称、新图标与 CoComic 文件名，当前 Releases 中的 0.4.0 安装包仍为旧 CopyCu 品牌。
+> 源码已更名为 **CoComic** 并更换新图标；Android 新构建已发布为 CoComic APK，下一次 iOS 构建将使用 CoComic 名称、新图标与 CoComic 文件名；旧的 copycu-latest iOS 0.4.0 安装包仍为旧 CopyCu 品牌。
 
 ## 功能
 
