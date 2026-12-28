@@ -1,4 +1,4 @@
-# Android build check 16
+# CoComic Android build 19 (repo renamed)
 name: Build Android APK
 
 on:
