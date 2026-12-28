@@ -38,9 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import com.zeroui.kit.compat.LocalConfiguration
+import com.zeroui.kit.compat.LocalContext
+import com.zeroui.kit.compat.stringResource
 import androidx.compose.ui.unit.dp
 import com.jmcomiccu.R
 import com.jmcomiccu.data.AppearanceCode

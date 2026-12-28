@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         appendLine("CopyCu Android crash report")
         appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
         appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-        appendLine("App: 0.3.1")
+        appendLine("App: 0.3.2")
         appendLine()
         appendLine(throwable.stackTraceToString())
     }

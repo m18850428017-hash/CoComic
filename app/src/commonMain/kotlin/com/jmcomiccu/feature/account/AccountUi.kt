@@ -1,7 +1,7 @@
 package com.jmcomiccu.feature.account
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import com.zeroui.kit.compat.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jmcomiccu.comic.UserAccount
 import com.jmcomiccu.core.AppContainer

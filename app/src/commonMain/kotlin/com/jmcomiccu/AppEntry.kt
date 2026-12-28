@@ -2,7 +2,7 @@ package com.jmcomiccu
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.ProvidePlatformConfiguration
+import com.zeroui.kit.compat.ProvidePlatformConfiguration
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember

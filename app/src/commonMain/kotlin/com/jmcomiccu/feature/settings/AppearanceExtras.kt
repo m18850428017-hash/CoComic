@@ -3,7 +3,7 @@ package com.jmcomiccu.feature.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.res.stringResource
+import com.zeroui.kit.compat.stringResource
 import com.zeroui.kit.components.HighRefreshRate
 import com.zeroui.kit.navigation.PageTransition
 import com.zeroui.kit.theme.CardMaterial

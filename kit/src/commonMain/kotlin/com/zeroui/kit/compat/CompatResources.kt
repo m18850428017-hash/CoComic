@@ -1,4 +1,4 @@
-package androidx.compose.ui.res
+package com.zeroui.kit.compat
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter

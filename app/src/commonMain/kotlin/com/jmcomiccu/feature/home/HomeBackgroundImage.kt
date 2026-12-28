@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import com.zeroui.kit.compat.LocalContext
 import com.jmcomiccu.data.HomeBackground
 import io.kazusa.jmcomic.core.platform.readBytesOrNull
 import com.jmcomiccu.feature.settings.LocalAppController
