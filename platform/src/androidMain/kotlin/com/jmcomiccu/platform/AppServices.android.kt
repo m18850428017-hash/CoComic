@@ -90,7 +90,7 @@ actual object AppEnvironment {
 
     actual fun copyToClipboard(text: String) {
         val manager = context().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        manager.setPrimaryClip(ClipData.newPlainText("CopyCu", text))
+        manager.setPrimaryClip(ClipData.newPlainText("CoComic", text))
     }
 
     actual fun clipboardText(): String? {
@@ -137,7 +137,7 @@ actual object AppEnvironment {
                         putExtra(Intent.EXTRA_TEXT, path)
                     }
                 }
-                val chooser = Intent.createChooser(send, "CopyCu").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val chooser = Intent.createChooser(send, "CoComic").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 val a = AndroidHost.activity
                 if (a != null) a.startActivity(chooser) else context().startActivity(chooser)
             }.onFailure { shareText(path) }
@@ -232,7 +232,7 @@ actual suspend fun saveImageToPhotos(bytes: ByteArray): Boolean = withContext(Di
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "copycu_${System.currentTimeMillis()}.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/CopyCu")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/CoComic")
             put(MediaStore.Images.Media.IS_PENDING, 1)
         }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching false

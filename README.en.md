@@ -1,74 +1,85 @@
-<p align="center"><img src="docs/images/banner.svg" alt="JMComicCu" width="560"></p>
+<p align="center"><img src="docs/images/banner.svg" alt="CoComic" width="720"></p>
 
-# JMComicCu
+<p align="center">
+  <a href="https://github.com/m18850428017-hash/CopyCu/releases"><img src="https://img.shields.io/badge/releases-iOS%20%2F%20Android-2F7BFF?style=flat-square" alt="Releases"></a>
+  <a href="https://github.com/m18850428017-hash/CopyCu"><img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android-1E64F0?style=flat-square" alt="Platform"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-0B49C9?style=flat-square" alt="License"></a>
+</p>
 
-English | [简体中文](README.md)
+<p align="center">English | [简体中文](README.md)</p>
 
-> This project is for adults only. If you are under 18, do not download, build, install or use it.
+> This project is intended for adults. If you are under 18, do not download, build, install or use it.
 
-JMComicCu is a third-party Android comic client. The interface is built on [ZeroUI](https://github.com/Nagikun0/ZeroUI), so every page can switch between a Miuix look and a Material 3 look. Protocol, networking and image handling come from the `core` module of [JMComicX](https://github.com/Sakura-TWT/JMComicX).
+**CoComic** is an unofficial CopyManga (copy5000 / mangacopy) client for **iOS and Android**, built with Kotlin Multiplatform and Compose Multiplatform. Its UI uses the ZeroUI / Miuix design system and supports Liquid Glass, Miuix blur and HyperOS 4 materials with high-refresh-rate, smooth reading.
 
-JMComicCu is not affiliated with, endorsed by or authorized by JMComic or its operators. The repository does not provide or store any comics; everything the app shows comes from third-party services the user chooses to access.
+CoComic is not affiliated with, endorsed by or authorized by CopyManga or its operators or rights holders. The repository does not provide or store any comics; everything shown comes from third-party services that the user chooses to access.
 
-## About this project
+## Download
 
-This project reinvents the wheel. Excellent projects such as [JMComicX](https://github.com/Sakura-TWT/JMComicX) and [jmcomic-miuix](https://github.com/137458/jmcomic-miuix) already exist. I first meant to improve them, but did not want to open pull requests and depend on others, so I rewrote one for my own use on top of [ZeroUI](https://github.com/Nagikun0/ZeroUI), with those two repositories as references, and released it under GPL-3.0.
+Get the latest builds from [Releases](https://github.com/m18850428017-hash/CopyCu/releases):
 
-Feel free to pick whichever project suits you best. Thank you!
+| Platform | Package | Notes |
+| --- | --- | --- |
+| iOS | unsigned IPA in `copycu-latest` | Current version `0.4.0 (5)`; self-sign before installing |
+| Android | APK in `android-latest` | Current version `0.4.0 (8)`; fixed release key for in-place updates, Android 8.0+ |
+
+> The app is now branded **CoComic** with a new icon; package filenames and Release tags will be renamed in upcoming builds.
 
 ## Features
 
-- Home: a feed recommended from your taste (taste data stays on the device); double-tap the title to return to the top.
-- Categories: rankings (weekly, monthly), weekly picks, serials, latest, featured, random, hot tags, creators, novels and articles.
-- Search: title, tag, author or album number, search history, hot tags and rankings.
-- Details: cover, authors, tags, description, comments, chapter list and related albums.
-- Reader: vertical scrolling, paged reading in either direction and landscape spreads, scrambled page restoration, zoom, preloading, auto scroll and auto page turn.
-- Account: sign in, register, password recovery, check-in, tasks and titles, favorites, tag favorites and cloud reading history.
-- Bookshelf: local groups with new chapter alerts and a home screen widget.
-- Downloads: offline downloads, export to a folder or zip, optional Wi-Fi only.
-- Appearance: Miuix and Material 3 styles, a Liquid Glass bottom bar, top bar blur, custom colors and tablet layouts.
-- Other: Simplified Chinese, English and Russian interfaces, backup and restore, in-app updates.
+- **Home**: three-column recommendation grid.
+- **Discover**: comics / light novels switch, category filters, ranking entry, search and settings.
+- **Shelf**: comic shelf / light novel shelf, shelf management and chapter update checks.
+- **Mine**: account, favorites, reading history, reading time, downloads and local settings.
+- **Detail**: cover, authors, tags, description, chapters, favorite / like / download / shelf actions.
+- **Reader**:
+  - vertical scroll, horizontal paging, landscape spreads and LTR/RTL modes
+  - image quality High / Medium / Low; High decodes at original resolution
+  - continuous reading: continue into the next chapter without a page reset, with cross-chapter preloading
+  - page turn animations: Original / Slide / Cover / Simulation
+  - preloading, auto scroll / turn, zoom, background, status bar and wide-page limit
+  - 120Hz / ProMotion configuration on iOS
+- **Light novels**: browse, read and keep a local novel shelf.
+- **CopyManga hosts**: built-in host pool, automatic switching, remote `domains.json` and manual host.
+- **Appearance**: Liquid Glass, Miuix blur, HyperOS 4, custom backgrounds and materials.
+- **Other**: 简体中文 / English / Русский, detailed log export, offline downloads and backup.
 
-## Modules
+## Project layout
 
 ```text
-:app  ──▶  :kit   UI framework (ZeroUI)
-  │
-  └────▶  :core  protocol, networking, lines, session, image restoration (pure Kotlin, from JMComicX)
+:platform   platform capabilities (iOS / Android)
+:core       protocol, networking, hosts, session and image restoration
+:kit        ZeroUI design system, components, navigation, motion and glass effects
+:app        business screens and state: comic layer, feature/*
+:androidApp Android application shell and resources
+iosApp      iOS application shell and resources (XcodeGen project definition)
 ```
 
-| Module | Contents |
-| --- | --- |
-| `:core` | API routes, tokens, response decryption, dynamic domains and line selection, cookie session, chapter templates, scrambled image restoration |
-| `:kit` | ZeroUI design system: theme, components, navigation, motion, Liquid Glass |
-| `:app` | Pages and state: `comic` (repository, image requests, paging) and `feature/*` (home, rankings, search, details, reader, me, settings) |
-| `:baselineprofile` | Generates the Baseline Profile and measures cold start |
+## Build
 
-## Requirements
-
-- JDK 21
-- Android SDK 37 (platform 37.2)
-- Runs on Android 8.0 (API 26) and above
-
-## Common commands
+- **Common**: JDK 21, Kotlin 2.4.x, Gradle 9.9.x
+- **Android**: Android SDK 37 (compileSdk 37.2), minSdk 26, targetSdk 36
+- **iOS**: iOS 15.0+, macOS + Xcode, XcodeGen
 
 ```bash
-./gradlew :app:assembleDebug
-./gradlew :core:test testDebugUnitTest lintDebug
-bash tools/ci.sh
+./gradlew :androidApp:assembleDebug
+./gradlew :androidApp:assembleRelease
+# iOS unsigned IPA: see .github/workflows/ios.yml
 ```
 
-The live tests in `core` are skipped unless the environment variable `JMX_LIVE=1` is set.
+CI workflows: `.github/workflows/ios.yml` (iOS compile check + unsigned IPA on macOS when the commit message contains `[mac]`), `.github/workflows/android.yml` (Android release APK), `.github/workflows/sync.yml` (bundle sync).
+
+See [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ## Credits
 
-- [Sakura-TWT/JMComicX](https://github.com/Sakura-TWT/JMComicX): the original project of the `core` module and the image restoration.
-- [137458/jmcomic-miuix](https://github.com/137458/jmcomic-miuix): reference for features and interaction.
-- [HapeLee/JMComicX](https://github.com/HapeLee/JMComicX): a fork of JMComicX that the `core` module was taken from.
-- [Nagikun0/ZeroUI](https://github.com/Nagikun0/ZeroUI): the UI framework.
-- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix), Jetpack Compose, OkHttp, Coil and other open source projects.
+- [Sakura-TWT/JMComicX](https://github.com/Sakura-TWT/JMComicX), [HapeLee/JMComicX](https://github.com/HapeLee/JMComicX): `core` protocol and image restoration
+- [Nagikun0/ZeroUI](https://github.com/Nagikun0/ZeroUI): UI framework
+- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix): Miuix design system
+- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass), [Kyant0/Shapes](https://github.com/Kyant0/Shapes): liquid glass and shape libraries
+- Kotlin Multiplatform, Compose Multiplatform, Ktor, Coil, OkHttp and other open-source projects
 
-Licenses of third-party code and dependencies are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Third-party licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 
@@ -76,4 +87,4 @@ Licenses of third-party code and dependencies are listed in [THIRD_PARTY_NOTICES
 
 ## Disclaimer
 
-This project is for technical research and learning only and offers no commercial service. Users are responsible for checking local laws, platform rules and account terms, and for their own sign-in, content access and caching. All comics, images, text and related content belong to their original authors and rights holders.
+This project is for technical research and learning only and provides no commercial service. Users are responsible for complying with local laws, platform rules and terms of service, and for their account login, content access and caching behavior. All comics, images, text and related content remain the property of their respective owners. The repository does not provide or store any comics; all displayed data comes from third-party services accessed by the user.

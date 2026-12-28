@@ -432,10 +432,10 @@ class CopyMangaRepository(
         !current
     }
 
-    override suspend fun addFolder(name: String): Outcome<Unit> = Outcome.Err("CopyCu 暂不支持自定义收藏夹")
-    override suspend fun renameFolder(folderId: String, name: String): Outcome<Unit> = Outcome.Err("CopyCu 暂不支持自定义收藏夹")
-    override suspend fun deleteFolder(folderId: String): Outcome<Unit> = Outcome.Err("CopyCu 暂不支持自定义收藏夹")
-    override suspend fun moveToFolder(albumIds: List<String>, folderId: String): Outcome<Unit> = Outcome.Err("CopyCu 暂不支持自定义收藏夹")
+    override suspend fun addFolder(name: String): Outcome<Unit> = Outcome.Err("CoComic 暂不支持自定义收藏夹")
+    override suspend fun renameFolder(folderId: String, name: String): Outcome<Unit> = Outcome.Err("CoComic 暂不支持自定义收藏夹")
+    override suspend fun deleteFolder(folderId: String): Outcome<Unit> = Outcome.Err("CoComic 暂不支持自定义收藏夹")
+    override suspend fun moveToFolder(albumIds: List<String>, folderId: String): Outcome<Unit> = Outcome.Err("CoComic 暂不支持自定义收藏夹")
 
     override suspend fun like(albumId: String): Outcome<Unit> = Outcome.Ok(Unit)
 
@@ -451,13 +451,13 @@ class CopyMangaRepository(
 
     override suspend fun deleteWatchHistory(albumId: String): Outcome<Unit> = Outcome.Ok(Unit)
     override suspend fun dailyCheckIn(userId: String): Outcome<DailyCheckIn?> = Outcome.Ok(null)
-    override suspend fun checkIn(userId: String, dailyId: String): Outcome<String> = Outcome.Err("CopyCu 暂不支持签到")
-    override suspend fun makeUpCheckIn(userId: String, dailyId: String, date: LocalDate): Outcome<String> = Outcome.Err("CopyCu 暂不支持签到")
+    override suspend fun checkIn(userId: String, dailyId: String): Outcome<String> = Outcome.Err("CoComic 暂不支持签到")
+    override suspend fun makeUpCheckIn(userId: String, dailyId: String, date: LocalDate): Outcome<String> = Outcome.Err("CoComic 暂不支持签到")
 
     override suspend fun comments(albumId: String, page: Int): Outcome<CommentPage> = Outcome.Ok(CommentPage(emptyList(), 0))
-    override suspend fun postComment(albumId: String, text: String, replyTo: String?): Outcome<String> = Outcome.Err("CopyCu 暂不支持评论")
+    override suspend fun postComment(albumId: String, text: String, replyTo: String?): Outcome<String> = Outcome.Err("CoComic 暂不支持评论")
     override suspend fun tagFavorites(): Outcome<List<String>> = Outcome.Ok(emptyList())
-    override suspend fun updateTagFavorites(tags: List<String>, add: Boolean): Outcome<Unit> = Outcome.Err("CopyCu 暂不支持标签收藏")
+    override suspend fun updateTagFavorites(tags: List<String>, add: Boolean): Outcome<Unit> = Outcome.Err("CoComic 暂不支持标签收藏")
     override suspend fun notifications(kind: NotificationKind, page: Int): Outcome<NotificationPage> = Outcome.Ok(NotificationPage(emptyList(), 0))
     override suspend fun markNotificationRead(id: String): Outcome<Unit> = Outcome.Ok(Unit)
 
@@ -652,7 +652,7 @@ class CopyMangaRepository(
     override suspend fun creators(page: Int, query: String): Outcome<Paged<Creator>> = Outcome.Ok(Paged(emptyList(), 0))
     override suspend fun creatorWorks(page: Int, query: String): Outcome<Paged<CreatorWorkCard>> = Outcome.Ok(Paged(emptyList(), 0))
     override suspend fun authorWorks(authorId: String): Outcome<List<CreatorWorkCard>> = Outcome.Ok(emptyList())
-    override suspend fun creatorWork(workId: String): Outcome<CreatorWorkView> = Outcome.Err("CopyCu 暂不支持创作者专栏")
+    override suspend fun creatorWork(workId: String): Outcome<CreatorWorkView> = Outcome.Err("CoComic 暂不支持创作者专栏")
     private fun parseNovelCard(obj: JsonObject): NovelCard? {
         val id = obj.str("path_word", "uuid") ?: return null
         val authors = obj.arr("author")?.mapNotNull { element ->
@@ -789,24 +789,24 @@ class CopyMangaRepository(
         result
     }
     override suspend fun articles(page: Int, type: String): Outcome<Paged<ArticleCard>> = Outcome.Ok(Paged(emptyList(), 0))
-    override suspend fun article(articleId: String): Outcome<ArticleInfo> = Outcome.Err("CopyCu 暂不支持文章")
+    override suspend fun article(articleId: String): Outcome<ArticleInfo> = Outcome.Err("CoComic 暂不支持文章")
 
     // ---- MemberSource ----
 
     override suspend fun trackedComics(page: Int): Outcome<Paged<TrackedComic>> = Outcome.Ok(Paged(emptyList(), 0))
-    override suspend fun toggleTracking(albumId: String): Outcome<String> = Outcome.Err("CopyCu 暂不支持追更")
+    override suspend fun toggleTracking(albumId: String): Outcome<String> = Outcome.Err("CoComic 暂不支持追更")
     override suspend fun unreadCount(): Outcome<Int> = Outcome.Ok(0)
-    override suspend fun deleteComment(commentId: String, albumId: String): Outcome<String> = Outcome.Err("CopyCu 暂不支持评论")
+    override suspend fun deleteComment(commentId: String, albumId: String): Outcome<String> = Outcome.Err("CoComic 暂不支持评论")
     override suspend fun tagBlock(): Outcome<TagBlockState> = Outcome.Ok(TagBlockState(emptyList(), false, false, null, null, null))
-    override suspend fun saveTagBlock(tags: List<String>): Outcome<String> = Outcome.Err("CopyCu 暂不支持屏蔽标签")
-    override suspend fun register(username: String, email: String, password: String, gender: String): Outcome<String> = Outcome.Err("CopyCu 暂不支持注册")
-    override suspend fun confirmRegister(username: String, code: String): Outcome<String> = Outcome.Err("CopyCu 暂不支持注册")
-    override suspend fun forgotPassword(email: String): Outcome<String> = Outcome.Err("CopyCu 暂不支持找回密码")
+    override suspend fun saveTagBlock(tags: List<String>): Outcome<String> = Outcome.Err("CoComic 暂不支持屏蔽标签")
+    override suspend fun register(username: String, email: String, password: String, gender: String): Outcome<String> = Outcome.Err("CoComic 暂不支持注册")
+    override suspend fun confirmRegister(username: String, code: String): Outcome<String> = Outcome.Err("CoComic 暂不支持注册")
+    override suspend fun forgotPassword(email: String): Outcome<String> = Outcome.Err("CoComic 暂不支持找回密码")
     override suspend fun tasks(kind: TaskKind): Outcome<TaskList> = Outcome.Ok(TaskList(emptyList(), ""))
-    override suspend fun applyTask(kind: TaskKind, userId: String, taskId: String): Outcome<String> = Outcome.Err("CopyCu 暂不支持任务")
+    override suspend fun applyTask(kind: TaskKind, userId: String, taskId: String): Outcome<String> = Outcome.Err("CoComic 暂不支持任务")
     override suspend fun checkInYears(userId: String): Outcome<List<String>> = Outcome.Ok(emptyList())
     override suspend fun checkInEvents(year: String): Outcome<List<CheckInEvent>> = Outcome.Ok(emptyList())
-    override suspend fun officialArchive(albumId: String): Outcome<OfficialArchive> = Outcome.Err("CopyCu 暂不支持官方下载")
+    override suspend fun officialArchive(albumId: String): Outcome<OfficialArchive> = Outcome.Err("CoComic 暂不支持官方下载")
     override suspend fun novelFavorites(page: Int): Outcome<Paged<NovelCard>> = call {
         val res = client.api(
             "GET",
@@ -838,5 +838,5 @@ class CopyMangaRepository(
         )
         if (currently) "已取消收藏" else "已加入收藏"
     }
-    override suspend fun likeArticle(articleId: String): Outcome<String> = Outcome.Err("CopyCu 暂不支持文章")
+    override suspend fun likeArticle(articleId: String): Outcome<String> = Outcome.Err("CoComic 暂不支持文章")
 }

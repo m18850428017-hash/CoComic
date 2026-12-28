@@ -220,7 +220,7 @@ class CopyMangaClient(
     private fun launchRemoteRefresh() {
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             runCatching {
-                val request = Request.Builder().url(RemoteDomainsUrl).header("User-Agent", "CopyCu").get().build()
+                val request = Request.Builder().url(RemoteDomainsUrl).header("User-Agent", "CoComic").get().build()
                 val response = configClient.newCall(request).execute()
                 response.use {
                     if (!it.isSuccessful) return@launch

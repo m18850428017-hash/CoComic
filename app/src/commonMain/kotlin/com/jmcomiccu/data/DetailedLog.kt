@@ -43,7 +43,7 @@ object DetailedLog {
         val stamp = platformCurrentTimeMillis()
         val crash = context.filesDir.child("last_crash.txt").readTextOrNull()
         val text = buildString {
-            appendLine("CopyCu detailed log")
+            appendLine("CoComic detailed log")
             appendLine("Time: $stamp")
             appendLine("App: ${AppEnvironment.appVersion}")
             appendLine("Device: ${AppEnvironment.deviceModel}")

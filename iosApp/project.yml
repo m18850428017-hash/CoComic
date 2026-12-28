@@ -20,7 +20,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.copycu
         PRODUCT_NAME: CopyCu
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: CopyCu
+        INFOPLIST_KEY_CFBundleDisplayName: CoComic
         INFOPLIST_KEY_UIViewControllerBasedStatusBarAppearance: NO
         INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone: YES
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Pick a home background image"

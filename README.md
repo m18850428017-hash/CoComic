@@ -1,72 +1,101 @@
-<p align="center"><img src="docs/images/banner.svg" alt="JMComicCu" width="560"></p>
+<p align="center"><img src="docs/images/banner.svg" alt="CoComic" width="720"></p>
 
-##
+<p align="center">
+  <a href="https://github.com/m18850428017-hash/CopyCu/releases"><img src="https://img.shields.io/badge/releases-iOS%20%2F%20Android-2F7BFF?style=flat-square" alt="Releases"></a>
+  <a href="https://github.com/m18850428017-hash/CopyCu"><img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android-1E64F0?style=flat-square" alt="Platform"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-0B49C9?style=flat-square" alt="License"></a>
+</p>
 
-[English](README.en.md) | 简体中文
+<p align="center">[English](README.en.md) | 简体中文</p>
 
 > 本项目面向成年用户；未满 18 周岁请勿下载、编译、安装或使用。
 
-JMComicCu 是一个 Android 第三方漫画客户端。界面基于 [ZeroUI](https://github.com/Nagikun0/ZeroUI)，同一套页面可以在 Miuix 与 Material 3 两种风格间切换；协议、网络与图片处理沿用 [JMComicX](https://github.com/Sakura-TWT/JMComicX) 的 `core` 模块。
+**CoComic** 是一个面向 **iOS 与 Android** 的拷贝漫画（copy5000 / mangacopy）第三方客户端，使用 Kotlin Multiplatform + Compose Multiplatform 构建。界面基于 ZeroUI 的 Miuix 视觉体系，支持 **Liquid Glass / Miuix 模糊 / HyperOS 4** 等高级材质，保留高刷新率与流畅阅读体验。
 
-JMComicCu 与 JMComic / 禁漫天堂及其关联方没有隶属、合作、授权或官方认可关系。仓库不提供、不存储漫画内容，应用显示的数据来自用户主动访问的第三方服务。
+CoComic 与拷贝漫画及其运营方、权利方没有隶属、合作、授权或官方认可关系。仓库不提供、不存储任何漫画内容，应用显示的数据来自用户主动访问的第三方服务。
 
-## 项目说明
+## 下载
 
-本项目是重复造轮子的项目。已有 [JMComicX](https://github.com/Sakura-TWT/JMComicX)、[jmcomic-miuix](https://github.com/137458/jmcomic-miuix) 等优秀的项目，我原本想在它们的基础上完善，但是懒得提交 PR，毕竟受制于人，所以干脆基于 [ZeroUI](https://github.com/Nagikun0/ZeroUI)，参考上面两个仓库重新写了一份自用，并以 GPL-3.0 开源。
+请前往 [Releases](https://github.com/m18850428017-hash/CopyCu/releases) 下载最新版本：
 
-你可以自由选择更好的项目，谢谢！
+| 平台 | 安装包 | 说明 |
+| --- | --- | --- |
+| iOS | `copycu-latest` 中的未签名 IPA | 当前版本 `0.4.0 (5)`，需要自行签名后安装（TrollStore / 证书签名工具等） |
+| Android | `android-latest` 中的 APK | 当前版本 `0.4.0 (8)`，固定签名支持覆盖更新，要求 Android 8.0+ |
+
+> 最新版本已更新为 **CoComic** 名称与新图标；安装包文件名和 Release 标签将随后续构建统一调整。
 
 ## 功能
 
-- 首页：按口味推荐的信息流（口味数据只保存在本机），双击标题回到顶部。
-- 分类：排行榜（周榜、月榜）、每周必看、连载、最新、精选、随机、热门标签、作者、小说与文章。
-- 搜索：标题、标签、作者、禁漫号，搜索历史、热门标签与排行榜。
-- 详情：封面、作者、标签、简介、评论、章节目录与相关推荐。
-- 阅读：竖向连续、横向翻页（左右方向可选）与横屏双页，分段图片还原，缩放，预加载，自动滚动与翻页。
-- 账号：登录、注册、找回密码、签到、任务与称号、收藏夹、标签收藏、云端阅读历史。
-- 书架：本地分组书架与新章节提醒，桌面小组件。
-- 下载：离线下载，导出为文件夹或 zip，可限制仅 Wi-Fi。
-- 外观：Miuix 与 Material 3 两种风格，Liquid Glass 底栏、顶栏模糊、自定义配色，适配平板。
-- 其他：简体中文、English、Русский 界面，数据备份与恢复，应用内更新。
+- **主页**：三列漫画推荐网格，快速进入作品详情。
+- **分类**：漫画 / 轻小说切换，支持分类筛选与排行榜入口，搜索与设置快捷入口。
+- **书架**：漫画书架 / 轻小说书架切换，支持书架管理与章节更新检查。
+- **我的**：账号、收藏夹、阅读历史、阅读时长、离线下载与本地设置。
+- **详情**：封面、作者、标签、简介、章节目录、收藏 / 喜欢 / 下载 / 加入书架。
+- **阅读器**：
+  - 上下滚动、左右翻页、横屏双页、左右方向可选
+  - 图片质量 高 / 中 / 低，高质量按原图尺寸解码
+  - 连续阅读开关：章末直接续接下一章，支持跨章节预加载
+  - 翻页动画：原始 / 平移 / 覆盖 / 仿真
+  - 预加载、自动滚动 / 自动翻页、缩放、背景、状态栏、宽页限制
+  - iOS 120Hz / ProMotion 配置
+- **轻小说**：分类浏览、列表与轻小说阅读器，支持本地轻小说书架。
+- **CopyManga 线路维护**：内置线路池、自动切换、远程 `domains.json` 更新与手动线路选择。
+- **外观**：Liquid Glass、Miuix 模糊、HyperOS 4 多材质，自定义背景与页面材质。
+- **其他**：简体中文 / English / Русский 界面、详细日志导出、离线下载与数据备份。
 
-## 模块
+## 项目结构
 
 ```text
-:app  ──▶  :kit   界面框架（ZeroUI）
-  │
-  └────▶  :core  协议、网络、线路、会话、图片还原（纯 Kotlin，来自 JMComicX）
+:platform   平台能力 expect/actual（iOS / Android）
+:core       协议、网络、线路、会话与图片还原（纯 Kotlin）
+:kit        ZeroUI 界面框架：主题、组件、导航、动效与玻璃材质
+:app        业务页面与状态：comic 数据层、feature/* 功能页
+:androidApp Android 应用壳与资源
+iosApp      iOS 应用壳与资源（XcodeGen 工程定义）
 ```
 
 | 模块 | 内容 |
 | --- | --- |
-| `:core` | API 路由、Token、响应解密、动态域名与线路选择、Cookie 会话、章节模板、图片分段还原 |
-| `:kit` | ZeroUI 设计系统：主题、组件、导航、动效、液态玻璃 |
-| `:app` | 页面与状态：`comic`（数据仓库、图片请求、分页）与 `feature/*`（首页、排行、搜索、详情、阅读、我的、设置） |
-| `:baselineprofile` | 生成 Baseline Profile 并测量冷启动 |
+| `:platform` | SharedPreferences、文件选择、剪贴板、编码、图片平台实现 |
+| `:core` | API 路由、Token、响应解密、动态域名、Cookie 会话、图片分段还原 |
+| `:kit` | ZeroUI 设计系统、导航、组件、液态玻璃 / 模糊材质 |
+| `:app` | CopyManga 数据仓库、图片请求与原图解码、页面与状态 |
+| `androidApp` | Android 入口、图标、资源与发布签名配置 |
+| `iosApp` | iOS 入口、AppIcon、Info.plist 配置与构建脚本 |
 
-## 环境
+## 环境与构建
 
-- JDK 21
-- Android SDK 37（platform 37.2）
-- 运行要求 Android 8.0（API 26）及以上
-
-## 常用命令
+- **通用**：JDK 21、Kotlin 2.4.x、Gradle 9.9.x
+- **Android**：Android SDK 37（compileSdk 37.2）、minSdk 26、targetSdk 36
+- **iOS**：iOS 15.0+、macOS + Xcode、XcodeGen
 
 ```bash
-./gradlew :app:assembleDebug
-./gradlew :core:test testDebugUnitTest lintDebug
-bash tools/ci.sh
+# Android debug
+./gradlew :androidApp:assembleDebug
+
+# Android release（需要签名配置）
+./gradlew :androidApp:assembleRelease
+
+# iOS：GitHub Actions 自动构建未签名 IPA
+# 见 .github/workflows/ios.yml
 ```
 
-`core` 中的真实环境测试默认跳过，设置环境变量 `JMX_LIVE=1` 后才会联网运行。
+CI：
+
+- `.github/workflows/ios.yml`：iOS 编译检查与未签名 IPA 构建（macOS 构建需提交信息带 `[mac]`）
+- `.github/workflows/android.yml`：Android 固定签名 APK 构建
+- `.github/workflows/sync.yml`：通过 `_port_bundle.zip` 同步源码
+
+更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 致谢
 
-- [Sakura-TWT/JMComicX](https://github.com/Sakura-TWT/JMComicX)：`core` 模块与图片还原实现的原项目。
-- [137458/jmcomic-miuix](https://github.com/137458/jmcomic-miuix)：功能与交互的参考。
-- [HapeLee/JMComicX](https://github.com/HapeLee/JMComicX)：JMComicX 的分支，`core` 模块取自此处。
-- [Nagikun0/ZeroUI](https://github.com/Nagikun0/ZeroUI)：界面框架。
-- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)、Jetpack Compose、OkHttp、Coil 等开源项目。
+- [Sakura-TWT/JMComicX](https://github.com/Sakura-TWT/JMComicX)、[HapeLee/JMComicX](https://github.com/HapeLee/JMComicX)：`core` 协议与图片还原实现
+- [Nagikun0/ZeroUI](https://github.com/Nagikun0/ZeroUI)：界面框架
+- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)：Miuix 设计系统
+- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)、[Kyant0/Shapes](https://github.com/Kyant0/Shapes)：液态玻璃与形状库
+- Kotlin Multiplatform、Compose Multiplatform、Ktor、Coil、OkHttp 等开源项目
 
 第三方代码与依赖的许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
@@ -76,4 +105,4 @@ bash tools/ci.sh
 
 ## 免责声明
 
-本项目仅用于技术研究与学习交流，不提供商业化服务。用户应自行确认所在地法律法规、平台规则和账号服务条款，并对账号登录、内容访问和缓存行为承担责任。漫画、图片、文本及相关内容的版权归原作者与权利方所有。
+本项目仅用于技术研究与学习交流，不提供商业化服务。用户应自行确认所在地法律法规、平台规则和账号服务条款，并对账号登录、内容访问与缓存行为承担责任。漫画、图片、文本及相关内容的版权归原作者与权利方所有。仓库不提供、不存储任何漫画内容，应用显示的数据来自用户主动访问的第三方服务。

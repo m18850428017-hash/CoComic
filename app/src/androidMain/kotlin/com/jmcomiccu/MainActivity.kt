@@ -28,7 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-/** Android entry point for the shared CopyCu Compose UI. */
+/** Android entry point for the shared CoComic Compose UI. */
 class MainActivity : ComponentActivity() {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var imageDeferred: CompletableDeferred<ByteArray?>? = null
@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
     private val crashFile: File get() = File(filesDir, "last_crash.txt")
 
     private fun crashText(throwable: Throwable): String = buildString {
-        appendLine("CopyCu Android crash report")
+        appendLine("CoComic Android crash report")
         appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
         appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
         appendLine("App: 0.4.0")
@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(Color.rgb(18, 22, 30))
         }
         val title = TextView(this).apply {
-            this.text = "CopyCu 启动失败，已捕获错误。请截图或复制下面的信息发给开发者。"
+            this.text = "CoComic 启动失败，已捕获错误。请截图或复制下面的信息发给开发者。"
             textSize = 17f
             setTextColor(Color.WHITE)
             setPadding(0, 0, 0, 20)
@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
             this.text = "复制错误信息"
             setOnClickListener {
                 val manager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                manager.setPrimaryClip(ClipData.newPlainText("CopyCu crash", text))
+                manager.setPrimaryClip(ClipData.newPlainText("CoComic crash", text))
                 Toast.makeText(this@MainActivity, "已复制错误信息", Toast.LENGTH_SHORT).show()
             }
         }
