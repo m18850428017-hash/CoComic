@@ -117,6 +117,10 @@ private fun restoreRows(bitmap: Bitmap, segmentCount: Int): Bitmap {
     return output
 }
 
+actual fun encodeCoilBitmapToJpeg(bitmap: coil3.Bitmap, quality: Int): ByteArray? = runCatching {
+    Image.makeFromBitmap(bitmap).encodeToData(EncodedImageFormat.JPEG, quality)?.bytes
+}.getOrNull()
+
 actual val coilPlatformContext: PlatformContext get() = PlatformContext.INSTANCE
 
 actual fun coilImageEdgeColor(image: coil3.Image): Int? = runCatching {

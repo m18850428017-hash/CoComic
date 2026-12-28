@@ -19,6 +19,9 @@ expect fun decodeScrambledCoilBitmap(bytes: ByteArray, segmentCount: Int, target
 /** Decodes and restores a scrambled page and encodes it as JPEG for export. */
 expect fun restoreScrambledJpeg(bytes: ByteArray, segmentCount: Int, quality: Int = 95): ByteArray?
 
+/** Encodes a Coil bitmap as JPEG bytes. */
+expect fun encodeCoilBitmapToJpeg(bitmap: coil3.Bitmap, quality: Int = 95): ByteArray?
+
 /** Coil platform context (Android Context; singleton on iOS). */
 expect val coilPlatformContext: PlatformContext
 

@@ -125,8 +125,7 @@ private suspend fun saveCover(context: com.jmcomiccu.platform.AppContext, url: S
         val result = loader.execute(coverRequest(context, url).newBuilder().build())
         check(result is SuccessResult)
         val bitmap = result.image.toBitmap()
-        val bytes = org.jetbrains.skia.Image.makeFromBitmap(bitmap)
-            .encodeToData(org.jetbrains.skia.EncodedImageFormat.JPEG, 95)?.bytes
+        val bytes = com.jmcomiccu.platform.encodeCoilBitmapToJpeg(bitmap, 95)
         if (bytes != null) {
             com.jmcomiccu.platform.saveImageToPhotos(bytes)
         } else {
