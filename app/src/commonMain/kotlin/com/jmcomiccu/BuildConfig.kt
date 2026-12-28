@@ -2,6 +2,6 @@ package com.jmcomiccu
 
 /** Build constants replacing the Android Gradle BuildConfig. */
 object BuildConfig {
-    const val VERSION_NAME: String = "0.3.1"
+    const val VERSION_NAME: String = "0.4.0"
     const val DEMO_DATA: Boolean = false
 }

@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         appendLine("CopyCu Android crash report")
         appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
         appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-        appendLine("App: 0.3.4")
+        appendLine("App: 0.4.0")
         appendLine()
         appendLine(throwable.stackTraceToString())
     }
@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
         AndroidHost.activity = this
         if (crashFile.exists()) {
             val old = runCatching { crashFile.readText() }.getOrDefault("")
-            if (old.contains("App: 0.3.4")) {
+            if (old.contains("App: 0.4.0")) {
                 runCatching { showCrashScreen(old) }
                 return
             }
