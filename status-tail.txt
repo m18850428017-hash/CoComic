@@ -1,82 +1,52 @@
-> Task :kit:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
-> Task :kit:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
-> Task :kit:generateResourceAccessorsForIosArm64Main SKIPPED
-> Task :kit:convertXmlValueResourcesForIosMain NO-SOURCE
-> Task :kit:copyNonXmlValueResourcesForIosMain NO-SOURCE
-> Task :kit:prepareComposeResourcesTaskForIosMain NO-SOURCE
-> Task :kit:generateResourceAccessorsForIosMain SKIPPED
-> Task :kit:convertXmlValueResourcesForNativeMain NO-SOURCE
-> Task :kit:copyNonXmlValueResourcesForNativeMain NO-SOURCE
-> Task :kit:prepareComposeResourcesTaskForNativeMain NO-SOURCE
-> Task :kit:generateResourceAccessorsForNativeMain SKIPPED
-> Task :kit:generateActualResourceCollectorsForIosArm64Main SKIPPED
-> Task :kit:generateComposeResClass SKIPPED
-> Task :kit:generateExpectResourceCollectorsForCommonMain SKIPPED
-
-> Task :app:checkIosArm64MainComposeLibrariesCompatibility
-w: Skiko dependencies' versions are incompatible.
-    io.coil-kt.coil3:coil-core-iosarm64:3.6.3
-    \--- org.jetbrains.skiko:skiko:0.150.1 -> 0.156.1
-
-This may lead to compilation errors or unexpected behavior at runtime.
-Such version mismatch might be caused by dependency constraints in one of the included libraries.
-You can inspect resulted dependencies tree via `./gradlew :app:dependencies  --configuration iosArm64CompileKlibraries`.
-See more details in Gradle documentation: https://docs.gradle.org/current/userguide/viewing_debugging_dependencies.html#sec:listing-dependencies
-If the mismatch is expected, you can exclude a library from this check:
-    compose { dependencyCompatibility { exclude("<group>") } }
-
-Note: Skiko is considered implementation detail in Compose Multiplatform and might be incompatible across versions.
-Please align Skiko dependencies to the same version. If possible, avoid direct Skiko references and use Compose APIs instead.
-
-
-> Task :app:kmpPartiallyResolvedDependenciesChecker
-> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
-
-> Task :platform:downloadKotlinNativeDistribution
-Kotlin/Native bundle directory /home/runner/.konan/kotlin-native-prebuilt-linux-x86_64-2.4.21 is not empty. Native bundle files will be overwritten.
-
-> Task :core:downloadKotlinNativeDistribution
-> Task :app:convertXmlValueResourcesForAppleMain NO-SOURCE
-> Task :app:downloadKotlinNativeDistribution
-> Task :kit:downloadKotlinNativeDistribution
-> Task :app:convertXmlValueResourcesForCommonMain NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForAppleMain NO-SOURCE
-> Task :app:convertXmlValueResourcesForIosArm64Main NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForCommonMain NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
-> Task :app:prepareComposeResourcesTaskForAppleMain NO-SOURCE
-> Task :app:generateResourceAccessorsForAppleMain SKIPPED
-> Task :app:prepareComposeResourcesTaskForCommonMain NO-SOURCE
-> Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
-> Task :app:generateResourceAccessorsForCommonMain SKIPPED
-> Task :app:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
-> Task :app:generateResourceAccessorsForIosArm64Main SKIPPED
-> Task :app:generateComposeResClass SKIPPED
-> Task :app:generateExpectResourceCollectorsForCommonMain SKIPPED
-> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
-> Task :app:convertXmlValueResourcesForNativeMain NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForNativeMain NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForIosMain NO-SOURCE
 > Task :app:generateResourceAccessorsForIosMain SKIPPED
-> Task :app:prepareComposeResourcesTaskForNativeMain NO-SOURCE
 > Task :app:generateResourceAccessorsForNativeMain SKIPPED
 > Task :app:generateActualResourceCollectorsForIosArm64Main SKIPPED
-> Task :core:exportCrossCompilationMetadataForIosArm64ApiElements
 > Task :kit:exportCrossCompilationMetadataForIosArm64ApiElements
+> Task :core:exportCrossCompilationMetadataForIosArm64ApiElements
 > Task :platform:compileKotlinIosArm64 FROM-CACHE
 > Task :core:compileKotlinIosArm64 FROM-CACHE
 
-> Task :kit:compileKotlinIosArm64 FAILED
-e: file:///home/runner/work/CopyCu/CopyCu/kit/src/commonMain/kotlin/com/zeroui/kit/glass/LiquidGlass.kt:85:23 Functions which invoke @Composable functions must be marked with the @Composable annotation
-e: file:///home/runner/work/CopyCu/CopyCu/kit/src/commonMain/kotlin/com/zeroui/kit/glass/LiquidGlass.kt:97:95 @Composable invocations can only happen from the context of a @Composable function
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798437330169.json
+> Task :kit:compileKotlinIosArm64
+w: file:///home/runner/work/CopyCu/CopyCu/kit/src/commonMain/kotlin/com/zeroui/kit/components/Dialog.kt:277:22 'fun rememberModalBottomSheetState(skipPartiallyExpanded: Boolean = ..., confirmValueChange: (SheetValue) -> Boolean = ...): SheetState' is deprecated. Use rememberBottomSheetState with Hidden initial value.
+w: file:///home/runner/work/CopyCu/CopyCu/kit/src/commonMain/kotlin/com/zeroui/kit/components/LiquidDropdown.kt:114:21 Condition is always 'true'.
+w: file:///home/runner/work/CopyCu/CopyCu/kit/src/iosMain/kotlin/com/zeroui/kit/navigation/PlatformBackHandler.ios.kt:9:5 'fun BackHandler(enabled: Boolean = ..., onBack: () -> Unit): Unit' is deprecated. Use NavigationEventHandler instead.
+
+> Task :app:compileKotlinIosArm64 FAILED
+e: file:///home/runner/work/CopyCu/CopyCu/app/src/commonMain/kotlin/com/jmcomiccu/feature/reader/ReaderScreen.kt:614:9 None of the following candidates is applicable:
+
+fun Image(bitmap: ImageBitmap, contentDescription: String?, modifier: Modifier = ..., alignment: Alignment = ..., contentScale: ContentScale = ..., alpha: Float = ..., colorFilter: ColorFilter? = ..., filterQuality: FilterQuality = ...): Unit:
+  No parameter with name 'painter' found.
+  No value passed for parameter 'bitmap'.
+
+fun Image(imageVector: ImageVector, contentDescription: String?, modifier: Modifier = ..., alignment: Alignment = ..., contentScale: ContentScale = ..., alpha: Float = ..., colorFilter: ColorFilter? = ...): Unit:
+  No parameter with name 'painter' found.
+  No parameter with name 'filterQuality' found.
+  No value passed for parameter 'imageVector'.
+
+fun Image(painter: Painter, contentDescription: String?, modifier: Modifier = ..., alignment: Alignment = ..., contentScale: ContentScale = ..., alpha: Float = ..., colorFilter: ColorFilter? = ...): Unit:
+  No parameter with name 'filterQuality' found.
+e: file:///home/runner/work/CopyCu/CopyCu/app/src/commonMain/kotlin/com/jmcomiccu/feature/reader/ReaderScreen.kt:1080:9 None of the following candidates is applicable:
+
+fun Image(bitmap: ImageBitmap, contentDescription: String?, modifier: Modifier = ..., alignment: Alignment = ..., contentScale: ContentScale = ..., alpha: Float = ..., colorFilter: ColorFilter? = ..., filterQuality: FilterQuality = ...): Unit:
+  No parameter with name 'painter' found.
+  No value passed for parameter 'bitmap'.
+
+fun Image(imageVector: ImageVector, contentDescription: String?, modifier: Modifier = ..., alignment: Alignment = ..., contentScale: ContentScale = ..., alpha: Float = ..., colorFilter: ColorFilter? = ...): Unit:
+  No parameter with name 'painter' found.
+  No parameter with name 'filterQuality' found.
+  No value passed for parameter 'imageVector'.
+
+fun Image(painter: Painter, contentDescription: String?, modifier: Modifier = ..., alignment: Alignment = ..., contentScale: ContentScale = ..., alpha: Float = ..., colorFilter: ColorFilter? = ...): Unit:
+  No parameter with name 'filterQuality' found.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798437455067.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/CopyCu/CopyCu/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
-Execution failed for task ':kit:compileKotlinIosArm64' (registered in build file 'kit/build.gradle.kts').
+Execution failed for task ':app:compileKotlinIosArm64' (registered in build file 'app/build.gradle.kts').
 > Compilation finished with errors
 
 * Try:
@@ -85,7 +55,7 @@ Execution failed for task ':kit:compileKotlinIosArm64' (registered in build file
 > Get more help at https://help.gradle.org.
 
 * Exception is:
-org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':kit:compileKotlinIosArm64' (registered in build file 'kit/build.gradle.kts').
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileKotlinIosArm64' (registered in build file 'app/build.gradle.kts').
 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.lambda$doExecute$1(DefaultTaskNodeExecutor.java:367)
 	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:288)
 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:365)
@@ -112,6 +82,36 @@ org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':kit:com
 	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:475)
 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:392)
+	at org.gradle.execution.plan.DefaultPlanExecutor.process(DefaultPlanExecutor.java:118)
+	at org.gradle.execution.DefaultBuildWorkExecutor.executePlan(DefaultBuildWorkExecutor.java:143)
+	at org.gradle.execution.DefaultBuildWorkExecutor.displayOrExecutePlan(DefaultBuildWorkExecutor.java:128)
+	at org.gradle.execution.DefaultBuildWorkExecutor$1.call(DefaultBuildWorkExecutor.java:79)
+	at org.gradle.execution.DefaultBuildWorkExecutor$1.call(DefaultBuildWorkExecutor.java:75)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:210)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:205)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:67)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:167)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:60)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:54)
+	at org.gradle.execution.DefaultBuildWorkExecutor.execute(DefaultBuildWorkExecutor.java:75)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$executeTasks$0(DefaultBuildLifecycleController.java:322)
+	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:324)
+	at org.gradle.internal.model.StateTransitionController.lambda$tryTransition$0(StateTransitionController.java:235)
+	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:45)
+	at org.gradle.internal.model.StateTransitionController.tryTransition(StateTransitionController.java:235)
+	at org.gradle.internal.build.DefaultBuildLifecycleController.executeTasks(DefaultBuildLifecycleController.java:313)
+	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.runWork(DefaultBuildWorkGraphController.java:207)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.lambda$runAndReleaseLocks$0(DefaultWorkerLeaseService.java:291)
+	at org.gradle.internal.work.ResourceLockStatistics$1.measure(ResourceLockStatistics.java:43)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAndReleaseLocks(DefaultWorkerLeaseService.java:289)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocksAcquired(DefaultWorkerLeaseService.java:285)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:277)
+	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:128)
+	at org.gradle.composite.internal.DefaultBuildController.doRun(DefaultBuildController.java:182)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:199)
+	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:199)
 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:65)
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:47)
 Caused by: org.jetbrains.kotlin.backend.konan.KonanCompilationException: Compilation finished with errors
@@ -236,7 +236,7 @@ Caused by: org.jetbrains.kotlin.backend.konan.KonanCompilationException: Compila
 	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:38)
 	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:68)
 	at org.gradle.api.internal.tasks.execution.DefaultTaskNodeExecutor.doExecute(DefaultTaskNodeExecutor.java:364)
-	... 25 more
+	... 55 more
 
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
@@ -245,6 +245,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 28s
-16 actionable tasks: 14 executed, 2 from cache
+BUILD FAILED in 49s
+17 actionable tasks: 15 executed, 2 from cache
 Configuration cache entry stored.
