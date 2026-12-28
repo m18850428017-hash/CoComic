@@ -1,7 +1,6 @@
 package com.jmcomiccu.feature.community
 
 import com.jmcomiccu.feature.comic.TagCardSkeleton
-import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -179,7 +178,7 @@ fun TagFavoritesScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
                     is Outcome.Ok -> doneText
                     is Outcome.Err -> outcome.message.ifBlank { failedText }
                 }
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                com.jmcomiccu.platform.AppEnvironment.toast(message)
             }
         }
     }

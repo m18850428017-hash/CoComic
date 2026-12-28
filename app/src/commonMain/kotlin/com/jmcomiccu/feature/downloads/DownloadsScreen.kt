@@ -20,9 +20,8 @@ import top.yukonga.miuix.kmp.icon.symbol.Clear
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.icon.symbol.Sort1
-import android.text.format.Formatter
+import com.jmcomiccu.data.formatShortFileSize
 import io.kazusa.jmcomic.core.platform.child
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -276,7 +275,7 @@ private fun StorageCard(
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                text = Formatter.formatShortFileSize(context, used),
+                text = formatShortFileSize(used),
                 style = ZeroTheme.typography.title,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -295,7 +294,7 @@ private fun StorageCard(
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = stringResource(R.string.downloads_storage_free, Formatter.formatShortFileSize(context, free)),
+            text = stringResource(R.string.downloads_storage_free, formatShortFileSize(free)),
             style = ZeroTheme.typography.caption,
             color = ZeroTheme.colors.contentMuted,
         )
@@ -434,7 +433,7 @@ fun DownloadAlbumScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRou
                 }
                 is Outcome.Err -> outcome.message.ifBlank { exportFailed }
             }
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            com.jmcomiccu.platform.AppEnvironment.toast(message)
         }
     }
     val exportsRoot = com.jmcomiccu.platform.appContext.filesDir.child("exports")
@@ -631,7 +630,7 @@ private fun coverUrl(downloads: DownloadRepository, album: AlbumDownload): Strin
 
 @Composable
 private fun albumSummary(album: AlbumDownload, bytes: Long): String {
-    val size = Formatter.formatShortFileSize(bytes)
+    val size = formatShortFileSize(bytes)
     return stringResource(R.string.downloads_album_summary, album.doneCount, album.chapters.size, size)
 }
 

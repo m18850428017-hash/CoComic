@@ -1,6 +1,7 @@
 package com.jmcomiccu.feature.settings
 
-import android.text.format.DateUtils
+import com.jmcomiccu.data.AppFormat
+import com.jmcomiccu.data.formatDateTime
 import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -131,7 +132,7 @@ fun BackupPage(pad: PaddingValues) {
 private fun previewText(preview: BackupPreview): String {
     val context = LocalContext.current
     val time = if (preview.createdAt > 0) {
-        DateUtils.formatDateTime(context, preview.createdAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR)
+        formatDateTime(preview.createdAt, AppFormat.FORMAT_SHOW_DATE or AppFormat.FORMAT_SHOW_TIME or AppFormat.FORMAT_SHOW_YEAR)
     } else {
         "-"
     }

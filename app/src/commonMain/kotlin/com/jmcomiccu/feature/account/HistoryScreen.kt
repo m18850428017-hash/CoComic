@@ -3,7 +3,8 @@ package com.jmcomiccu.feature.account
 import com.jmcomiccu.platform.platformCurrentTimeMillis
 import com.jmcomiccu.platform.platformNanoTime
 
-import android.text.format.DateUtils
+import com.jmcomiccu.data.AppFormat
+import com.jmcomiccu.data.relativeTimeSpan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -217,10 +218,10 @@ private fun HistoryRow(record: ReadingRecord, onClick: () -> Unit, onLongPress: 
                 )
                 val now = platformCurrentTimeMillis()
                 Text(
-                    text = if (now - record.updatedAt < DateUtils.MINUTE_IN_MILLIS) {
+                    text = if (now - record.updatedAt < AppFormat.MINUTE_IN_MILLIS) {
                         stringResource(R.string.history_just_now)
                     } else {
-                        DateUtils.getRelativeTimeSpanString(record.updatedAt, now, DateUtils.MINUTE_IN_MILLIS).toString()
+                        relativeTimeSpan(record.updatedAt, now, AppFormat.MINUTE_IN_MILLIS)
                     },
                     style = ZeroTheme.typography.caption,
                     color = ZeroTheme.colors.contentMuted,

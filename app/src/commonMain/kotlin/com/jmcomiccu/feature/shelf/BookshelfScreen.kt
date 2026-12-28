@@ -21,7 +21,8 @@ import top.yukonga.miuix.kmp.icon.symbol.MarkAsRead
 import top.yukonga.miuix.kmp.icon.symbol.MoveFile
 import top.yukonga.miuix.kmp.icon.symbol.SelectAll
 import top.yukonga.miuix.kmp.icon.symbol.Sort1
-import android.text.format.DateUtils
+import com.jmcomiccu.data.AppFormat
+import com.jmcomiccu.data.relativeTimeSpan
 import io.kazusa.jmcomic.core.platform.child
 import io.kazusa.jmcomic.core.platform.ensureDirectory
 import io.kazusa.jmcomic.core.platform.writeText
@@ -354,10 +355,10 @@ private fun statusText(shelf: Bookshelf, check: ShelfCheck): String = when {
     shelf.checkedAt == 0L -> stringResource(R.string.shelf_count, shelf.albums.size)
     else -> {
         val now = platformCurrentTimeMillis()
-        val time = if (now - shelf.checkedAt < DateUtils.MINUTE_IN_MILLIS) {
+        val time = if (now - shelf.checkedAt < AppFormat.MINUTE_IN_MILLIS) {
             stringResource(R.string.history_just_now)
         } else {
-            DateUtils.getRelativeTimeSpanString(shelf.checkedAt, now, DateUtils.MINUTE_IN_MILLIS).toString()
+            relativeTimeSpan(shelf.checkedAt, now, AppFormat.MINUTE_IN_MILLIS)
         }
         val updates = if (shelf.updateCount > 0) {
             stringResource(R.string.shelf_updates, shelf.updateCount)
