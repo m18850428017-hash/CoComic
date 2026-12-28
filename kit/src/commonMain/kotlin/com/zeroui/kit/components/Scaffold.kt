@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.zeroui.kit.components
 
 import androidx.compose.animation.core.AnimationSpec
