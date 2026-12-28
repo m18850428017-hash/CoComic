@@ -1,4 +1,4 @@
-# Android build check
+# Android build check 2
 name: Build Android APK
 
 on:
@@ -45,7 +45,7 @@ jobs:
             keytool -genkeypair -v -keystore androidApp/copycu-release.jks -storepass copycu123456 -keypass copycu123456 -alias copycu -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CopyCu,O=CopyCu,C=CN"
             git config user.name github-actions[bot]
             git config user.email github-actions[bot]@users.noreply.github.com
-            git add androidApp/copycu-release.jks
+            git add -f androidApp/copycu-release.jks
             git commit -m "Add Android release keystore" || true
             git push || true
           fi
