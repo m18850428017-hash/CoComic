@@ -67,16 +67,21 @@ fun readerPageRequest(
     placeholderWidthPx: Int? = null,
     quality: ImageQuality = ImageQuality.High,
 ): ImageRequest {
-    val width = scaledWidth(viewportWidthPx, quality)
+    // High quality keeps the original source resolution so text and line art stay sharp on retina screens.
+    val original = quality == ImageQuality.High
+    val width = if (original) 0 else scaledWidth(viewportWidthPx, quality)
     val placeholder = placeholderWidthPx?.let { scaledWidth(it, quality) }
     val builder = ImageRequest.Builder(coilPlatformContext)
         .data(page.url)
         .httpHeaders(page.headers.toNetworkHeaders())
         .crossfade(false)
-        .memoryCacheKey(readerMemoryKey(page, width, retryKey))
+        .memoryCacheKey(readerMemoryKey(page, if (original) -1 else width, retryKey))
         .placeholderMemoryCacheKey(placeholder?.let { readerMemoryKey(page, it, retryKey) })
         .diskCacheKey(page.plan.cacheKey)
-        .size(Size(width, Dimension.Undefined))
+        .size(
+            if (original) Size(Dimension.Undefined, Dimension.Undefined)
+            else Size(width, Dimension.Undefined)
+        )
     if (page.plan.requiresRestore) builder.decoderFactory(ScrambledDecoderFactory(page.plan))
     return builder.build()
 }

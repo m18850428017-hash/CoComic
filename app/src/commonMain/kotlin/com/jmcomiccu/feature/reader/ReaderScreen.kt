@@ -69,6 +69,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import com.zeroui.kit.compat.LocalConfiguration
@@ -615,6 +616,7 @@ private fun PagedImage(
             contentDescription = null,
             contentScale = ContentScale.Fit,
             alignment = alignment,
+            filterQuality = FilterQuality.High,
             modifier = Modifier.fillMaxSize(),
         )
         PageStatus(page, painterState) { retryKey++ }
@@ -1079,6 +1081,7 @@ private fun ReaderPageItem(page: ReaderPage, widthPx: Int, zoomed: Boolean, onEd
             painter = painter,
             contentDescription = null,
             contentScale = ContentScale.FillWidth,
+            filterQuality = FilterQuality.High,
             modifier = Modifier.matchParentSize(),
         )
         PageStatus(page, painterState) { retryKey++ }
