@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.jmcomiccu.comic.ComicChapter
 import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.comic.ReaderChapter
 import com.jmcomiccu.comic.ReaderPage
 import com.jmcomiccu.data.feed.TasteRepository
 import com.jmcomiccu.data.feed.readingEngagement
@@ -28,22 +29,41 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** One chapter of the continuous reader stream. */
+@Immutable
+data class ReaderSection(
+    val chapterId: String,
+    val pages: List<ReaderPage>,
+)
+
 /** State of the reader. */
 @Immutable
 data class ReaderUiState(
     val title: String = "",
     val chapters: List<ComicChapter> = emptyList(),
+    /** Chapter explicitly opened by the user; the first section of the stream. */
     val chapterId: String,
     val pages: List<ReaderPage> = emptyList(),
     val loading: Boolean = true,
     val error: String? = null,
+    /** Loaded sections, in reading order; contains at least the visible chapter and one preloaded chapter ahead. */
+    val sections: List<ReaderSection> = emptyList(),
+    /** Chapter currently visible on screen. */
+    val visibleChapterId: String = chapterId,
+    val continuousReading: Boolean = false,
+    val nextLoading: Boolean = false,
+    val nextError: String? = null,
 ) {
     val chapterIndex: Int get() = chapters.indexOfFirst { it.id == chapterId }
 
-    /** Current chapter; null for single-chapter albums. */
+    /** Opened chapter; null for single-chapter albums. */
     val chapter: ComicChapter? get() = chapters.getOrNull(chapterIndex)?.takeIf { chapters.size > 1 }
-    val previous: ComicChapter? get() = chapterIndex.takeIf { it > 0 }?.let { chapters[it - 1] }
-    val next: ComicChapter? get() = chapterIndex.takeIf { it >= 0 }?.let { chapters.getOrNull(it + 1) }
+    val visibleChapterIndex: Int get() = chapters.indexOfFirst { it.id == visibleChapterId }
+    val visibleChapter: ComicChapter? get() = chapters.getOrNull(visibleChapterIndex)?.takeIf { chapters.size > 1 }
+    val previous: ComicChapter? get() = visibleChapterIndex.takeIf { it > 0 }?.let { chapters[it - 1] }
+    val next: ComicChapter? get() = visibleChapterIndex.takeIf { it >= 0 }?.let { chapters.getOrNull(it + 1) }
+    val visibleSection: ReaderSection? get() = sections.firstOrNull { it.chapterId == visibleChapterId }
+    val visiblePages: List<ReaderPage> get() = visibleSection?.pages ?: pages
 }
 
 /** Album fields used by the reader and the history. */
@@ -55,7 +75,8 @@ private data class AlbumInfo(
 )
 
 /**
- * Loads the pages of one chapter and the chapter list of its album, and keeps the reading position.
+ * Loads the pages of a chapter and the chapter list of its album, keeps the reading position and,
+ * when continuous reading is enabled, appends the following chapters to one seamless stream.
  * Downloaded chapters are read from [offline]; the album falls back to its download record when offline.
  */
 @OptIn(FlowPreview::class)
@@ -77,6 +98,9 @@ class ReaderViewModel(
     )
     private var album: AlbumInfo? = null
     private var pagesJob: Job? = null
+    private var appendJob: Job? = null
+    private var appendTarget: String? = null
+    private var generation = 0
     private var pendingMillis = 0L
     private var pendingPages = 0
     private var sessionCounted = false
@@ -95,6 +119,7 @@ class ReaderViewModel(
             album = info
             state.update { it.copy(title = info.title, chapters = info.chapters) }
             position.value?.let(::save)
+            appendNextFor(state.value.visibleChapterId)
         }
         viewModelScope.launch {
             position.filterNotNull().debounce(SaveDelayMillis).collect(::save)
@@ -113,15 +138,38 @@ class ReaderViewModel(
     /** Page to show first for [chapterId]: the last visible page of it, or the first page. */
     fun startPage(chapterId: String): Int = position.value?.takeIf { it.chapterId == chapterId }?.page ?: 0
 
-    /** Records the page in the middle of the screen. */
+    /** Enables or disables appending following chapters to the current stream. */
+    fun setContinuousReading(enabled: Boolean) {
+        val current = state.value
+        if (current.continuousReading == enabled) {
+            if (enabled) appendNextFor(current.visibleChapterId)
+            return
+        }
+        state.update { it.copy(continuousReading = enabled, nextError = if (enabled) it.nextError else null) }
+        if (enabled) appendNextFor(state.value.visibleChapterId)
+    }
+
+    /** Records the visible page of [chapterId] and lets the stream grow when a new chapter is reached. */
     fun onPageVisible(chapterId: String, page: Int) {
-        if (chapterId != state.value.chapterId) return
+        val current = state.value
+        if (current.sections.isNotEmpty()) {
+            if (current.sections.none { it.chapterId == chapterId }) return
+        } else if (chapterId != current.chapterId) {
+            return
+        }
         val previous = position.value
         if (previous != null && (previous.chapterId != chapterId || previous.page != page)) {
             pendingPages++
             readingClock.activity()
         }
         position.value = ReadingSpot(chapterId, page)
+        if (current.visibleChapterId != chapterId) {
+            val pages = current.sections.firstOrNull { it.chapterId == chapterId }?.pages ?: current.pages
+            state.update { cur ->
+                if (cur.visibleChapterId == chapterId) cur else cur.copy(visibleChapterId = chapterId, pages = pages)
+            }
+        }
+        if (state.value.continuousReading) appendNextFor(chapterId)
     }
 
     /** Starts counting reading time while the reader is on screen. */
@@ -138,23 +186,56 @@ class ReaderViewModel(
 
     /** Switches to another chapter of the album. */
     fun openChapter(chapterId: String) {
-        if (chapterId == state.value.chapterId) return
-        state.update { it.copy(chapterId = chapterId, pages = emptyList(), loading = true, error = null) }
+        val snap = state.value
+        if (chapterId == snap.chapterId && snap.visibleChapterId == chapterId && snap.sections.isNotEmpty()) return
+        appendJob?.cancel()
+        appendTarget = null
+        state.update {
+            it.copy(
+                chapterId = chapterId,
+                visibleChapterId = chapterId,
+                pages = emptyList(),
+                sections = emptyList(),
+                loading = true,
+                error = null,
+                nextLoading = false,
+                nextError = null,
+            )
+        }
         position.value = ReadingSpot(chapterId, 0)
         loadPages(chapterId)
     }
 
     /** Switches to the chapter of [spot] and shows its page first. */
     fun openAt(spot: ReadingSpot) {
-        if (spot.chapterId == state.value.chapterId) return
+        val snap = state.value
+        if (spot.chapterId == snap.chapterId && snap.visibleChapterId == spot.chapterId) return
         openChapter(spot.chapterId)
         position.value = spot
     }
 
     /** Loads the current chapter again after an error. */
     fun retry() {
-        state.update { it.copy(loading = true, error = null) }
-        loadPages(state.value.chapterId)
+        val snap = state.value
+        appendJob?.cancel()
+        appendTarget = null
+        state.update {
+            it.copy(
+                loading = true,
+                error = null,
+                sections = emptyList(),
+                pages = emptyList(),
+                nextLoading = false,
+                nextError = null,
+            )
+        }
+        loadPages(snap.chapterId)
+    }
+
+    /** Retries loading the following chapter after a continuation error. */
+    fun retryContinuation() {
+        state.update { it.copy(nextError = null) }
+        appendNextFor(state.value.visibleChapterId)
     }
 
     override fun onCleared() {
@@ -186,8 +267,11 @@ class ReaderViewModel(
     private fun reportEngagement() {
         val taste = taste ?: return
         val current = state.value
-        val page = position.value?.takeIf { it.chapterId == current.chapterId }?.page ?: 0
-        if (current.pages.isNotEmpty()) furthest = maxOf(furthest, (page + 1).toDouble() / current.pages.size)
+        val spot = position.value
+        val section = spot?.let { s -> current.sections.firstOrNull { it.chapterId == s.chapterId } }
+        val pageCount = section?.pages?.size ?: current.pages.size
+        val page = spot?.takeIf { it.chapterId == (section?.chapterId ?: current.chapterId) }?.page ?: 0
+        if (pageCount > 0) furthest = maxOf(furthest, (page + 1).toDouble() / pageCount)
         val target = readingEngagement(readMillis, furthest)
         if (target - reportedEngagement < MinEngagementStep) return
         taste.engaged(albumId, target - reportedEngagement)
@@ -198,6 +282,10 @@ class ReaderViewModel(
         val album = album ?: return
         val chapters = album.chapters
         val chapter = chapters.firstOrNull { it.id == at.chapterId }
+        val current = state.value
+        val pageCount = current.sections.firstOrNull { it.chapterId == at.chapterId }?.pages?.size
+            ?: current.pages.takeIf { current.visibleChapterId == at.chapterId || current.chapterId == at.chapterId }?.size
+            ?: 0
         history.record(
             ReadingRecord(
                 albumId = albumId,
@@ -208,24 +296,94 @@ class ReaderViewModel(
                 chapterNumber = chapter?.number?.takeIf { chapters.size > 1 },
                 chapterName = chapter?.name?.takeIf { chapters.size > 1 },
                 page = at.page,
-                pageCount = state.value.pages.size.takeIf { state.value.chapterId == at.chapterId } ?: 0,
+                pageCount = pageCount,
             ),
         )
     }
 
+    private suspend fun fetchChapter(chapterId: String): Outcome<ReaderChapter> =
+        offline.offlineChapter(chapterId)?.let { Outcome.Ok(it) } ?: comics.chapter(chapterId)
+
     private fun loadPages(chapterId: String) {
         pagesJob?.cancel()
+        appendJob?.cancel()
+        appendTarget = null
+        val gen = ++generation
         pagesJob = viewModelScope.launch {
-            val outcome = offline.offlineChapter(chapterId)?.let { Outcome.Ok(it) } ?: comics.chapter(chapterId)
+            val outcome = fetchChapter(chapterId)
+            if (gen != generation) return@launch
             state.update { current ->
                 if (current.chapterId != chapterId) return@update current
                 when (outcome) {
                     is Outcome.Ok -> {
-                        current.copy(pages = outcome.value.pages, loading = false, error = null)
+                        val pages = outcome.value.pages
+                        current.copy(
+                            pages = pages,
+                            loading = false,
+                            error = null,
+                            sections = listOf(ReaderSection(chapterId, pages)),
+                            visibleChapterId = chapterId,
+                            nextLoading = false,
+                            nextError = null,
+                        )
                     }
-                    is Outcome.Err -> current.copy(loading = false, error = outcome.message)
+                    is Outcome.Err -> current.copy(
+                        pages = emptyList(),
+                        sections = emptyList(),
+                        loading = false,
+                        error = outcome.message,
+                        nextLoading = false,
+                    )
                 }
             }
+            if (gen == generation && state.value.continuousReading) {
+                appendNextFor(state.value.visibleChapterId)
+            }
+        }
+    }
+
+    /** Appends the chapter after the last loaded section while the visible chapter is that last section. */
+    private fun appendNextFor(visibleChapterId: String) {
+        val snap = state.value
+        if (!snap.continuousReading || snap.loading) return
+        val sections = snap.sections
+        val lastSection = sections.lastOrNull() ?: return
+        val chapters = snap.chapters
+        if (chapters.size <= 1) return
+        val lastIndex = chapters.indexOfFirst { it.id == lastSection.chapterId }
+        val visibleIndex = chapters.indexOfFirst { it.id == visibleChapterId }
+        if (lastIndex < 0 || visibleIndex < 0) return
+        // Already at least one full chapter ahead of the visible chapter.
+        if (lastIndex > visibleIndex) return
+        val nextChapter = chapters.getOrNull(lastIndex + 1) ?: return
+        if (sections.any { it.chapterId == nextChapter.id }) return
+        if (appendJob?.isActive == true && appendTarget == nextChapter.id) return
+        appendJob?.cancel()
+        appendTarget = nextChapter.id
+        val gen = generation
+        state.update { it.copy(nextLoading = true, nextError = null) }
+        appendJob = viewModelScope.launch {
+            val outcome = fetchChapter(nextChapter.id)
+            if (gen != generation) return@launch
+            when (outcome) {
+                is Outcome.Ok -> state.update { cur ->
+                    if (gen != generation || !cur.continuousReading) {
+                        cur.copy(nextLoading = false)
+                    } else if (cur.sections.any { it.chapterId == nextChapter.id }) {
+                        cur.copy(nextLoading = false, nextError = null)
+                    } else {
+                        cur.copy(
+                            sections = cur.sections + ReaderSection(nextChapter.id, outcome.value.pages),
+                            nextLoading = false,
+                            nextError = null,
+                        )
+                    }
+                }
+                is Outcome.Err -> state.update { cur ->
+                    if (gen != generation) cur else cur.copy(nextLoading = false, nextError = outcome.message)
+                }
+            }
+            if (appendTarget == nextChapter.id) appendTarget = null
         }
     }
 

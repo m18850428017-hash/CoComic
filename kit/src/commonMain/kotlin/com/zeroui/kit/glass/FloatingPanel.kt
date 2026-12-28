@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.shapes.RoundedRectangle
 import com.zeroui.kit.theme.LocalBlurEnabled
+import com.zeroui.kit.theme.LocalGlassMode
 import com.zeroui.kit.theme.ZeroTheme
 import com.zeroui.kit.theme.isMaterial
 import top.yukonga.miuix.kmp.glass.glassPanel
@@ -39,10 +40,10 @@ class PanelBackdrop internal constructor(
 @Composable
 fun rememberPanelBackdrop(): PanelBackdrop {
     val material = when {
-        isMaterial() || !shaderUsable() -> PanelMaterial.Solid
-        isHyperGlass() && platformLiveBackdropSupported -> PanelMaterial.Hyper
+        isMaterial() -> PanelMaterial.Solid
         isLiquidEnabled() -> PanelMaterial.Liquid
-        LocalBlurEnabled.current && platformLiveBackdropSupported -> PanelMaterial.Frosted
+        isHyperGlass() -> PanelMaterial.Hyper
+        LocalBlurEnabled.current -> PanelMaterial.Frosted
         else -> PanelMaterial.Solid
     }
     val blur = when (material) {
@@ -74,16 +75,20 @@ fun FloatingPanel(
     val surfaceModifier = when (backdrop.material) {
         PanelMaterial.Hyper -> {
             val shape = remember(cornerRadius) { GlassShape(cornerRadius) }
-            Modifier.glassPanel(
-                backdrop = backdrop.blur?.layer,
-                shape = shape,
-                style = GlassDefaults.style(dark),
-                material = GlassMaterials.puredThinGlass(dark),
-                stroke = GlassEdgeStrokes.forTheme(dark),
-                shadow = GlassShadows.Float,
-                shading = false,
-                fallback = Modifier.clip(RoundedRectangle(cornerRadius)).background(surface),
-            )
+            if (backdrop.blur == null || !shaderUsable()) {
+                Modifier.glassFallbackForMode(RoundedRectangle(cornerRadius), surface, LocalGlassMode.current, elevated = true)
+            } else {
+                Modifier.glassPanel(
+                    backdrop = backdrop.blur?.layer,
+                    shape = shape,
+                    style = GlassDefaults.style(dark),
+                    material = GlassMaterials.puredThinGlass(dark),
+                    stroke = GlassEdgeStrokes.forTheme(dark),
+                    shadow = GlassShadows.Float,
+                    shading = false,
+                    fallback = Modifier.clip(RoundedRectangle(cornerRadius)).background(surface),
+                )
+            }
         }
         PanelMaterial.Liquid -> {
             val shape = remember(cornerRadius) { RoundedRectangle(cornerRadius) }
@@ -96,10 +101,14 @@ fun FloatingPanel(
         }
         PanelMaterial.Frosted -> {
             val shape = remember(cornerRadius) { RoundedRectangle(cornerRadius) }
-            Modifier
-                .frostedGlass(backdrop.blur, shape, tint = surface.copy(alpha = FrostedTintAlpha))
-                .frostedEdge(backdrop.blur, shape, dark)
-                .clip(shape)
+            if (backdrop.blur == null || !shaderUsable()) {
+                Modifier.glassFallbackForMode(shape, surface, LocalGlassMode.current, elevated = true)
+            } else {
+                Modifier
+                    .frostedGlass(backdrop.blur, shape, tint = surface.copy(alpha = FrostedTintAlpha))
+                    .frostedEdge(backdrop.blur, shape, dark)
+                    .clip(shape)
+            }
         }
         PanelMaterial.Solid -> {
             val shape = remember(cornerRadius) { RoundedRectangle(cornerRadius) }

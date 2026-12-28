@@ -24,7 +24,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.zeroui.kit.components.TopBarScroll
+import com.zeroui.kit.theme.GlassMode
 import com.zeroui.kit.theme.LocalBlurEnabled
+import com.zeroui.kit.theme.LocalGlassMode
 import com.zeroui.kit.theme.LocalTopBarBlur
 import com.zeroui.kit.theme.isMaterial
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
@@ -95,7 +97,7 @@ fun rememberTopBarBackdrop(): BlurBackdrop? {
 /** Transparent with a sampling layer, unspecified without one. */
 @Composable
 fun topBarColor(backdrop: BlurBackdrop?): Color =
-    if (backdrop != null || isLiquidEnabled()) Color.Transparent else Color.Unspecified
+    if (backdrop != null || (!isMaterial() && LocalGlassMode.current != GlassMode.Off)) Color.Transparent else Color.Unspecified
 
 /** Records this content into [backdrop]; returns the receiver when it is null. */
 fun Modifier.topBarBlurSource(backdrop: BlurBackdrop?): Modifier = when {
@@ -116,14 +118,15 @@ fun BlurredTopBar(
     content: @Composable () -> Unit,
 ) {
     if (backdrop == null || isHyperGlass()) {
-        if (backdrop == null && !isHyperGlass() && isLiquidEnabled() && !isMaterial()) {
+        if (backdrop == null && !isMaterial() && LocalGlassMode.current != GlassMode.Off) {
             Box {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .glassFallback(
+                        .glassFallbackForMode(
                             shape = RectangleShape,
-                            tint = MiuixTheme.colorScheme.surface.copy(alpha = 0.58f),
+                            base = MiuixTheme.colorScheme.surface,
+                            mode = LocalGlassMode.current,
                             elevated = false,
                         ),
                 )

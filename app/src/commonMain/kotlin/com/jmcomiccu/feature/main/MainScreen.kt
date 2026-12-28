@@ -222,7 +222,7 @@ fun MainScreen(
     }
 
     val glassMode = LocalGlassMode.current
-    val liquid = glassMode == GlassMode.Liquid && isLiquidGlassSupported()
+    val liquid = glassMode == GlassMode.Liquid
     val hyper = isHyperGlass()
     val backdrop = if (liquid) null else rememberBlurBackdrop()
     val liquidBackdrop = rememberLiquidBackdrop()

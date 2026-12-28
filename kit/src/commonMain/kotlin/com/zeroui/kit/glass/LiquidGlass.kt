@@ -37,7 +37,7 @@ val LocalLiquidIntensity = compositionLocalOf { 1f }
 /** True when Liquid Glass is selected, supported and the Miuix style is active. */
 @Composable
 fun isLiquidEnabled(): Boolean =
-    LocalGlassMode.current == GlassMode.Liquid && isLiquidGlassSupported() && !isMaterial()
+    LocalGlassMode.current == GlassMode.Liquid && !isMaterial()
 
 /**
  * Returns a refraction source; null when Liquid Glass is unavailable.
@@ -84,36 +84,89 @@ fun Modifier.liquidGlass(
     intensity = intensity,
 )
 
+/** Visual variants of the stable glass fallback. */
+enum class GlassFallbackStyle { Liquid, Frosted, Hyper }
+
 /** Stable glass surface used when live layer sampling is unavailable (avoids iOS flicker). */
 fun Modifier.glassFallback(
     shape: Shape,
     tint: Color,
     elevated: Boolean = true,
+    style: GlassFallbackStyle = GlassFallbackStyle.Liquid,
 ): Modifier {
-    val base = if (elevated) shadow(12.dp, shape, clip = false) else this
+    val elevation = when (style) {
+        GlassFallbackStyle.Liquid -> 12.dp
+        GlassFallbackStyle.Hyper -> 8.dp
+        GlassFallbackStyle.Frosted -> 4.dp
+    }
+    val base = if (elevated) shadow(elevation, shape, clip = false) else this
+    val sheen = when (style) {
+        GlassFallbackStyle.Liquid -> listOf(
+            Color.White.copy(alpha = 0.28f),
+            Color.White.copy(alpha = 0.02f),
+            Color(0xFF8FD4FF).copy(alpha = 0.12f),
+        )
+        GlassFallbackStyle.Hyper -> listOf(
+            Color.White.copy(alpha = 0.20f),
+            Color.White.copy(alpha = 0.0f),
+            Color.White.copy(alpha = 0.05f),
+        )
+        GlassFallbackStyle.Frosted -> listOf(
+            Color.White.copy(alpha = 0.12f),
+            Color.White.copy(alpha = 0.0f),
+            Color.White.copy(alpha = 0.03f),
+        )
+    }
+    val rim = when (style) {
+        GlassFallbackStyle.Liquid -> listOf(
+            Color.White.copy(alpha = 0.78f),
+            Color.White.copy(alpha = 0.10f),
+            Color(0xFF8FD4FF).copy(alpha = 0.42f),
+        )
+        GlassFallbackStyle.Hyper -> listOf(
+            Color.White.copy(alpha = 0.58f),
+            Color.White.copy(alpha = 0.08f),
+            Color.White.copy(alpha = 0.28f),
+        )
+        GlassFallbackStyle.Frosted -> listOf(
+            Color.White.copy(alpha = 0.38f),
+            Color.White.copy(alpha = 0.05f),
+            Color.White.copy(alpha = 0.18f),
+        )
+    }
+    val borderWidth = when (style) {
+        GlassFallbackStyle.Liquid -> 1.dp
+        GlassFallbackStyle.Hyper -> 0.8.dp
+        GlassFallbackStyle.Frosted -> 0.6.dp
+    }
     return base
         .clip(shape)
         .background(tint)
-        .background(
-            Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.26f),
-                    Color.White.copy(alpha = 0.02f),
-                    Color.White.copy(alpha = 0.08f),
-                )
-            )
-        )
-        .border(
-            width = 0.8.dp,
-            brush = Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.70f),
-                    Color.White.copy(alpha = 0.10f),
-                    Color.White.copy(alpha = 0.38f),
-                )
-            ),
-            shape = shape,
-        )
+        .background(Brush.verticalGradient(sheen))
+        .border(width = borderWidth, brush = Brush.linearGradient(rim), shape = shape)
+}
+
+/** Applies the stable fallback for [mode]; returns the receiver unchanged when glass is off or Material is active. */
+@Composable
+fun Modifier.glassFallbackForMode(
+    shape: Shape,
+    base: Color,
+    mode: GlassMode,
+    elevated: Boolean = true,
+): Modifier {
+    if (isMaterial()) return this
+    val style = when (mode) {
+        GlassMode.Off -> return this
+        GlassMode.Frosted -> GlassFallbackStyle.Frosted
+        GlassMode.Liquid -> GlassFallbackStyle.Liquid
+        GlassMode.Hyper -> GlassFallbackStyle.Hyper
+    }
+    val alpha = when (style) {
+        GlassFallbackStyle.Liquid -> 0.56f
+        GlassFallbackStyle.Frosted -> 0.84f
+        GlassFallbackStyle.Hyper -> 0.70f
+    }
+    return this.glassFallback(shape, base.copy(alpha = alpha), elevated = elevated, style = style)
 }
 
 /** [liquidGlass] over any backdrop, with the highlight and shadow exposed. */
@@ -130,7 +183,7 @@ internal fun Modifier.liquidGlassOver(
 ): Modifier {
     if (backdrop == null) {
         val fallback = if (tint.isSpecified) tint else Color.White.copy(alpha = 0.55f)
-        return this.glassFallback(shape(), fallback)
+        return this.glassFallback(shape(), fallback, style = GlassFallbackStyle.Liquid)
     }
     return drawBackdrop(
         backdrop = backdrop,

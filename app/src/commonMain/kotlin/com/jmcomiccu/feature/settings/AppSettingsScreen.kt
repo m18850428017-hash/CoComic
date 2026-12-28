@@ -530,7 +530,7 @@ fun AboutPage(
 private data class Contributor(val name: String, val roleRes: Int, val url: String, val avatarRes: Int)
 
 private val Contributors = listOf(
-    Contributor("Nagi", R.string.contributor_role_author, "https://github.com/Nagikun0", R.drawable.contributor_xocio),
+    Contributor("凌凌漆", R.string.contributor_role_author, "https://github.com/m18850428017-hash", R.drawable.contributor_xocio),
 )
 
 /** Contributor list. */

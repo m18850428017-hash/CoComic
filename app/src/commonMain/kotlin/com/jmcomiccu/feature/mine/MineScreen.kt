@@ -163,7 +163,6 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
         item(key = "profile") {
             ProfileHeader(account, onLogin = { showLogin = true })
         }
-        item(key = "stats") { StatsCard(account) }
         item(key = "library") {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(CardPadding),
@@ -343,71 +342,6 @@ private fun Avatar(account: UserAccount?, modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-private fun StatsCard(account: UserAccount?) {
-    val none = "-"
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(CardPadding),
-        contentPadding = PaddingValues(16.dp),
-    ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            StatColumn(account?.level?.let { "Lv.$it" } ?: none, stringResource(R.string.mine_level), Modifier.weight(1f))
-            StatColumn(account?.coins?.toString() ?: none, stringResource(R.string.mine_coins), Modifier.weight(1f))
-            StatColumn(account?.favoriteCount?.toString() ?: none, stringResource(R.string.favorites_title), Modifier.weight(1f))
-        }
-        Spacer(Modifier.height(16.dp))
-        val exp = account?.exp
-        val next = account?.nextLevelExp?.takeIf { it > 0 }
-        ProgressRow(
-            label = stringResource(R.string.mine_exp),
-            value = if (exp != null && next != null) "$exp / $next" else none,
-            fraction = if (exp != null && next != null) exp.toFloat() / next else 0f,
-        )
-        Spacer(Modifier.height(14.dp))
-        val count = account?.favoriteCount
-        val limit = account?.favoriteLimit?.takeIf { it > 0 }
-        ProgressRow(
-            label = stringResource(R.string.mine_favorite_capacity),
-            value = if (count != null && limit != null) "$count / $limit" else none,
-            fraction = if (count != null && limit != null) count.toFloat() / limit else 0f,
-        )
-    }
-}
-
-@Composable
-private fun StatColumn(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(text = value, style = ZeroTheme.typography.title, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text(text = label, style = ZeroTheme.typography.caption, color = ZeroTheme.colors.contentMuted, maxLines = 1)
-    }
-}
-
-@Composable
-private fun ProgressRow(label: String, value: String, fraction: Float) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, style = ZeroTheme.typography.label)
-        Spacer(Modifier.weight(1f))
-        Text(text = value, style = ZeroTheme.typography.caption, color = ZeroTheme.colors.contentMuted)
-    }
-    Spacer(Modifier.height(8.dp))
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(6.dp)
-            .clip(CircleShape)
-            .background(ZeroTheme.colors.outline.copy(alpha = 0.2f)),
-    ) {
-        if (fraction > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(fraction.coerceIn(0.02f, 1f))
-                    .height(6.dp)
-                    .clip(CircleShape)
-                    .background(ZeroTheme.colors.accent),
-            )
-        }
-    }
-}
 
 /** Square-ish entry card with an icon, a title and a one-line summary. */
 @Composable

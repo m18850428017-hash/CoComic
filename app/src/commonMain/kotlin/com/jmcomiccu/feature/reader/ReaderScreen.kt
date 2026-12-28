@@ -156,6 +156,13 @@ import com.zeroui.kit.components.Badge
 import kotlin.math.abs
 import top.yukonga.miuix.kmp.icon.symbol.SharedMembers
 
+/** One page in the continuous stream, with its chapter and a stream-wide edge color key. */
+private data class StreamPage(
+    val chapterId: String,
+    val page: ReaderPage,
+    val edgeKey: Int,
+)
+
 private const val PlaceholderRatio = 0.7f
 private const val MinBrightness = 0.02f
 internal val PanelMargin = 12.dp
@@ -185,12 +192,33 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
     val room = together.room.collectAsStateWithLifecycle().value?.takeIf { it.book?.albumId == albumId }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    val pageCount = state.pages.size
+    val sections = state.sections
+    val streamPages = remember(sections) {
+        val out = ArrayList<StreamPage>()
+        var key = 0
+        sections.forEach { section ->
+            section.pages.forEach { page ->
+                out += StreamPage(section.chapterId, page, key)
+                key++
+            }
+        }
+        out
+    }
+    val flatPages = remember(sections) { sections.flatMap { it.pages } }
+    val pageCount = flatPages.size
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val paged = prefs.paged
     val rightToLeft = prefs.mode == ReaderMode.RightToLeft
-    val spreads = remember(pageCount, paged, landscape, prefs.spreadInLandscape) {
-        buildSpreads(pageCount, spread = paged && landscape && prefs.spreadInLandscape)
+    val spreads = remember(sections, paged, landscape, prefs.spreadInLandscape) {
+        val out = ArrayList<List<Int>>()
+        var base = 0
+        sections.forEach { section ->
+            buildSpreads(section.pages.size, spread = paged && landscape && prefs.spreadInLandscape).forEach { spread ->
+                out += spread.map { base + it }
+            }
+            base += section.pages.size
+        }
+        out
     }
     val pagerState = rememberPagerState { spreads.size + 1 }
     val pagerZoomList = rememberLazyListState()
@@ -208,6 +236,18 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                 index.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
             }
         }
+    }
+    val currentStreamPage = streamPages.getOrNull(currentPage)
+    val currentChapterId = currentStreamPage?.chapterId ?: state.visibleChapterId
+    val currentChapterIndex = state.chapters.indexOfFirst { it.id == currentChapterId }
+    val currentChapter = state.chapters.getOrNull(currentChapterIndex)?.takeIf { state.chapters.size > 1 }
+    val previousChapter = currentChapterIndex.takeIf { it > 0 }?.let { state.chapters[it - 1] }
+    val nextChapter = currentChapterIndex.takeIf { it >= 0 }?.let { state.chapters.getOrNull(it + 1) }
+    val currentSectionIndex = currentStreamPage?.let { sp -> sections.indexOfFirst { it.chapterId == sp.chapterId } } ?: -1
+    val nextSectionStart = if (currentSectionIndex >= 0 && currentSectionIndex + 1 < sections.size) {
+        sections.take(currentSectionIndex + 1).sumOf { it.pages.size }
+    } else {
+        null
     }
     var dragTarget by remember { mutableStateOf<Int?>(null) }
     val zoom = rememberReaderZoomState(if (paged) pagerZoomList else listState)
@@ -238,31 +278,22 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
 
     ImmersiveMode(hideBars = true, keepScreenOn = prefs.keepScreenOn)
     WindowBrightness(prefs)
-    LaunchedEffect(state.chapterId, pageCount, paged, spreads) {
-        if (pageCount == 0) return@LaunchedEffect
+    LaunchedEffect(prefs.continuousReading) { viewModel.setContinuousReading(prefs.continuousReading) }
+    LaunchedEffect(state.chapterId, state.loading, paged) {
+        if (state.loading || pageCount == 0) return@LaunchedEffect
         val start = viewModel.startPage(state.chapterId).coerceIn(0, pageCount - 1)
         if (paged) pagerState.scrollToPage(spreadIndexOf(spreads, start)) else listState.scrollToItem(start)
-        snapshotFlow { currentPage }.collect { viewModel.onPageVisible(state.chapterId, it) }
+    }
+    LaunchedEffect(streamPages, paged) {
+        if (streamPages.isEmpty()) return@LaunchedEffect
+        snapshotFlow { currentPage }.collect { global ->
+            val page = streamPages.getOrNull(global) ?: return@collect
+            viewModel.onPageVisible(page.chapterId, page.page.index)
+        }
     }
     LaunchedEffect(dragTarget, paged, spreads) {
         val target = dragTarget ?: return@LaunchedEffect
         if (paged) pagerState.scrollToPage(spreadIndexOf(spreads, target)) else listState.scrollToItem(target)
-    }
-    // Continuous reading: automatically continue into the next chapter at the end.
-    LaunchedEffect(pagerState.settledPage, spreads.size, prefs.continuousReading, state.next?.id, state.loading, paged, state.chapterId) {
-        if (!paged || !prefs.continuousReading || state.loading) return@LaunchedEffect
-        val next = state.next ?: return@LaunchedEffect
-        if (spreads.isNotEmpty() && pagerState.settledPage == spreads.size) {
-            viewModel.openChapter(next.id)
-        }
-    }
-    LaunchedEffect(listState, paged, prefs.continuousReading, state.next?.id, state.chapterId, state.loading) {
-        if (paged || !prefs.continuousReading || state.loading) return@LaunchedEffect
-        val next = state.next ?: return@LaunchedEffect
-        snapshotFlow { listState.isScrollInProgress }.first { it }
-        snapshotFlow { !listState.canScrollForward && !listState.isScrollInProgress }
-            .first { it }
-        viewModel.openChapter(next.id)
     }
     LaunchedEffect(state.chapterId) {
         zoom.reset()
@@ -273,7 +304,7 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
         together = together,
         room = room,
         albumId = albumId,
-        chapterId = state.chapterId,
+        chapterId = currentChapterId,
         chapters = state.chapters,
         pageCount = pageCount,
         strip = listState.takeUnless { paged },
@@ -336,14 +367,18 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                 val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() }
                 val zoomed by remember(zoom) { derivedStateOf { zoom.zoomed } }
                 when {
-                    state.pages.isNotEmpty() && paged -> {
+                    pageCount > 0 && paged -> {
                         val slotPx = if (spreads.any { it.size > 1 }) widthPx / 2 else widthPx
-                        PreloadEffect(state.pages, currentPage, prefs.preloadPages, slotPx)
+                        PreloadEffect(flatPages, currentPage, prefs.preloadPages, slotPx, nextSectionStart)
                         HorizontalPager(
                             state = pagerState,
                             reverseLayout = rightToLeft,
                             userScrollEnabled = !zoomed,
-                            key = { index -> spreads.getOrNull(index)?.let { "${state.chapterId}:${it.first()}" } ?: "end" },
+                            key = { index ->
+                                spreads.getOrNull(index)?.let { spread ->
+                                    "${streamPages.getOrNull(spread.first())?.chapterId}:${spread.first()}"
+                                } ?: "end"
+                            },
                             modifier = Modifier
                                 .fillMaxSize()
                                 .readerGestures(zoom) { offset ->
@@ -358,21 +393,20 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                             val spread = spreads.getOrNull(index)
                             if (spread == null) {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    val next = state.next
-                                    if (prefs.continuousReading && next != null) {
-                                        Text(
-                                            text = stringResource(R.string.loading),
-                                            color = LocalReaderInk.current.copy(alpha = 0.75f),
-                                            style = ZeroTheme.typography.body,
-                                        )
-                                    } else {
-                                        ChapterEnd(next = next, onNext = openChapter, onBack = onBack)
-                                    }
+                                    ReaderEndContent(
+                                        continuous = prefs.continuousReading,
+                                        next = nextChapter,
+                                        nextError = state.nextError,
+                                        onNext = openChapter,
+                                        onRetry = viewModel::retryContinuation,
+                                        onBack = onBack,
+                                    )
                                 }
                             } else {
                                 Box(Modifier.fillMaxSize().pageTurnEffect(prefs.pageTurnAnimation, index, pagerState, rightToLeft)) {
                                     PagedSpread(
-                                        pages = spread.map { state.pages[it] },
+                                        pages = spread.mapNotNull { streamPages.getOrNull(it)?.page },
+                                        edgeKeys = spread,
                                         rightToLeft = rightToLeft,
                                         slotPx = slotPx,
                                         zoomed = zoomed && index == pagerState.currentPage,
@@ -382,10 +416,10 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                             }
                         }
                     }
-                    state.pages.isNotEmpty() -> {
+                    pageCount > 0 -> {
                         val side = if (prefs.limitWideWidth && maxWidth > WideStripWidth) (maxWidth - WideStripWidth) / 2 else 0.dp
                         val stripPx = widthPx - with(LocalDensity.current) { side.roundToPx() } * 2
-                        PreloadEffect(state.pages, currentPage, prefs.preloadPages, stripPx)
+                        PreloadEffect(flatPages, currentPage, prefs.preloadPages, stripPx, nextSectionStart)
                         LazyColumn(
                             state = listState,
                             modifier = Modifier
@@ -405,13 +439,16 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                             contentPadding = PaddingValues(horizontal = side),
                             verticalArrangement = Arrangement.spacedBy(if (prefs.pageGap) PageGap else 0.dp),
                         ) {
-                            items(state.pages, key = { "${state.chapterId}:${it.index}" }) { page ->
-                                ReaderPageItem(page, stripPx, zoomed, reportEdge)
+                            items(streamPages, key = { "${it.chapterId}:${it.page.index}:${it.edgeKey}" }) { item ->
+                                ReaderPageItem(item.page, stripPx, zoomed, item.edgeKey, reportEdge)
                             }
                             item(key = "end") {
-                                ChapterEnd(
-                                    next = state.next,
+                                ReaderEndContent(
+                                    continuous = prefs.continuousReading,
+                                    next = nextChapter,
+                                    nextError = state.nextError,
                                     onNext = openChapter,
+                                    onRetry = viewModel::retryContinuation,
                                     onBack = onBack,
                                 )
                             }
@@ -421,6 +458,7 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                     else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         StateMessage(message = errorText(state.error), onRetry = viewModel::retry)
                     }
+                }
                 }
             }
 
@@ -433,12 +471,12 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                 ReaderTopPanel(
                     panel = panel,
                     title = state.title,
-                    chapter = state.chapter?.let { chapterLabel(it) },
+                    chapter = currentChapter?.let { chapterLabel(it) },
                     hasChapters = state.chapters.size > 1,
                     onBack = onBack,
                     onChapters = { showChapters = true },
                     actions = {
-                        val unread = room?.unreadCount(state.chapters, state.chapterId) ?: 0
+                        val unread = room?.unreadCount(state.chapters, currentChapterId) ?: 0
                         if (unread > 0) Badge(unread.toString())
                         IconButton(onClick = openTogether) {
                             Icon(
@@ -460,18 +498,18 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                 ReaderBottomPanel(
                     panel = panel,
                     track = {
-                        if (room != null) PeerTrack(room, state.chapterId, pageCount, together::jumpTo, Modifier.padding(horizontal = 40.dp))
+                        if (room != null) PeerTrack(room, currentChapterId, pageCount, together::jumpTo, Modifier.padding(horizontal = 40.dp))
                     },
                     page = dragTarget ?: currentPage,
                     pageCount = pageCount,
-                    hasPrevious = state.previous != null,
-                    hasNext = state.next != null,
+                    hasPrevious = previousChapter != null,
+                    hasNext = nextChapter != null,
                     hasChapters = state.chapters.size > 1,
                     auto = auto,
                     onSeek = { dragTarget = it },
                     onSeekFinished = { dragTarget = null },
-                    onPrevious = { state.previous?.let(openChapter) },
-                    onNext = { state.next?.let(openChapter) },
+                    onPrevious = { previousChapter?.let(openChapter) },
+                    onNext = { nextChapter?.let(openChapter) },
                     onChapters = { showChapters = true },
                     onAuto = {
                         auto = !auto
@@ -491,7 +529,7 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(PanelMargin),
                 ) {
-                    TogetherOverlay(room, state.chapters, state.chapterId, onOpen = openTogether)
+                    TogetherOverlay(room, state.chapters, currentChapterId, onOpen = openTogether)
                 }
             }
 
@@ -527,7 +565,7 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
         ) {
             ChapterList(
                 titles = state.chapters.map { chapterLabel(it) },
-                selected = state.chapters.indexOfFirst { it.id == state.chapterId },
+                selected = state.chapters.indexOfFirst { it.id == currentChapterId },
                 onPick = { index -> close { openChapter(state.chapters[index]) } },
             )
         }
@@ -537,8 +575,8 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
         val spot by viewModel.spot.collectAsStateWithLifecycle()
         TogetherSheet(
             onDismiss = { showTogether = false },
-            book = RoomBook(albumId, state.title, state.chapterId),
-            spot = spot?.takeIf { it.chapterId == state.chapterId } ?: ReadingSpot(state.chapterId, 0),
+            book = RoomBook(albumId, state.title, currentChapterId),
+            spot = spot?.takeIf { it.chapterId == currentChapterId } ?: ReadingSpot(currentChapterId, 0),
             chapters = state.chapters,
             onOpen = { book, at -> if (book.albumId == albumId) at?.let(together::jumpTo) else openBook(book, at) },
         )
@@ -595,16 +633,83 @@ private fun AutoTurnEffect(pager: PagerState, seconds: Int, onEnd: () -> Unit) {
     }
 }
 
-/** Loads the pages after [current] into the image cache. */
+/**
+ * Loads the pages after [current] into the image cache. When another chapter follows the current
+ * section ([nextSectionStart]), its first pages are preloaded as well so the chapter transition is seamless.
+ */
 @Composable
-private fun PreloadEffect(pages: List<ReaderPage>, current: Int, count: Int, widthPx: Int) {
+private fun PreloadEffect(
+    pages: List<ReaderPage>,
+    current: Int,
+    count: Int,
+    widthPx: Int,
+    nextSectionStart: Int? = null,
+) {
     val context = LocalContext.current
     val quality = LocalImageQuality.current
-    LaunchedEffect(pages, current, count, widthPx, quality) {
+    LaunchedEffect(pages, current, count, widthPx, quality, nextSectionStart) {
         if (widthPx <= 0) return@LaunchedEffect
         val loader = SingletonImageLoader.get(com.jmcomiccu.platform.coilPlatformContext)
+        val queued = HashSet<Int>()
         for (index in preloadRange(current, pages.size, count)) {
-            loader.enqueue(readerPageRequest(context, pages[index], widthPx, retryKey = 0, quality = quality))
+            if (index in pages.indices && queued.add(index)) {
+                loader.enqueue(readerPageRequest(context, pages[index], widthPx, retryKey = 0, quality = quality))
+            }
+        }
+        if (nextSectionStart != null && nextSectionStart in pages.indices) {
+            val nextCount = maxOf(count, 2)
+            for (index in nextSectionStart until minOf(pages.size, nextSectionStart + nextCount)) {
+                if (queued.add(index)) {
+                    loader.enqueue(readerPageRequest(context, pages[index], widthPx, retryKey = 0, quality = quality))
+                }
+            }
+        }
+    }
+}
+
+/** Footer content after the last loaded page: chapter end, loading of the next chapter, or retry. */
+@Composable
+private fun ReaderEndContent(
+    continuous: Boolean,
+    next: ComicChapter?,
+    nextError: String?,
+    onNext: (ComicChapter) -> Unit,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+) {
+    if (!continuous || next == null) {
+        ChapterEnd(next = next, onNext = onNext, onBack = onBack)
+        return
+    }
+    if (nextError != null) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 24.dp, vertical = 48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(text = nextError, color = LocalReaderInk.current.copy(alpha = 0.75f))
+            TextButton(
+                text = stringResource(R.string.retry),
+                onClick = onRetry,
+                variant = ButtonVariant.Primary,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextButton(text = stringResource(R.string.reader_exit), onClick = onBack, modifier = Modifier.fillMaxWidth())
+        }
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 24.dp, vertical = 48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            LoadingIndicator()
+            Text(text = stringResource(R.string.loading), color = LocalReaderInk.current.copy(alpha = 0.7f))
         }
     }
 }
@@ -682,8 +787,16 @@ private fun Modifier.pageTurnEffect(
 
 /** One screen of the paged modes: a page, or two pages meeting in the middle. */
 @Composable
-private fun PagedSpread(pages: List<ReaderPage>, rightToLeft: Boolean, slotPx: Int, zoomed: Boolean, onEdge: ((Int, Color) -> Unit)?) {
+private fun PagedSpread(
+    pages: List<ReaderPage>,
+    edgeKeys: List<Int>,
+    rightToLeft: Boolean,
+    slotPx: Int,
+    zoomed: Boolean,
+    onEdge: ((Int, Color) -> Unit)?,
+) {
     val ordered = if (rightToLeft) pages.asReversed() else pages
+    val orderedKeys = if (rightToLeft) edgeKeys.asReversed() else edgeKeys
     Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         ordered.forEachIndexed { position, page ->
             val alignment = when {
@@ -691,7 +804,7 @@ private fun PagedSpread(pages: List<ReaderPage>, rightToLeft: Boolean, slotPx: I
                 position == 0 -> Alignment.CenterEnd
                 else -> Alignment.CenterStart
             }
-            PagedImage(page, slotPx, zoomed, alignment, Modifier.weight(1f).fillMaxHeight(), onEdge)
+            PagedImage(page, slotPx, zoomed, alignment, Modifier.weight(1f).fillMaxHeight(), onEdge, orderedKeys.getOrElse(position) { page.index })
         }
     }
 }
@@ -704,6 +817,7 @@ private fun PagedImage(
     alignment: Alignment,
     modifier: Modifier,
     onEdge: ((Int, Color) -> Unit)?,
+    edgeKey: Int,
 ) {
     val context = LocalContext.current
     var retryKey by remember(page.url) { mutableIntStateOf(0) }
@@ -714,7 +828,7 @@ private fun PagedImage(
     }
     val painter = rememberAsyncImagePainter(request, filterQuality = FilterQuality.High)
     val painterState by painter.state.collectAsState()
-    PageEdgeColorEffect(painterState, onEdge != null) { onEdge?.invoke(page.index, it) }
+    PageEdgeColorEffect(painterState, onEdge != null) { onEdge?.invoke(edgeKey, it) }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Image(
             painter = painter,
@@ -1180,7 +1294,7 @@ private val PreloadChoices = listOf(0, 2, 3, 5, 8)
 
 /** One page of the vertical strip; scrambled images are restored by the decoder of [readerPageRequest]. */
 @Composable
-private fun ReaderPageItem(page: ReaderPage, widthPx: Int, zoomed: Boolean, onEdge: ((Int, Color) -> Unit)?) {
+private fun ReaderPageItem(page: ReaderPage, widthPx: Int, zoomed: Boolean, edgeKey: Int, onEdge: ((Int, Color) -> Unit)?) {
     val context = LocalContext.current
     var retryKey by remember(page.url) { mutableIntStateOf(0) }
     var knownRatio by remember(page.url) { mutableStateOf<Float?>(null) }
@@ -1191,7 +1305,7 @@ private fun ReaderPageItem(page: ReaderPage, widthPx: Int, zoomed: Boolean, onEd
     }
     val painter = rememberAsyncImagePainter(request, filterQuality = FilterQuality.High)
     val painterState by painter.state.collectAsState()
-    PageEdgeColorEffect(painterState, onEdge != null) { onEdge?.invoke(page.index, it) }
+    PageEdgeColorEffect(painterState, onEdge != null) { onEdge?.invoke(edgeKey, it) }
     if (painterState is AsyncImagePainter.State.Success) {
         val size = painter.intrinsicSize
         if (size.width > 0f && size.height > 0f) knownRatio = size.width / size.height
