@@ -1,4 +1,4 @@
-# CI CopyCu 0.3.0 build
+# CI CopyCu iOS 0.3.1 build
 name: Build iOS IPA
 
 on:
