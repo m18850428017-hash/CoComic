@@ -1,6 +1,6 @@
 # 更新日志
 
-CoComic 由 CopyCu 更名而来，界面、阅读器与设置基于 ComicCu 的 GPL-3.0 代码基础独立演化；早期 JMComicCu 记录保留在 git 历史中。
+CoComic 由 CopyCu 更名而来。基础 UI 沿用 [Nagikun0/JMComicCu](https://github.com/Nagikun0/JMComicCu)（界面、组件、阅读器与设置等），在其基础上适配为 CopyCu / CoComic；核心协议与图片还原来自 JMComicX，界面框架来自 ZeroUI；早期 JMComicCu 记录保留在 git 历史中。
 
 ## v0.4.0（2026-12-28）
 
@@ -42,7 +42,7 @@ iOS `0.4.0 (5)` / Android `0.4.0 (8)`
 
 ## v0.2.0
 
-- 基于 ComicCu 界面与阅读器重构 CopyCu
+- 基于 JMComicCu 基础 UI（界面与阅读器）和 ComicCu 代码基础重构 CopyCu
 - 保留 Miuix 模糊、Liquid Glass、HyperOS 4 材质
 - 阅读器设置、代理与图片链路适配 CopyManga
 - iOS 未签名 IPA 与 Android APK 自动构建

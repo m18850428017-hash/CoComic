@@ -3,18 +3,18 @@ import { computed } from 'vue'
 import { useData } from 'vitepress'
 import rel from '../../release.json'
 
-const MIRROR = 'https://dl.wedeep.top/'
+const RELEASES = 'https://github.com/m18850428017-hash/CopyCu/releases'
 
 const props = defineProps<{ inline?: boolean }>()
 
 const { lang } = useData()
 const en = computed(() => lang.value.startsWith('en'))
 
-const url = computed(() => (rel.app.file ? MIRROR + rel.app.file : ''))
+const url = computed(() => RELEASES)
 const text = computed(() =>
   en.value
-    ? { desc: 'Requires Android 8.0 or later', btn: 'Download APK', off: 'Not available yet' }
-    : { desc: '需要 Android 8.0 及以上', btn: '下载 APK', off: '暂未提供' },
+    ? { desc: 'iOS unsigned IPA (self-sign required) · Android 8.0+ APK', btn: 'Open GitHub Releases', off: 'Not available yet' }
+    : { desc: 'iOS 未签名 IPA（需自签） · Android 8.0+ APK', btn: '前往 GitHub Releases 下载', off: '暂未提供' },
 )
 </script>
 

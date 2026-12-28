@@ -20,10 +20,10 @@ CoComic 与拷贝漫画及其运营方、权利方没有隶属、合作、授权
 
 | 平台 | 安装包 | 说明 |
 | --- | --- | --- |
-| iOS | `copycu-latest` 中的未签名 IPA | 当前版本 `0.4.0 (5)`，需要自行签名后安装（TrollStore / 证书签名工具等） |
-| Android | `android-latest` 中的 APK | 当前版本 `0.4.0 (8)`，固定签名支持覆盖更新，要求 Android 8.0+ |
+| iOS | Releases 中的未签名 IPA | 当前版本 `0.4.0 (5)`，需要自行签名后安装（TrollStore / 证书签名工具等） |
+| Android | Releases 中的 APK | 当前版本 `0.4.0 (8)`，固定签名支持覆盖更新，要求 Android 8.0+ |
 
-> 源码已更名为 **CoComic** 并更换新图标；下一次构建起安装包将使用 CoComic 名称与新图标，当前 Releases 中的 0.4.0 安装包仍为旧 CopyCu 品牌。安装包文件名和 Release 标签将随后续构建统一调整。
+> 源码已更名为 **CoComic** 并更换新图标；下一次构建起安装包将使用 CoComic 名称、新图标与 CoComic 文件名，当前 Releases 中的 0.4.0 安装包仍为旧 CopyCu 品牌。
 
 ## 功能
 
@@ -89,13 +89,22 @@ CI：
 
 更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-## 致谢
+## 致谢与参考项目
 
-- [Sakura-TWT/JMComicX](https://github.com/Sakura-TWT/JMComicX)、[HapeLee/JMComicX](https://github.com/HapeLee/JMComicX)：`core` 协议与图片还原实现
-- [Nagikun0/ZeroUI](https://github.com/Nagikun0/ZeroUI)：界面框架
-- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)：Miuix 设计系统
-- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)、[Kyant0/Shapes](https://github.com/Kyant0/Shapes)：液态玻璃与形状库
-- Kotlin Multiplatform、Compose Multiplatform、Ktor、Coil、OkHttp 等开源项目
+CoComic 是在以下开源项目与基础 UI 上完成的，特别感谢：
+
+- [Nagikun0/JMComicCu](https://github.com/Nagikun0/JMComicCu)：**基础 UI 来源**。CoComic 的界面框架、页面组件、阅读器与设置等基础 UI 沿用自 JMComicCu，并在其基础上适配为 CopyCu / CoComic。
+- [Sakura-TWT/JMComicX](https://github.com/Sakura-TWT/JMComicX)：`core` 模块、协议与图片分段还原实现的原项目。
+- [HapeLee/JMComicX](https://github.com/HapeLee/JMComicX)：JMComicX 的分支，`core` 模块取自此处。
+- [137458/jmcomic-miuix](https://github.com/137458/jmcomic-miuix)：功能与交互设计的参考项目。
+- [Nagikun0/ZeroUI](https://github.com/Nagikun0/ZeroUI)：界面框架。
+- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)：Miuix 设计系统。
+- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)：Liquid Glass 控件、Backdrop 与手势动画。
+- [Kyant0/Shapes](https://github.com/Kyant0/Shapes)：形状库。
+- [jordond/MaterialKolor](https://github.com/jordond/MaterialKolor)：动态取色。
+- [mikepenz/AboutLibraries](https://github.com/mikepenz/AboutLibraries)：开源许可证展示。
+- Jetpack Compose、Compose Multiplatform、AndroidX、Kotlin Multiplatform、Skiko。
+- OkHttp、Ktor、Coil、kotlinx.serialization、kotlinx.coroutines。
 
 第三方代码与依赖的许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 

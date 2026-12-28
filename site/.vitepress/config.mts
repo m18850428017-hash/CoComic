@@ -8,8 +8,8 @@ const release = JSON.parse(
 
 export default defineConfig({
   base: '/',
-  title: 'JMComicCu',
-  description: '开源的 JMComic 第三方客户端',
+  title: 'CoComic',
+  description: '开源的拷贝漫画第三方客户端，支持 iOS 与 Android',
   lang: 'zh-CN',
   cleanUrls: true,
   lastUpdated: true,
@@ -21,7 +21,7 @@ export default defineConfig({
   themeConfig: {
     logo: '/logo.svg',
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/Nagikun0/JMComicCu' },
+      { icon: 'github', link: 'https://github.com/m18850428017-hash/CopyCu' },
     ],
     search: {
       provider: 'local',
@@ -38,14 +38,14 @@ export default defineConfig({
           {
             text: release.version,
             items: [
-              { text: '更新日志', link: 'https://github.com/Nagikun0/JMComicCu/blob/main/CHANGELOG.md' },
-              { text: 'GitHub Releases', link: 'https://github.com/Nagikun0/JMComicCu/releases' },
+              { text: '更新日志', link: 'https://github.com/m18850428017-hash/CopyCu/blob/main/CHANGELOG.md' },
+              { text: 'GitHub Releases', link: 'https://github.com/m18850428017-hash/CopyCu/releases' },
             ],
           },
         ],
         footer: {
-          message: '基于 <a href="https://github.com/Nagikun0/JMComicCu/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a> 许可发布。本项目面向成年用户，未满 18 周岁请勿下载或使用。',
-          copyright: 'Copyright © 2026 Nagi',
+          message: '基于 <a href="https://github.com/m18850428017-hash/CopyCu/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a> 许可发布。本项目面向成年用户，未满 18 周岁请勿下载或使用。',
+          copyright: 'Copyright © 2026 CoComic',
         },
         docFooter: { prev: '上一页', next: '下一页' },
         outline: { label: '本页目录' },
@@ -68,14 +68,14 @@ export default defineConfig({
           {
             text: release.version,
             items: [
-              { text: 'Changelog', link: 'https://github.com/Nagikun0/JMComicCu/blob/main/CHANGELOG.md' },
-              { text: 'GitHub Releases', link: 'https://github.com/Nagikun0/JMComicCu/releases' },
+              { text: 'Changelog', link: 'https://github.com/m18850428017-hash/CopyCu/blob/main/CHANGELOG.md' },
+              { text: 'GitHub Releases', link: 'https://github.com/m18850428017-hash/CopyCu/releases' },
             ],
           },
         ],
         footer: {
-          message: 'Released under the <a href="https://github.com/Nagikun0/JMComicCu/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a> License. For adults only; do not download or use if you are under 18.',
-          copyright: 'Copyright © 2026 Nagi',
+          message: 'Released under the <a href="https://github.com/m18850428017-hash/CopyCu/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0</a> License. For adults only; do not download or use if you are under 18.',
+          copyright: 'Copyright © 2026 CoComic',
         },
       },
     },

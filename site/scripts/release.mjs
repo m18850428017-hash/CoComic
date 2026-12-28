@@ -16,7 +16,7 @@ const version = process.env.VERSION || /^(\d+\.\d+\.\d+)/.exec(section ?? "")?.[
 if (!version) throw new Error("CHANGELOG.md has no version section");
 
 const date = new Date().toISOString().slice(0, 10);
-const file = `JMComicCu-${version}.apk`;
+const file = `CoComic-${version}.apk`;
 const release = {
   version: `v${version}`,
   date,
@@ -35,7 +35,7 @@ if (flag === "--upload") {
   const result = spawnSync(
     "npx",
     [
-      "--yes", "wrangler@4", "r2", "object", "put", `jmcomiccu-apk/${file}`, "--file", resolve(apk), "--remote",
+      "--yes", "wrangler@4", "r2", "object", "put", `cocomic-apk/${file}`, "--file", resolve(apk), "--remote",
       "--content-type", "application/vnd.android.package-archive",
       "--cache-control", "public, max-age=31536000, immutable",
     ],

@@ -20,10 +20,10 @@ Get the latest builds from [Releases](https://github.com/m18850428017-hash/CopyC
 
 | Platform | Package | Notes |
 | --- | --- | --- |
-| iOS | unsigned IPA in `copycu-latest` | Current version `0.4.0 (5)`; self-sign before installing |
-| Android | APK in `android-latest` | Current version `0.4.0 (8)`; fixed release key for in-place updates, Android 8.0+ |
+| iOS | unsigned IPA in Releases | Current version `0.4.0 (5)`; self-sign before installing |
+| Android | APK in Releases | Current version `0.4.0 (8)`; fixed release key for in-place updates, Android 8.0+ |
 
-> The source has been renamed to **CoComic** with a new icon. Upcoming builds will ship with the CoComic name and icon; the 0.4.0 packages currently in Releases still use the old CopyCu branding. Package filenames and Release tags will be renamed in upcoming builds.
+> The source has been renamed to **CoComic** with a new icon. Upcoming builds will ship with the CoComic name and icon, and package filenames will use CoComic; the 0.4.0 packages currently in Releases still use the old CopyCu branding.
 
 ## Features
 
@@ -71,13 +71,22 @@ CI workflows: `.github/workflows/ios.yml` (iOS compile check + unsigned IPA on m
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
-## Credits
+## Credits and references
 
-- [Sakura-TWT/JMComicX](https://github.com/Sakura-TWT/JMComicX), [HapeLee/JMComicX](https://github.com/HapeLee/JMComicX): `core` protocol and image restoration
-- [Nagikun0/ZeroUI](https://github.com/Nagikun0/ZeroUI): UI framework
-- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix): Miuix design system
-- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass), [Kyant0/Shapes](https://github.com/Kyant0/Shapes): liquid glass and shape libraries
-- Kotlin Multiplatform, Compose Multiplatform, Ktor, Coil, OkHttp and other open-source projects
+CoComic builds on the following open-source projects and base UI work. Special thanks to:
+
+- [Nagikun0/JMComicCu](https://github.com/Nagikun0/JMComicCu): **source of the base UI**. CoComic's interface framework, page components, reader and settings are based on JMComicCu's UI and adapted into CopyCu / CoComic.
+- [Sakura-TWT/JMComicX](https://github.com/Sakura-TWT/JMComicX): original project for the `core` module, protocol and segmented image restoration.
+- [HapeLee/JMComicX](https://github.com/HapeLee/JMComicX): JMComicX fork from which the `core` module is taken.
+- [137458/jmcomic-miuix](https://github.com/137458/jmcomic-miuix): reference for features and interactions.
+- [Nagikun0/ZeroUI](https://github.com/Nagikun0/ZeroUI): UI framework.
+- [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix): Miuix design system.
+- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): liquid glass controls, Backdrop and gesture animations.
+- [Kyant0/Shapes](https://github.com/Kyant0/Shapes): shape library.
+- [jordond/MaterialKolor](https://github.com/jordond/MaterialKolor): dynamic color.
+- [mikepenz/AboutLibraries](https://github.com/mikepenz/AboutLibraries): open-source license UI.
+- Jetpack Compose, Compose Multiplatform, AndroidX, Kotlin Multiplatform, Skiko.
+- OkHttp, Ktor, Coil, kotlinx.serialization, kotlinx.coroutines.
 
 Third-party licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
