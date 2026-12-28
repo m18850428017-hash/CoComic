@@ -105,12 +105,14 @@ fun Modifier.glassFallback(
     tint: Color,
     elevated: Boolean = true,
     style: GlassFallbackStyle = GlassFallbackStyle.Liquid,
+    intensity: Float = 1f,
 ): Modifier {
+    val strength = intensity.coerceIn(0.25f, 2f)
     val elevation = when (style) {
         GlassFallbackStyle.Liquid -> 12.dp
         GlassFallbackStyle.Hyper -> 8.dp
         GlassFallbackStyle.Frosted -> 4.dp
-    }
+    } * (0.55f + 0.45f * strength).coerceIn(0.5f, 1.5f)
     val base = if (elevated) shadow(elevation, shape, clip = false) else this
     val sheen = when (style) {
         GlassFallbackStyle.Liquid -> listOf(
@@ -151,11 +153,14 @@ fun Modifier.glassFallback(
         GlassFallbackStyle.Hyper -> 0.8.dp
         GlassFallbackStyle.Frosted -> 0.6.dp
     }
+    val sheenScale = (0.45f + 0.55f * strength).coerceIn(0.35f, 1.45f)
+    val rimScale = (0.45f + 0.55f * strength).coerceIn(0.35f, 1.45f)
+    val tintAlpha = (tint.alpha * (0.82f + 0.18f * strength)).coerceIn(0f, 1f)
     return base
         .clip(shape)
-        .background(tint)
-        .background(Brush.verticalGradient(sheen))
-        .border(width = borderWidth, brush = Brush.linearGradient(rim), shape = shape)
+        .background(tint.copy(alpha = tintAlpha))
+        .background(Brush.verticalGradient(sheen.map { it.copy(alpha = (it.alpha * sheenScale).coerceIn(0f, 1f)) }))
+        .border(width = borderWidth * (0.7f + 0.3f * strength).coerceIn(0.5f, 1.5f), brush = Brush.linearGradient(rim.map { it.copy(alpha = (it.alpha * rimScale).coerceIn(0f, 1f)) }), shape = shape)
 }
 
 /** Applies the stable fallback for [mode]; returns the receiver unchanged when glass is off or Material is active. */
@@ -178,7 +183,8 @@ fun Modifier.glassFallbackForMode(
         GlassFallbackStyle.Frosted -> 0.84f
         GlassFallbackStyle.Hyper -> 0.70f
     }
-    return this.glassFallback(shape, base.copy(alpha = alpha), elevated = elevated, style = style)
+    val intensity = LocalLiquidIntensity.current
+    return this.glassFallback(shape, base.copy(alpha = alpha), elevated = elevated, style = style, intensity = intensity)
 }
 
 /** [liquidGlass] over any backdrop, with the highlight and shadow exposed. */
@@ -195,7 +201,7 @@ internal fun Modifier.liquidGlassOver(
 ): Modifier {
     if (backdrop == null) {
         val fallback = if (tint.isSpecified) tint else Color.White.copy(alpha = 0.55f)
-        return this.glassFallback(shape(), fallback, style = GlassFallbackStyle.Liquid)
+        return this.glassFallback(shape(), fallback, style = GlassFallbackStyle.Liquid, intensity = intensity)
     }
     return drawBackdrop(
         backdrop = backdrop,

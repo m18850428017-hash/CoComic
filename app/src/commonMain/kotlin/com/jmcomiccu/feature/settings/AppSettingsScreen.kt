@@ -68,6 +68,7 @@ import com.zeroui.kit.glass.LiquidSlider
 import com.zeroui.kit.glass.liquidGlass
 import com.zeroui.kit.glass.liquidSource
 import com.zeroui.kit.glass.rememberLiquidBackdrop
+import com.zeroui.kit.glass.rememberStaticLiquidBackdrop
 import com.jmcomiccu.BuildConfig
 import com.jmcomiccu.R
 import com.jmcomiccu.platform.AppEnvironment
@@ -273,7 +274,9 @@ fun GlassIntensityPage(pad: PaddingValues) {
     val draftPercent by rememberUpdatedState(draft)
     val intensityProvider = remember { { draftPercent / 100f } }
     val intensity = draft / 100f
-    val previewBackdrop = rememberLiquidBackdrop()
+    val livePreviewBackdrop = rememberLiquidBackdrop()
+    val staticPreviewBackdrop = if (livePreviewBackdrop == null) rememberStaticLiquidBackdrop() else null
+    val previewBackdrop = livePreviewBackdrop ?: staticPreviewBackdrop
     val iconTint = MiuixTheme.colorScheme.onSurfaceVariantSummary
 
     Column(
@@ -288,11 +291,10 @@ fun GlassIntensityPage(pad: PaddingValues) {
                 .height(260.dp)
                 .clip(RoundedCornerShape(28.dp)),
         ) {
-            Image(
+            GlassPreviewImage(
                 painter = painterResource(R.drawable.glass_preview),
-                contentDescription = null,
-                modifier = Modifier.matchParentSize().liquidSource(previewBackdrop),
-                contentScale = ContentScale.Crop,
+                backdrop = previewBackdrop,
+                modifier = Modifier.matchParentSize(),
             )
             Row(
                 modifier = Modifier
@@ -368,6 +370,21 @@ fun GlassIntensityPage(pad: PaddingValues) {
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
     }
+}
+
+/** Preview image recorded into the glass backdrop; isolated so slider recomposition does not re-record it. */
+@Composable
+private fun GlassPreviewImage(
+    painter: androidx.compose.ui.graphics.painter.Painter,
+    backdrop: com.zeroui.kit.glass.LiquidBackdrop?,
+    modifier: Modifier,
+) {
+    Image(
+        painter = painter,
+        contentDescription = null,
+        modifier = modifier.liquidSource(backdrop),
+        contentScale = ContentScale.Crop,
+    )
 }
 
 @Composable
