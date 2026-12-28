@@ -448,7 +448,7 @@ private val ThemeModeTabLabels = listOf(
     R.string.theme_dark,
 )
 
-private enum class MonetKeyColor(@androidx.annotation.StringRes val labelRes: Int, val argb: Int) {
+private enum class MonetKeyColor(val labelRes: Int, val argb: Int) {
     Red(R.string.monet_color_red, 0xFFE5484D.toInt()),
     Pink(R.string.monet_color_pink, 0xFFD6409F.toInt()),
     Purple(R.string.monet_color_purple, 0xFF8E4EC6.toInt()),

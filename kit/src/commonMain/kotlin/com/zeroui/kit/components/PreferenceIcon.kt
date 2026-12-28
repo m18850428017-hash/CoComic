@@ -19,7 +19,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.material3.MaterialTheme
 import com.zeroui.kit.theme.isMaterial
 
-enum class SettingIconStyle(@androidx.annotation.StringRes val labelRes: Int) {
+enum class SettingIconStyle(val labelRes: Int) {
     Line(R.string.icon_style_line), Filled(R.string.icon_style_filled), Tinted(R.string.icon_style_tinted),
     Colorful(R.string.icon_style_colorful),
 }
