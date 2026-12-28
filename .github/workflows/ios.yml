@@ -1,4 +1,4 @@
-# CI CoComic iOS 0.4.2 build
+# CI CoComic iOS build
 name: Build iOS IPA
 
 on:
@@ -153,6 +153,7 @@ jobs:
           ls -lh CoComic-unsigned.ipa
 
       - name: Publish release asset
+        if: contains(github.event.head_commit.message, '[release]')
         run: |
           set -uo pipefail
           gh release view cocomic-latest >/dev/null 2>&1 || gh release create cocomic-latest --title "CoComic latest" --notes "CoComic 自动构建未签名 IPA（iOS），需要自行签名后安装" --prerelease || true
