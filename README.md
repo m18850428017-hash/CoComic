@@ -22,10 +22,10 @@ CoComic 与拷贝漫画及其运营方、权利方没有隶属、合作、授权
 
 | 平台 | 安装包 | 说明 |
 | --- | --- | --- |
-| iOS | Releases 中的未签名 IPA | 当前版本 `0.4.0 (5)`，需要自行签名后安装（TrollStore / 证书签名工具等） |
+| iOS | Releases 中的未签名 IPA | 当前版本 `0.4.1 (6)`，需要自行签名后安装（TrollStore / 证书签名工具等） |
 | Android | Releases 中的 APK | 当前版本 `0.4.0 (8)`，固定签名支持覆盖更新，要求 Android 8.0+ |
 
-> 源码已更名为 **CoComic** 并更换新图标；Android 新构建已发布为 CoComic APK，下一次 iOS 构建将使用 CoComic 名称、新图标与 CoComic 文件名；旧的 copycu-latest iOS 0.4.0 安装包仍为旧 CopyCu 品牌。
+> 当前新构建均已使用 **CoComic** 名称、新图标与 CoComic 文件名（iOS 0.4.1 / Android 0.4.0）；旧的 copycu-latest iOS 0.4.0 与 android-latest 旧包仍保留旧 CopyCu 品牌。
 
 ## 功能
 

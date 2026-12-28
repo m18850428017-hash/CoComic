@@ -22,10 +22,10 @@ Get the latest builds from [Releases](https://github.com/m18850428017-hash/CoCom
 
 | Platform | Package | Notes |
 | --- | --- | --- |
-| iOS | unsigned IPA in Releases | Current version `0.4.0 (5)`; self-sign before installing |
+| iOS | unsigned IPA in Releases | Current version `0.4.1 (6)`; self-sign before installing |
 | Android | APK in Releases | Current version `0.4.0 (8)`; fixed release key for in-place updates, Android 8.0+ |
 
-> The source has been renamed to **CoComic** with a new icon. A new Android build is published as a CoComic APK; the next iOS build will use the CoComic name, new icon and CoComic filenames. The old copycu-latest iOS 0.4.0 package still uses the old CopyCu branding.
+> Current new builds use the **CoComic** name, new icon and CoComic filenames (iOS 0.4.1 / Android 0.4.0). The old copycu-latest iOS 0.4.0 and android-latest packages still keep the old CopyCu branding.
 
 ## Features
 
