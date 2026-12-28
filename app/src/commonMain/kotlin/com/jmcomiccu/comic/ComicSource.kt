@@ -17,6 +17,19 @@ interface ComicSource {
     /** Album details with chapters and related albums. */
     suspend fun detail(albumId: String): Outcome<ComicDetail>
 
+    /** Lightweight update check used by the bookshelf. */
+    suspend fun checkUpdate(albumId: String): Outcome<ComicCheck> = when (val result = detail(albumId)) {
+        is Outcome.Ok -> Outcome.Ok(
+            ComicCheck(
+                id = result.value.id,
+                title = result.value.title,
+                coverUrl = result.value.coverUrl,
+                chapterCount = result.value.chapters.size,
+            )
+        )
+        is Outcome.Err -> result
+    }
+
     /** Image pages of a chapter. */
     suspend fun chapter(chapterId: String): Outcome<ReaderChapter>
 

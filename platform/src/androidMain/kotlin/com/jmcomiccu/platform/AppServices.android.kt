@@ -20,6 +20,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -118,7 +119,29 @@ actual object AppEnvironment {
     }
 
     actual fun shareFile(path: String) {
-        shareText(path)
+        runOnMain {
+            runCatching {
+                val file = File(path)
+                val uri = if (file.exists()) {
+                    FileProvider.getUriForFile(context(), "${context().packageName}.fileprovider", file)
+                } else null
+                val send = if (uri != null) {
+                    Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                } else {
+                    Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, path)
+                    }
+                }
+                val chooser = Intent.createChooser(send, "CopyCu").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val a = AndroidHost.activity
+                if (a != null) a.startActivity(chooser) else context().startActivity(chooser)
+            }.onFailure { shareText(path) }
+        }
     }
 
     actual fun exitApp() {

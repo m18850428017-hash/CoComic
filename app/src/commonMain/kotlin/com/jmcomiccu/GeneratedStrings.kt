@@ -966,6 +966,10 @@ internal object GeneratedStringsApp {
         "Yuri",
         "Fantasy",
         "Campus",
+        "Export detailed logs",
+        "Includes network requests, responses and error details",
+        "Detailed log exported",
+        "Failed to export detailed log",
     )
     val ZH: Array<String?> = arrayOf(
         "关于",
@@ -1930,6 +1934,10 @@ internal object GeneratedStringsApp {
         "百合",
         "奇幻",
         "校园",
+        "导出详细日志",
+        "包含网络请求、响应和错误详情",
+        "详细日志已导出",
+        "导出详细日志失败",
     )
     val RU: Array<String?> = arrayOf(
         "О приложении",
@@ -2894,5 +2902,9 @@ internal object GeneratedStringsApp {
         "Юри",
         "Фэнтези",
         "Школа",
+        "Экспорт подробного журнала",
+        "Включает сетевые запросы, ответы и ошибки",
+        "Подробный журнал экспортирован",
+        "Не удалось экспортировать журнал",
     )
 }

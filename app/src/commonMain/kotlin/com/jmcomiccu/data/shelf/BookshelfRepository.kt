@@ -4,6 +4,8 @@ import com.jmcomiccu.platform.platformSync
 
 import androidx.compose.runtime.Immutable
 import com.jmcomiccu.comic.ComicDetail
+import com.jmcomiccu.comic.ComicCheck
+import com.jmcomiccu.data.DetailedLog
 import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.Outcome
 import com.jmcomiccu.data.TextStore
@@ -235,6 +237,7 @@ class BookshelfRepository(
 
     private suspend fun runCheck() {
         val albums = state.value.albums
+        DetailedLog.log("SHELF", "check start total=${albums.size}")
         progress.value = ShelfCheck(running = true, total = albums.size)
         val permits = Semaphore(concurrency.coerceAtLeast(1))
         coroutineScope {
@@ -242,15 +245,18 @@ class BookshelfRepository(
                 async {
                     permits.withPermit {
                         val outcome = try {
-                            source.detail(album.albumId)
+                            source.checkUpdate(album.albumId)
                         } catch (error: CancellationException) {
                             throw error
                         } catch (error: Exception) {
                             Outcome.Err(error.message.orEmpty())
                         }
                         when (outcome) {
-                            is Outcome.Ok -> record(outcome.value)
-                            is Outcome.Err -> progress.update { it.copy(failed = it.failed + 1) }
+                            is Outcome.Ok -> record(album.albumId, outcome.value)
+                            is Outcome.Err -> {
+                                DetailedLog.log("SHELF", "check failed id=${album.albumId}: ${outcome.message}")
+                                progress.update { it.copy(failed = it.failed + 1) }
+                            }
                         }
                         progress.update { it.copy(done = it.done + 1) }
                         delay(requestGapMillis)
@@ -262,17 +268,17 @@ class BookshelfRepository(
         progress.update { it.copy(running = false) }
     }
 
-    private fun record(detail: ComicDetail) {
-        val count = detail.chapters.size
+    private fun record(albumId: String, check: ComicCheck) {
+        val count = check.chapterCount
         var found = false
         edit { shelf ->
             shelf.copy(
                 albums = shelf.albums.map {
-                    if (it.albumId != detail.id) return@map it
+                    if (it.albumId != albumId) return@map it
                     found = count > it.chapterCount && it.chapterCount > 0
                     it.copy(
-                        title = detail.title,
-                        coverUrl = detail.coverUrl,
+                        title = check.title,
+                        coverUrl = check.coverUrl,
                         chapterCount = count,
                         seenChapterCount = if (it.chapterCount == 0) count else it.seenChapterCount,
                         updatedAt = if (found) clock() else it.updatedAt,
@@ -290,8 +296,8 @@ class BookshelfRepository(
 
     companion object {
         const val CheckIntervalMillis = 6L * 60L * 60L * 1000L
-        private const val DefaultConcurrency = 2
-        private const val DefaultRequestGapMillis = 400L
+        private const val DefaultConcurrency = 1
+        private const val DefaultRequestGapMillis = 800L
         private val JsonFormat = Json { ignoreUnknownKeys = true }
 
         /** Shelf stored as [text]; an empty shelf when it is missing or unreadable. */

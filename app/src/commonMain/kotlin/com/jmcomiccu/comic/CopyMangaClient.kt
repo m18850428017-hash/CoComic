@@ -1,6 +1,7 @@
 package com.jmcomiccu.comic
 
 import com.jmcomiccu.platform.KeyValuePrefs
+import com.jmcomiccu.data.DetailedLog
 import com.jmcomiccu.platform.platformCurrentTimeMillis
 import com.jmcomiccu.platform.platformSync
 import com.jmcomiccu.platform.RuntimeProxyScope
@@ -49,8 +50,11 @@ internal class CopyMangaException(
         get() {
             if (code != 210) return false
             val text = message.orEmpty()
-            return text.contains("破解") || text.contains("最新APP") || text.contains("等待") ||
-                text.contains("限制") || text.contains("風控") || text.contains("风控")
+            return text.contains("破解") || text.contains("最新APP") ||
+                text.contains("風控") || text.contains("风控") ||
+                text.contains("访问限制") || text.contains("訪問限制") ||
+                text.contains("请求限制") || text.contains("請求限制") ||
+                text.contains("操作限制") || text.contains("限制访问") || text.contains("限制訪問")
         }
 }
 
@@ -273,6 +277,7 @@ class CopyMangaClient(
                 markHostOk(host)
                 return@withContext result
             } catch (error: CopyMangaException) {
+                DetailedLog.log("HTTP", "FAIL ${method} ${path} on ${host}: code=${error.code} msg=${error.message}")
                 lastError = error
                 if (error.riskControlled || error.code >= 500) {
                     markHostBad(host, if (error.riskControlled) 10 * 60_000L else 60_000L)
@@ -327,6 +332,10 @@ class CopyMangaClient(
             builder.method(method, "".toRequestBody("application/x-www-form-urlencoded".toMediaType()))
         }
         val request = builder.build()
+        DetailedLog.log(
+            "HTTP",
+            "REQ ${method} https://${host}${path}?${queryString} auth=${token?.isNotBlank() == true} form=${form?.keys?.joinToString(",").orEmpty()}",
+        )
         val response: Response = rateMutex.withLock {
             val now = platformCurrentTimeMillis()
             val wait = MinRequestIntervalMillis - (now - lastRequestAt)
@@ -336,6 +345,7 @@ class CopyMangaClient(
         }
         return response.use {
             val bodyText = it.body.string()
+            DetailedLog.log("HTTP", "RES ${it.code} ${path} body=${bodyText.take(4000)}")
             if (!it.isSuccessful) {
                 throw CopyMangaException(it.code, "HTTP ${it.code}")
             }

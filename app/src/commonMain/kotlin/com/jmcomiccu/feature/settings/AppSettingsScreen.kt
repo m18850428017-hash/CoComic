@@ -70,6 +70,8 @@ import com.zeroui.kit.glass.liquidSource
 import com.zeroui.kit.glass.rememberLiquidBackdrop
 import com.jmcomiccu.BuildConfig
 import com.jmcomiccu.R
+import com.jmcomiccu.platform.AppEnvironment
+import com.jmcomiccu.data.DetailedLog
 import com.jmcomiccu.data.AvailableUpdate
 import com.jmcomiccu.data.CrashLogger
 import com.jmcomiccu.data.LauncherIcon
@@ -114,6 +116,9 @@ fun AppSettingsPage(
 ) {
     val context = LocalContext.current
     val controller = LocalAppController.current
+    val scope = rememberCoroutineScope()
+    val logExported = stringResource(R.string.copycu_export_logs_done)
+    val logFailed = stringResource(R.string.copycu_export_logs_failed)
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = pad) {
         item { SectionTitle(stringResource(R.string.appearance)) }
         item {
@@ -174,6 +179,22 @@ fun AppSettingsPage(
                     onCheckedChange = {
                         controller.setCrashLog(it)
                         CrashLogger.setEnabled(it)
+                    },
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.copycu_export_logs),
+                    startAction = { PreferenceIcon(SettingIcons.appLog) },
+                    summary = stringResource(R.string.copycu_export_logs_sub),
+                    onClick = {
+                        scope.launch {
+                            val path = withContext(Dispatchers.Default) { DetailedLog.exportToFile(context) }
+                            if (path == null) {
+                                AppEnvironment.toast(logFailed)
+                            } else {
+                                AppEnvironment.toast(logExported)
+                                AppEnvironment.shareFile(path)
+                            }
+                        }
                     },
                 )
             }

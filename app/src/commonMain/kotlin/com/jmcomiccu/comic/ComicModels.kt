@@ -45,6 +45,15 @@ data class ComicChapter(
     val name: String?,
 )
 
+/** Lightweight update-check result for one album. */
+@Immutable
+data class ComicCheck(
+    val id: String,
+    val title: String,
+    val coverUrl: String,
+    val chapterCount: Int,
+)
+
 /** Full album information for the detail page. */
 @Immutable
 data class ComicDetail(

@@ -966,6 +966,10 @@ object R {
         const val copycu_cat_campus: Int = 10961
         const val copycu_shelf_comics: Int = 10962
         const val copycu_shelf_novels: Int = 10963
+        const val copycu_export_logs: Int = 10964
+        const val copycu_export_logs_sub: Int = 10965
+        const val copycu_export_logs_done: Int = 10966
+        const val copycu_export_logs_failed: Int = 10967
     }
     object drawable {
         const val contributor_xocio: Int = 30000

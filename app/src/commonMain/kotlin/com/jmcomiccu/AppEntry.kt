@@ -39,6 +39,8 @@ fun initializeApp() {
     LocaleHelper.apply(container.settings.settings.value.language)
     installImageLoader(buildImageLoader(container, appContext.cacheDir))
     registerPlatformDrawables()
+    com.jmcomiccu.data.DetailedLog.log("APP", "init version=${BuildConfig.VERSION_NAME} device=${com.jmcomiccu.platform.AppEnvironment.deviceModel} os=${com.jmcomiccu.platform.AppEnvironment.osVersion}")
+    com.jmcomiccu.data.DetailedLog.log("APP", "homeBackground='${container.settings.settings.value.homeBackground}' glass=${container.settings.settings.value.glassMode}")
     if (container.settings.settings.value.crashLog) {
         com.jmcomiccu.data.CrashLogger.install(appContext, true)
     }
