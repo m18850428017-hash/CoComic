@@ -13,6 +13,9 @@ expect fun encodeImageBitmap(image: ImageBitmap, png: Boolean, quality: Int = 92
 /** Gaussian-ish blur of [image] for the home background blur levels (1..3). */
 expect fun blurImageBitmap(image: ImageBitmap, level: Int): ImageBitmap?
 
+/** Decodes a reader page at its original resolution as a Coil bitmap. */
+expect fun decodeOriginalCoilBitmap(bytes: ByteArray): coil3.Bitmap?
+
 /** Decodes and restores a scrambled reader page as a Coil (Skia) bitmap. */
 expect fun decodeScrambledCoilBitmap(bytes: ByteArray, segmentCount: Int, targetWidth: Int): coil3.Bitmap?
 

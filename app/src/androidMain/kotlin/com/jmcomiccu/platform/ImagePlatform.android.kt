@@ -95,6 +95,10 @@ private fun boxBlurVertical(src: IntArray, dst: IntArray, width: Int, height: In
     }
 }
 
+actual fun decodeOriginalCoilBitmap(bytes: ByteArray): coil3.Bitmap? = runCatching {
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+}.getOrNull()
+
 actual fun decodeScrambledCoilBitmap(bytes: ByteArray, segmentCount: Int, targetWidth: Int): coil3.Bitmap? = runCatching {
     val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching null
     val width = source.width

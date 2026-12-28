@@ -39,10 +39,10 @@ class PanelBackdrop internal constructor(
 @Composable
 fun rememberPanelBackdrop(): PanelBackdrop {
     val material = when {
-        isMaterial() || !shaderUsable() || !platformLiveBackdropSupported -> PanelMaterial.Solid
-        isHyperGlass() -> PanelMaterial.Hyper
+        isMaterial() || !shaderUsable() -> PanelMaterial.Solid
+        isHyperGlass() && platformLiveBackdropSupported -> PanelMaterial.Hyper
         isLiquidEnabled() -> PanelMaterial.Liquid
-        LocalBlurEnabled.current -> PanelMaterial.Frosted
+        LocalBlurEnabled.current && platformLiveBackdropSupported -> PanelMaterial.Frosted
         else -> PanelMaterial.Solid
     }
     val blur = when (material) {

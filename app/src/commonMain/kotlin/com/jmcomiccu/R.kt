@@ -970,6 +970,14 @@ object R {
         const val copycu_export_logs_sub: Int = 10965
         const val copycu_export_logs_done: Int = 10966
         const val copycu_export_logs_failed: Int = 10967
+        const val copycu_continuous_reading: Int = 10968
+        const val copycu_continuous_reading_sub: Int = 10969
+        const val copycu_page_turn_animation: Int = 10970
+        const val copycu_page_turn_original: Int = 10971
+        const val copycu_page_turn_pan: Int = 10972
+        const val copycu_page_turn_cover: Int = 10973
+        const val copycu_page_turn_simulation: Int = 10974
+        const val copycu_page_turn_animation_sub: Int = 10975
     }
     object drawable {
         const val contributor_xocio: Int = 30000

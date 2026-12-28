@@ -1,5 +1,8 @@
 package com.zeroui.kit.glass
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shadow
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -81,6 +84,38 @@ fun Modifier.liquidGlass(
     intensity = intensity,
 )
 
+/** Stable glass surface used when live layer sampling is unavailable (avoids iOS flicker). */
+fun Modifier.glassFallback(
+    shape: Shape,
+    tint: Color,
+    elevated: Boolean = true,
+): Modifier {
+    val base = if (elevated) shadow(12.dp, shape, clip = false) else this
+    return base
+        .clip(shape)
+        .background(tint)
+        .background(
+            Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.26f),
+                    Color.White.copy(alpha = 0.02f),
+                    Color.White.copy(alpha = 0.08f),
+                )
+            )
+        )
+        .border(
+            width = 0.8.dp,
+            brush = Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.70f),
+                    Color.White.copy(alpha = 0.10f),
+                    Color.White.copy(alpha = 0.38f),
+                )
+            ),
+            shape = shape,
+        )
+}
+
 /** [liquidGlass] over any backdrop, with the highlight and shadow exposed. */
 internal fun Modifier.liquidGlassOver(
     backdrop: Backdrop?,
@@ -95,7 +130,7 @@ internal fun Modifier.liquidGlassOver(
 ): Modifier {
     if (backdrop == null) {
         val fallback = if (tint.isSpecified) tint else Color.White.copy(alpha = 0.55f)
-        return this.clip(shape()).background(fallback)
+        return this.glassFallback(shape(), fallback)
     }
     return drawBackdrop(
         backdrop = backdrop,

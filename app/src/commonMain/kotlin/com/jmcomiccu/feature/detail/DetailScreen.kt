@@ -76,7 +76,6 @@ import com.jmcomiccu.feature.comic.StateMessage
 import com.jmcomiccu.feature.comic.TagFlow
 import com.jmcomiccu.feature.comic.errorText
 import com.jmcomiccu.feature.shelf.ShelfGroupSheet
-import com.jmcomiccu.feature.community.CommentsPreview
 import com.jmcomiccu.navigation.AppRoute
 import com.kyant.shapes.RoundedRectangle
 import com.zeroui.kit.components.ArrowPreference
@@ -185,7 +184,7 @@ fun DetailScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> 
 
     HeroPage {
         ZeroPageFrame(
-            title = "JM$albumId",
+            title = state.detail?.title.orEmpty(),
             onBack = onBack,
             snackbarHost = { SnackbarHost(snackbar) },
             actions = {
@@ -239,10 +238,6 @@ fun DetailScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> 
                         }
                     },
                     onTagLongPress = { tagAction = it },
-                    onCopyId = {
-                        context.copyToClipboard("JM$albumId")
-                        scope.launch { snackbar.showSnackbar(copiedText) }
-                    },
                     placeholderCover = opened?.coverUrl,
                     staged = opened != null,
                 )
@@ -336,7 +331,6 @@ private fun DetailContent(
     download: AlbumDownload?,
     onDownload: () -> Unit,
     onTagLongPress: (String) -> Unit,
-    onCopyId: () -> Unit,
     placeholderCover: String?,
     staged: Boolean,
 ) {
@@ -385,14 +379,6 @@ private fun DetailContent(
             if (stage >= 1 && detail.description.isNotEmpty()) {
                 item(key = "description") { DescriptionCard(detail.description) }
             }
-            if (stage >= 1) item(key = "comments") {
-                CommentsPreview(
-                    albumId = detail.id,
-                    count = detail.commentCount,
-                    onOpen = { onNavigate(AppRoute.Comments(detail.id, detail.title)) },
-                    onCompose = { onNavigate(AppRoute.Comments(detail.id, detail.title, compose = true)) },
-                )
-            }
         }
         val chapterItems: LazyListScope.() -> Unit = {
             if (stage >= 2 && detail.chapters.size > 1) {
@@ -424,7 +410,6 @@ private fun DetailContent(
                 DetailInfo(
                     detail = detail,
                     onValues = { title, values -> if (values.size == 1) search(values.first()) else pickFrom = title to values },
-                    onCopyId = onCopyId,
                 )
             }
             if (detail.related.isNotEmpty()) {
@@ -867,12 +852,11 @@ private fun ActionTile(
     }
 }
 
-/** Authors, works, characters and album number as list rows. */
+/** Authors, works and characters as list rows. */
 @Composable
 private fun DetailInfo(
     detail: ComicDetail,
     onValues: (String, List<String>) -> Unit,
-    onCopyId: () -> Unit,
 ) {
     ListSection(title = stringResource(R.string.detail_info)) {
         listOf(
@@ -889,19 +873,6 @@ private fun DetailInfo(
                 )
             }
         }
-        ListRow(
-            title = stringResource(R.string.detail_info_id),
-            endActions = {
-                InfoValue(detail.id)
-                Icon(
-                    imageVector = MiuixIcons.Symbol.Copy.vector(),
-                    contentDescription = stringResource(R.string.detail_copy_id),
-                    tint = ZeroTheme.colors.accent,
-                    modifier = Modifier.padding(start = 8.dp).size(20.dp),
-                )
-            },
-            onClick = onCopyId,
-        )
     }
 }
 

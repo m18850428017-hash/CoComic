@@ -21,9 +21,11 @@ import coil3.request.Options
 import coil3.size.Dimension
 import coil3.size.Size
 import coil3.size.pxOrElse
+import com.jmcomiccu.data.DetailedLog
 import com.jmcomiccu.data.ImageQuality
 import com.jmcomiccu.platform.AppContext
 import com.jmcomiccu.platform.IOException
+import com.jmcomiccu.platform.decodeOriginalCoilBitmap
 import com.jmcomiccu.platform.decodeScrambledCoilBitmap
 import io.kazusa.jmcomic.core.image.ImagePlan
 import io.kazusa.jmcomic.core.protocol.JmxProtocolConstants
@@ -77,12 +79,16 @@ fun readerPageRequest(
         .crossfade(false)
         .memoryCacheKey(readerMemoryKey(page, if (original) -1 else width, retryKey))
         .placeholderMemoryCacheKey(placeholder?.let { readerMemoryKey(page, it, retryKey) })
-        .diskCacheKey(page.plan.cacheKey)
+        .diskCacheKey("${page.plan.cacheKey}:v2")
         .size(
             if (original) Size(Dimension.Undefined, Dimension.Undefined)
             else Size(width, Dimension.Undefined)
         )
-    if (page.plan.requiresRestore) builder.decoderFactory(ScrambledDecoderFactory(page.plan))
+    if (page.plan.requiresRestore) {
+        builder.decoderFactory(ScrambledDecoderFactory(page.plan))
+    } else {
+        builder.decoderFactory(FullSizeDecoderFactory(page.url))
+    }
     return builder.build()
 }
 

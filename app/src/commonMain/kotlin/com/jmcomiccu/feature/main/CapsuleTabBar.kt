@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.zeroui.kit.components.Icon
 import com.zeroui.kit.components.Text
 import com.zeroui.kit.glass.BlurBackdrop
+import com.zeroui.kit.glass.glassFallback
 import com.zeroui.kit.glass.frostedEdge
 import com.zeroui.kit.glass.frostedGlass
 import com.zeroui.kit.theme.ZeroTheme
@@ -117,9 +118,7 @@ internal fun CapsuleTabBar(
                     if (backdrop != null) {
                         Modifier.frostedGlass(backdrop, shape, colors.card.copy(alpha = 0.62f))
                     } else {
-                        Modifier
-                            .background(colors.card)
-                            .border(0.5.dp, colors.content.copy(alpha = if (dark) 0.1f else 0.06f), shape)
+                        Modifier.glassFallback(shape, colors.card.copy(alpha = 0.58f))
                     },
                 )
                 .frostedEdge(backdrop, shape, dark)
@@ -271,9 +270,7 @@ internal fun CapsuleTabRail(
                     if (backdrop != null) {
                         Modifier.frostedGlass(backdrop, shape, colors.card.copy(alpha = 0.62f))
                     } else {
-                        Modifier
-                            .background(colors.card)
-                            .border(0.5.dp, colors.content.copy(alpha = if (dark) 0.1f else 0.06f), shape)
+                        Modifier.glassFallback(shape, colors.card.copy(alpha = 0.58f))
                     },
                 )
                 .frostedEdge(backdrop, shape, dark)

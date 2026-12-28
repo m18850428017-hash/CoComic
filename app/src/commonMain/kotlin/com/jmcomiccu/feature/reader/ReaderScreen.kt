@@ -1,5 +1,10 @@
 package com.jmcomiccu.feature.reader
 
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.mutableStateMapOf
@@ -69,6 +74,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import com.zeroui.kit.compat.LocalConfiguration
@@ -94,6 +100,7 @@ import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.data.ReaderMode
 import com.jmcomiccu.data.ImageQuality
+import com.jmcomiccu.data.PageTurnAnimation
 import com.jmcomiccu.data.ReaderPrefs
 import com.jmcomiccu.feature.comic.StateMessage
 import com.jmcomiccu.feature.comic.chapterLabel
@@ -132,6 +139,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Tune
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -240,6 +248,22 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
         val target = dragTarget ?: return@LaunchedEffect
         if (paged) pagerState.scrollToPage(spreadIndexOf(spreads, target)) else listState.scrollToItem(target)
     }
+    // Continuous reading: automatically continue into the next chapter at the end.
+    LaunchedEffect(pagerState.settledPage, spreads.size, prefs.continuousReading, state.next?.id, state.loading, paged, state.chapterId) {
+        if (!paged || !prefs.continuousReading || state.loading) return@LaunchedEffect
+        val next = state.next ?: return@LaunchedEffect
+        if (spreads.isNotEmpty() && pagerState.settledPage == spreads.size) {
+            viewModel.openChapter(next.id)
+        }
+    }
+    LaunchedEffect(listState, paged, prefs.continuousReading, state.next?.id, state.chapterId, state.loading) {
+        if (paged || !prefs.continuousReading || state.loading) return@LaunchedEffect
+        val next = state.next ?: return@LaunchedEffect
+        snapshotFlow { listState.isScrollInProgress }.first { it }
+        snapshotFlow { !listState.canScrollForward && !listState.isScrollInProgress }
+            .first { it }
+        viewModel.openChapter(next.id)
+    }
     LaunchedEffect(state.chapterId) {
         zoom.reset()
         auto = false
@@ -334,16 +358,27 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                             val spread = spreads.getOrNull(index)
                             if (spread == null) {
                                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    ChapterEnd(next = state.next, onNext = openChapter, onBack = onBack)
+                                    val next = state.next
+                                    if (prefs.continuousReading && next != null) {
+                                        Text(
+                                            text = stringResource(R.string.loading),
+                                            color = LocalReaderInk.current.copy(alpha = 0.75f),
+                                            style = ZeroTheme.typography.body,
+                                        )
+                                    } else {
+                                        ChapterEnd(next = next, onNext = openChapter, onBack = onBack)
+                                    }
                                 }
                             } else {
-                                PagedSpread(
-                                    pages = spread.map { state.pages[it] },
-                                    rightToLeft = rightToLeft,
-                                    slotPx = slotPx,
-                                    zoomed = zoomed && index == pagerState.currentPage,
-                                    onEdge = reportEdge,
-                                )
+                                Box(Modifier.fillMaxSize().pageTurnEffect(prefs.pageTurnAnimation, index, pagerState, rightToLeft)) {
+                                    PagedSpread(
+                                        pages = spread.map { state.pages[it] },
+                                        rightToLeft = rightToLeft,
+                                        slotPx = slotPx,
+                                        zoomed = zoomed && index == pagerState.currentPage,
+                                        onEdge = reportEdge,
+                                    )
+                                }
                             }
                         }
                     }
@@ -606,7 +641,7 @@ private fun PagedImage(
     val request = remember(page, width, retryKey, quality) {
         readerPageRequest(context, page, width, retryKey, placeholderWidthPx = if (width != slotPx) slotPx else null, quality = quality)
     }
-    val painter = rememberAsyncImagePainter(request)
+    val painter = rememberAsyncImagePainter(request, filterQuality = FilterQuality.High)
     val painterState by painter.state.collectAsState()
     PageEdgeColorEffect(painterState, onEdge != null) { onEdge?.invoke(page.index, it) }
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -934,6 +969,24 @@ private fun ReaderSettings(prefs: ReaderPrefs, onChange: (ReaderPrefs) -> Unit) 
                 selectedIndex = prefs.imageQuality.ordinal,
                 onSelectedIndexChange = { onChange(prefs.copy(imageQuality = ImageQuality.entries[it])) },
             )
+            SwitchPreference(
+                title = stringResource(R.string.copycu_continuous_reading),
+                summary = stringResource(R.string.copycu_continuous_reading_sub),
+                checked = prefs.continuousReading,
+                onCheckedChange = { onChange(prefs.copy(continuousReading = it)) },
+            )
+            DropdownPreference(
+                title = stringResource(R.string.copycu_page_turn_animation),
+                summary = stringResource(R.string.copycu_page_turn_animation_sub),
+                items = listOf(
+                    stringResource(R.string.copycu_page_turn_original),
+                    stringResource(R.string.copycu_page_turn_pan),
+                    stringResource(R.string.copycu_page_turn_cover),
+                    stringResource(R.string.copycu_page_turn_simulation),
+                ),
+                selectedIndex = prefs.pageTurnAnimation.ordinal,
+                onSelectedIndexChange = { onChange(prefs.copy(pageTurnAnimation = PageTurnAnimation.entries[it])) },
+            )
             if (prefs.paged) {
                 SettingSlider(
                     label = stringResource(R.string.reader_auto_interval, seconds.roundToInt()),
@@ -1065,7 +1118,7 @@ private fun ReaderPageItem(page: ReaderPage, widthPx: Int, zoomed: Boolean, onEd
     val request = remember(page, width, retryKey, quality) {
         readerPageRequest(context, page, width, retryKey, placeholderWidthPx = if (width != widthPx) widthPx else null, quality = quality)
     }
-    val painter = rememberAsyncImagePainter(request)
+    val painter = rememberAsyncImagePainter(request, filterQuality = FilterQuality.High)
     val painterState by painter.state.collectAsState()
     PageEdgeColorEffect(painterState, onEdge != null) { onEdge?.invoke(page.index, it) }
     if (painterState is AsyncImagePainter.State.Success) {

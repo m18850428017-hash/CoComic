@@ -32,6 +32,15 @@ enum class ImageQuality(val scale: Float) {
     Low(0.5f),
 }
 
+/** Animation used when turning pages in the paged reader modes. */
+@Serializable
+enum class PageTurnAnimation {
+    Original,
+    Pan,
+    Cover,
+    Simulation,
+}
+
 /** Reader options. */
 @Immutable
 @Serializable
@@ -56,6 +65,10 @@ data class ReaderPrefs(
     val limitWideWidth: Boolean = true,
     /** Decode resolution of the pages; lower values use less memory and scroll more smoothly. */
     val imageQuality: ImageQuality = ImageQuality.High,
+    /** Automatically continue with the next chapter at the end of the current one. */
+    val continuousReading: Boolean = true,
+    /** Page turn animation of the paged modes. */
+    val pageTurnAnimation: PageTurnAnimation = PageTurnAnimation.Original,
     /** Text size of the novel reader in sp. */
     val novelFontSize: Int = 17,
     /** Line height of the novel reader as a multiple of the text size. */

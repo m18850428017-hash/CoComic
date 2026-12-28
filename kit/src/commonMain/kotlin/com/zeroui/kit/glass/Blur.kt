@@ -94,7 +94,7 @@ fun rememberTopBarBackdrop(): BlurBackdrop? {
 
 /** Transparent with a sampling layer, unspecified without one. */
 fun topBarColor(backdrop: BlurBackdrop?): Color =
-    if (backdrop != null) Color.Transparent else Color.Unspecified
+    if (backdrop != null || isLiquidEnabled()) Color.Transparent else Color.Unspecified
 
 /** Records this content into [backdrop]; returns the receiver when it is null. */
 fun Modifier.topBarBlurSource(backdrop: BlurBackdrop?): Modifier = when {
@@ -115,7 +115,22 @@ fun BlurredTopBar(
     content: @Composable () -> Unit,
 ) {
     if (backdrop == null || isHyperGlass()) {
-        content()
+        if (backdrop == null && !isHyperGlass() && isLiquidEnabled() && !isMaterial()) {
+            Box {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .glassFallback(
+                            shape = RectangleShape,
+                            tint = MiuixTheme.colorScheme.surface.copy(alpha = 0.58f),
+                            elevated = false,
+                        ),
+                )
+                content()
+            }
+        } else {
+            content()
+        }
         return
     }
     val colors = BlurDefaults.blurColors(

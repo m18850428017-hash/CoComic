@@ -67,6 +67,16 @@ actual fun blurImageBitmap(image: ImageBitmap, level: Int): ImageBitmap? = runCa
     target.asComposeImageBitmap()
 }.getOrNull()
 
+actual fun decodeOriginalCoilBitmap(bytes: ByteArray): coil3.Bitmap? = runCatching {
+    val source = Image.makeFromEncoded(bytes)
+    val width = source.width
+    val height = source.height
+    if (width <= 0 || height <= 0) return@runCatching null
+    val decoded = makeBitmap(width, height)
+    source.readPixels(decoded)
+    decoded
+}.getOrNull()
+
 actual fun decodeScrambledCoilBitmap(bytes: ByteArray, segmentCount: Int, targetWidth: Int): coil3.Bitmap? = runCatching {
     val source = Image.makeFromEncoded(bytes)
     val width = source.width
