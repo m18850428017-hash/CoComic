@@ -6,7 +6,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import com.jmcomiccu.platform.platformCurrentTimeMillis
 import com.jmcomiccu.platform.platformNanoTime
 
-import androidx.compose.ui.backhandler.BackHandler
+import com.zeroui.kit.navigation.PlatformBackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
@@ -127,7 +127,7 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
     var topRequests by remember { mutableIntStateOf(0) }
     ScrollToTopEffect(MainTab.Shelf) { topRequests++ }
     val selecting = selected.isNotEmpty()
-    BackHandler(enabled = selecting) { selected = emptySet() }
+    PlatformBackHandler(enabled = selecting) { selected = emptySet() }
     val toggle: (String) -> Unit = { id -> selected = if (id in selected) selected - id else selected + id }
 
     val defaultName = stringResource(R.string.shelf_default_group)

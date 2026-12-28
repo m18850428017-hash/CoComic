@@ -3,7 +3,6 @@ package com.zeroui.kit.navigation
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -98,7 +97,7 @@ fun PlainBackHandler(controller: NavController, key: NavKey) {
     val off = LocalPredictiveBackMode.current == PredictiveBackMode.Off
     // The root page stays out of it so back there still reaches the activity and leaves the app.
     val isTop = controller.backStack.lastOrNull() == key && controller.backStack.size > 1
-    BackHandler(enabled = off && isTop) { controller.pop() }
+    PlatformBackHandler(enabled = off && isTop) { controller.pop() }
 }
 
 /** Registers a page that honors the selected back gesture behavior. */

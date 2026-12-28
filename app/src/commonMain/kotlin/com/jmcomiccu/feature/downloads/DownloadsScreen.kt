@@ -3,7 +3,7 @@ package com.jmcomiccu.feature.downloads
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 
-import androidx.compose.ui.backhandler.BackHandler
+import com.zeroui.kit.navigation.PlatformBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -119,7 +119,7 @@ fun DownloadsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmClean by remember { mutableStateOf(false) }
     var showSort by remember { mutableStateOf(false) }
-    BackHandler(enabled = selecting) { selected = emptySet() }
+    PlatformBackHandler(enabled = selecting) { selected = emptySet() }
     LaunchedEffect(albums) { selected = selected.filterTo(mutableSetOf()) { id -> albums.any { it.albumId == id } } }
     val toggle: (String) -> Unit = { id -> selected = if (id in selected) selected - id else selected + id }
 

@@ -6,7 +6,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import com.jmcomiccu.platform.platformCurrentTimeMillis
 import com.jmcomiccu.platform.platformNanoTime
 
-import androidx.compose.ui.backhandler.BackHandler
+import com.zeroui.kit.navigation.PlatformBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -229,7 +229,7 @@ fun MainScreen(
     val intensity = LocalLiquidIntensity.current
     val selectedTabProvider = remember(pagerState) { { pagerState.targetPage } }
 
-    BackHandler(enabled = isActive) {
+    PlatformBackHandler(enabled = isActive) {
         if (tab != MainTab.Home) goToTab(visibleTabs.indexOf(MainTab.Home)) else showExit = true
     }
 
