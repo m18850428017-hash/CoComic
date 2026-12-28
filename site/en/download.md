@@ -2,7 +2,7 @@
 
 <script setup>
 import rel from '../.vitepress/release.json'
-const GH = 'https://github.com/m18850428017-hash/CopyCu/releases'
+const GH = 'https://github.com/m18850428017-hash/CoComic/releases'
 </script>
 
 ::: tip Download channel

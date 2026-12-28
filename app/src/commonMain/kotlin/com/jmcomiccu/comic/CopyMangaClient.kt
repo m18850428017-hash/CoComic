@@ -34,7 +34,7 @@ import kotlin.random.Random
 internal const val CopyMangaVersion = "2026.12.25"
 internal const val CopyMangaUserAgent = "COPY/3.0.6"
 internal const val CopyMangaWebOrigin = "https://www.copy5000.com"
-private const val RemoteDomainsUrl = "https://raw.githubusercontent.com/m18850428017-hash/CopyCu/main/domains.json"
+private const val RemoteDomainsUrl = "https://raw.githubusercontent.com/m18850428017-hash/CoComic/main/domains.json"
 
 internal val CopyMangaImageHeaders = mapOf(
     "User-Agent" to CopyMangaUserAgent,

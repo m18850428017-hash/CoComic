@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useData } from 'vitepress'
 import rel from '../../release.json'
 
-const RELEASES = 'https://github.com/m18850428017-hash/CopyCu/releases'
+const RELEASES = 'https://github.com/m18850428017-hash/CoComic/releases'
 
 const props = defineProps<{ inline?: boolean }>()
 

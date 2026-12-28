@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/images/banner.svg" alt="CoComic" width="720"></p>
 
 <p align="center">
-  <a href="https://github.com/m18850428017-hash/CopyCu/releases"><img src="https://img.shields.io/badge/releases-iOS%20%2F%20Android-2F7BFF?style=flat-square" alt="Releases"></a>
-  <a href="https://github.com/m18850428017-hash/CopyCu"><img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android-1E64F0?style=flat-square" alt="Platform"></a>
+  <a href="https://github.com/m18850428017-hash/CoComic/releases"><img src="https://img.shields.io/badge/releases-iOS%20%2F%20Android-2F7BFF?style=flat-square" alt="Releases"></a>
+  <a href="https://github.com/m18850428017-hash/CoComic"><img src="https://img.shields.io/badge/platform-iOS%20%7C%20Android-1E64F0?style=flat-square" alt="Platform"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-0B49C9?style=flat-square" alt="License"></a>
 </p>
 
@@ -16,7 +16,7 @@ CoComic 与拷贝漫画及其运营方、权利方没有隶属、合作、授权
 
 ## 下载
 
-请前往 [Releases](https://github.com/m18850428017-hash/CopyCu/releases) 下载最新版本：
+请前往 [Releases](https://github.com/m18850428017-hash/CoComic/releases) 下载最新版本：
 
 | 平台 | 安装包 | 说明 |
 | --- | --- | --- |

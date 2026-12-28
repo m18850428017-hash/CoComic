@@ -14,7 +14,7 @@ hero:
       link: /en/download
     - theme: alt
       text: GitHub
-      link: https://github.com/m18850428017-hash/CopyCu
+      link: https://github.com/m18850428017-hash/CoComic
 
 features:
   - title: Clean browsing
