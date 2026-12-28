@@ -1,6 +1,5 @@
 package com.jmcomiccu.feature.search
 
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,7 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Sort order of search results. */
-enum class SearchOrder(@StringRes val labelRes: Int, val value: String) {
+enum class SearchOrder(val labelRes: Int, val value: String) {
     Latest(R.string.order_latest, JmxMagicConstants.ORDER_BY_LATEST),
     Views(R.string.order_views, JmxMagicConstants.ORDER_BY_VIEW),
     Likes(R.string.order_likes, JmxMagicConstants.ORDER_BY_LIKE),
@@ -28,7 +27,7 @@ enum class SearchOrder(@StringRes val labelRes: Int, val value: String) {
 }
 
 /** Time range of the chart shown before searching. */
-enum class ChartPeriod(@StringRes val labelRes: Int, val time: String) {
+enum class ChartPeriod(val labelRes: Int, val time: String) {
     Week(R.string.order_week, JmxMagicConstants.TIME_WEEK),
     Month(R.string.order_month, JmxMagicConstants.TIME_MONTH),
 }

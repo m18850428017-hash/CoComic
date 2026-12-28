@@ -1,6 +1,5 @@
 package com.zeroui.kit.theme
 
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.zeroui.kit.R
@@ -9,7 +8,7 @@ import com.zeroui.kit.navigation.PredictiveBackMode
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
 /** Component family used to render the kit. */
-enum class UiStyle(@StringRes val labelRes: Int) {
+enum class UiStyle(val labelRes: Int) {
     Miuix(R.string.ui_style_miuix),
     Material(R.string.ui_style_material),
 }
@@ -26,7 +25,7 @@ enum class PaletteStyle {
 internal fun PaletteStyle.toMiuix(): ThemePaletteStyle = ThemePaletteStyle.valueOf(name)
 
 /** Color specification selection for generated palettes. */
-enum class ColorSpecMode(@StringRes val labelRes: Int) {
+enum class ColorSpecMode(val labelRes: Int) {
     Auto(R.string.follow_system),
     Spec2021(R.string.color_spec_2021),
     Spec2025(R.string.color_spec_2025),
@@ -45,14 +44,14 @@ fun ColorSpecMode.resolve(style: PaletteStyle): Int = when {
 enum class DarkMode { System, Light, Dark }
 
 /** Decorative motion selection. */
-enum class MotionMode(@StringRes val labelRes: Int) {
+enum class MotionMode(val labelRes: Int) {
     System(R.string.follow_system),
     Reduced(R.string.reduce_motion_on),
     Full(R.string.reduce_motion_off),
 }
 
 /** Material of floating bars; [Hyper] also applies the HyperOS 4 glass to bars, windows and menus. */
-enum class GlassMode(@StringRes val labelRes: Int) {
+enum class GlassMode(val labelRes: Int) {
     Off(R.string.glass_off),
     Frosted(R.string.glass_frosted),
     Liquid(R.string.glass_liquid),
@@ -60,7 +59,7 @@ enum class GlassMode(@StringRes val labelRes: Int) {
 }
 
 /** Material of cards shown on a page background. */
-enum class CardMaterial(@StringRes val labelRes: Int) {
+enum class CardMaterial(val labelRes: Int) {
     Solid(R.string.home_bg_cards_solid),
     Blur(R.string.glass_frosted),
     Liquid(R.string.glass_liquid),
@@ -68,19 +67,19 @@ enum class CardMaterial(@StringRes val labelRes: Int) {
 }
 
 /** Vertical padding of list rows. */
-enum class ListDensity(@StringRes val labelRes: Int) {
+enum class ListDensity(val labelRes: Int) {
     Standard(R.string.list_density_standard),
     Compact(R.string.list_density_compact),
 }
 
 /** Top bar layout. */
-enum class TopBarStyle(@StringRes val labelRes: Int) {
+enum class TopBarStyle(val labelRes: Int) {
     Large(R.string.top_bar_large),
     Compact(R.string.top_bar_compact),
 }
 
 /** Dialog placement. */
-enum class DialogPosition(@StringRes val labelRes: Int) {
+enum class DialogPosition(val labelRes: Int) {
     Bottom(R.string.dialog_position_bottom),
     Center(R.string.dialog_position_center),
 }

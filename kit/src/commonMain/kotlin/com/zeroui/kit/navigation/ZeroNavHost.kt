@@ -3,7 +3,6 @@ package com.zeroui.kit.navigation
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -41,7 +40,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import kotlin.math.abs
 
 /** Behavior of the back gesture. */
-enum class PredictiveBackMode(@StringRes val labelRes: Int) {
+enum class PredictiveBackMode(val labelRes: Int) {
     Off(R.string.predictive_back_off),
     Official(R.string.predictive_back_official),
     Custom(R.string.predictive_back_custom),
@@ -51,7 +50,7 @@ enum class PredictiveBackMode(@StringRes val labelRes: Int) {
 val LocalPredictiveBackMode = staticCompositionLocalOf { PredictiveBackMode.Custom }
 
 /** Animation used for pushed pages. */
-enum class PageTransition(@StringRes val labelRes: Int) {
+enum class PageTransition(val labelRes: Int) {
     Slide(R.string.page_transition_slide),
     SlideFade(R.string.page_transition_slide_fade),
 }

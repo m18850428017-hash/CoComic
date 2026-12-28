@@ -1,6 +1,5 @@
 package com.jmcomiccu.feature.discover
 
-import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jmcomiccu.R
@@ -13,7 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Category filter of the browse tab. */
-enum class BrowseCategory(@StringRes val labelRes: Int, val value: String) {
+enum class BrowseCategory(val labelRes: Int, val value: String) {
     All(R.string.category_all, "0"),
     Love(R.string.copycu_cat_love, "aiqing"),
     Comedy(R.string.copycu_cat_comedy, "huanlexiang"),
@@ -24,7 +23,7 @@ enum class BrowseCategory(@StringRes val labelRes: Int, val value: String) {
 }
 
 /** Sort order and time range of the browse tab. */
-enum class BrowseOrder(@StringRes val labelRes: Int, val order: String, val time: String) {
+enum class BrowseOrder(val labelRes: Int, val order: String, val time: String) {
     Latest(R.string.order_latest, JmxMagicConstants.ORDER_BY_LATEST, JmxMagicConstants.TIME_ALL),
     Week(R.string.order_week, JmxMagicConstants.ORDER_BY_VIEW, JmxMagicConstants.TIME_WEEK),
     Month(R.string.order_month, JmxMagicConstants.ORDER_BY_VIEW, JmxMagicConstants.TIME_MONTH),

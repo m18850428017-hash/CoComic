@@ -1,6 +1,5 @@
 package com.jmcomiccu.feature.discover
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -232,7 +231,7 @@ private fun BrowsePane(
 
 @Composable
 fun CopyDiscoverScreen(
-    @StringRes titleRes: Int,
+    titleRes: Int,
     initialOrdering: String = "datetime_updated",
     bottomPadding: Dp = 0.dp,
     onNavigate: (AppRoute) -> Unit,

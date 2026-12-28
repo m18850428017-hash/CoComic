@@ -2,13 +2,12 @@ package com.jmcomiccu.feature.settings
 
 import com.jmcomiccu.platform.AppContext
 import com.jmcomiccu.platform.AppEnvironment
-import androidx.annotation.StringRes
 import com.jmcomiccu.R
 import com.zeroui.kit.theme.GlassMode
 
 /** Appearance preset for a class of phone: glass material and top bar blur on the Miuix style; [tagsRes] name what it turns on. */
 enum class PerformanceTier(
-    @StringRes val titleRes: Int,
+    val titleRes: Int,
     val tagsRes: List<Int>,
     val glass: GlassMode,
     val topBarBlur: Boolean,

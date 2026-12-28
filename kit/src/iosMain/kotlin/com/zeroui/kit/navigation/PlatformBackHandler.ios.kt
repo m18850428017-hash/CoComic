@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 package com.zeroui.kit.navigation
 
 import androidx.compose.runtime.Composable

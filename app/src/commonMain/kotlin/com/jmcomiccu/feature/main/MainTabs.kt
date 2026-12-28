@@ -1,6 +1,5 @@
 package com.jmcomiccu.feature.main
 
-import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.jmcomiccu.R
 import com.jmcomiccu.core.vector
@@ -13,7 +12,7 @@ import top.yukonga.miuix.kmp.icon.symbol.GridView
 
 /** Top-level tabs; [removable] tabs can be hidden from the navigation bar. */
 // Four main tabs: Home, Discover, Shelf, Mine.
-enum class MainTab(@StringRes val labelRes: Int, val removable: Boolean) {
+enum class MainTab(val labelRes: Int, val removable: Boolean) {
     Home(R.string.tab_home, false),
     Discover(R.string.tab_discover, true),
     Shelf(R.string.tab_shelf, true),

@@ -1,6 +1,5 @@
 package com.jmcomiccu.feature.settings
 
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -18,34 +17,34 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 /** Theme mode selection. */
-enum class ThemeMode(@StringRes val labelRes: Int) {
+enum class ThemeMode(val labelRes: Int) {
     System(R.string.follow_system),
     Light(R.string.theme_light),
     Dark(R.string.theme_dark),
 }
 
 /** Label display of the docked navigation bar. */
-enum class NavLabelMode(@StringRes val labelRes: Int) {
+enum class NavLabelMode(val labelRes: Int) {
     IconAndText(R.string.nav_labels_all),
     SelectedOnly(R.string.nav_labels_selected),
     IconOnly(R.string.nav_labels_none),
 }
 
 /** Title of the home top bar. */
-enum class HomeTitle(@StringRes val labelRes: Int) {
+enum class HomeTitle(val labelRes: Int) {
     AppName(R.string.home_title_app_name),
     Greeting(R.string.home_title_greeting),
     Hidden(R.string.home_title_hidden),
 }
 
 /** Navigation layout on wide windows. */
-enum class WideNav(@StringRes val labelRes: Int) {
+enum class WideNav(val labelRes: Int) {
     Rail(R.string.wide_nav_rail),
     Bottom(R.string.wide_nav_bottom),
 }
 
 /** Pages that show the background image. */
-enum class BackgroundScope(@StringRes val labelRes: Int) {
+enum class BackgroundScope(val labelRes: Int) {
     Home(R.string.home_bg_scope_home),
     All(R.string.home_bg_scope_all),
 }

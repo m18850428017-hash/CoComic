@@ -1,6 +1,5 @@
 package com.jmcomiccu.feature.account
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,7 +50,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Tasks
 import top.yukonga.miuix.kmp.icon.symbol.Update
 
 /** Feature behind a sign-in wall, with the text and icon shown on its prompt. */
-enum class SignInFeature(@StringRes val messageRes: Int) {
+enum class SignInFeature(val messageRes: Int) {
     General(R.string.login_required),
     Favorites(R.string.signin_msg_favorites),
     History(R.string.signin_msg_history),
