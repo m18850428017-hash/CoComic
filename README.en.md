@@ -14,6 +14,8 @@
 
 CoComic is not affiliated with, endorsed by or authorized by CopyManga or its operators or rights holders. The repository does not provide or store any comics; everything shown comes from third-party services that the user chooses to access.
 
+This project is maintained by an individual with limited capacity. It has only been tested on iOS 26.6.1, and compatibility with other systems is unknown.
+
 ## Download
 
 Get the latest builds from [Releases](https://github.com/m18850428017-hash/CoComic/releases):
