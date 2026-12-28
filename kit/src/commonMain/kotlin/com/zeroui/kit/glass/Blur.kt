@@ -118,23 +118,7 @@ fun BlurredTopBar(
     content: @Composable () -> Unit,
 ) {
     if (backdrop == null || isHyperGlass()) {
-        if (backdrop == null && !isMaterial() && LocalGlassMode.current != GlassMode.Off) {
-            Box {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .glassFallbackForMode(
-                            shape = RectangleShape,
-                            base = MiuixTheme.colorScheme.surface,
-                            mode = LocalGlassMode.current,
-                            elevated = false,
-                        ),
-                )
-                content()
-            }
-        } else {
-            content()
-        }
+        content()
         return
     }
     val colors = BlurDefaults.blurColors(

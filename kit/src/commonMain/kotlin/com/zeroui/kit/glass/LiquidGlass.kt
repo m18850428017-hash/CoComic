@@ -52,6 +52,18 @@ fun rememberLiquidBackdrop(always: Boolean = false): LiquidBackdrop? {
     return remember(layer) { LiquidBackdrop(layer) }
 }
 
+/**
+ * Liquid Glass source backed by a static layer recorded once from the page background.
+ * Used on platforms where live layer sampling flickers (iOS); the caller records the
+ * static background layer, avoiding per-frame re-recording while keeping real glass effects.
+ */
+@Composable
+fun rememberStaticLiquidBackdrop(): LiquidBackdrop? {
+    if (!isLiquidEnabled()) return null
+    val layer = rememberLayerBackdrop()
+    return remember(layer) { LiquidBackdrop(layer) }
+}
+
 /** Records this layer into [backdrop]; returns the receiver when it is null. */
 fun Modifier.liquidSource(backdrop: LiquidBackdrop?): Modifier =
     if (backdrop == null) this else layerBackdrop(backdrop.layer)

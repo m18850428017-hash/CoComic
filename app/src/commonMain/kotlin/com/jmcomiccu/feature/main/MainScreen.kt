@@ -47,6 +47,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import com.jmcomiccu.platform.AppEnvironment
 import com.zeroui.kit.compat.stringResource
@@ -69,6 +70,8 @@ import com.zeroui.kit.glass.isLiquidGlassSupported
 import com.zeroui.kit.glass.liquidSource
 import com.zeroui.kit.glass.rememberBlurBackdrop
 import com.zeroui.kit.glass.rememberLiquidBackdrop
+import com.zeroui.kit.glass.drawPageBackground
+import com.zeroui.kit.glass.rememberStaticLiquidBackdrop
 import com.zeroui.kit.motion.LocalReducedMotion
 import com.zeroui.kit.theme.GlassMode
 import com.zeroui.kit.theme.LocalGlassMode
@@ -225,7 +228,7 @@ fun MainScreen(
     val liquid = glassMode == GlassMode.Liquid
     val hyper = isHyperGlass()
     val backdrop = if (liquid) null else rememberBlurBackdrop()
-    val liquidBackdrop = rememberLiquidBackdrop()
+    val liveLiquidBackdrop = rememberLiquidBackdrop()
     val intensity = LocalLiquidIntensity.current
     val selectedTabProvider = remember(pagerState) { { pagerState.targetPage } }
 
@@ -400,8 +403,22 @@ fun MainScreen(
 
     val pageBackground = rememberPageBackground()
         ?.takeIf { LocalAppearanceExtras.current.bgScope == BackgroundScope.All }
+    val staticLiquidBackdrop = if (liquid && liveLiquidBackdrop == null) rememberStaticLiquidBackdrop() else null
+    val liquidBackdrop = liveLiquidBackdrop ?: staticLiquidBackdrop
+    val useStaticLiquid = staticLiquidBackdrop != null
     CompositionLocalProvider(LocalPageBackground provides pageBackground) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize().background(background)) {
+            if (staticLiquidBackdrop != null) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .drawBehind {
+                            drawRect(background)
+                            pageBackground?.let { drawPageBackground(it, background) }
+                        }
+                        .liquidSource(staticLiquidBackdrop),
+                )
+            }
             val liquidWidth = minOf(maxWidth * NavGlassWidthFraction, NavGlassMaxWidth, NavGlassTabWidth * visibleTabs.size)
             when {
                 maxWidth >= RailMinWidth && railAllowed && hyper -> Box(modifier = Modifier.fillMaxSize()) {
@@ -425,7 +442,7 @@ fun MainScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .liquidSource(liquidBackdrop)
+                            .then(if (useStaticLiquid) Modifier else Modifier.liquidSource(liquidBackdrop))
                             .padding(start = LiquidRailWidth + CapsuleRailGap * 2),
                     ) {
                         tabs(0.dp)
