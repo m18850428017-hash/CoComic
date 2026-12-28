@@ -93,6 +93,7 @@ fun rememberTopBarBackdrop(): BlurBackdrop? {
 }
 
 /** Transparent with a sampling layer, unspecified without one. */
+@Composable
 fun topBarColor(backdrop: BlurBackdrop?): Color =
     if (backdrop != null || isLiquidEnabled()) Color.Transparent else Color.Unspecified
 

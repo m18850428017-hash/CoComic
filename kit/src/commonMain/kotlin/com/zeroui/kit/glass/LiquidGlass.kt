@@ -1,7 +1,7 @@
 package com.zeroui.kit.glass
 
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.foundation.shadow
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
