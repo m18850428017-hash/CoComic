@@ -1,0 +1,41 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+android {
+    namespace = "com.copycu.android"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.copycu"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 3
+        versionName = "0.3.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file("copycu-release.jks")
+            storePassword = "copycu123456"
+            keyAlias = "copycu"
+            keyPassword = "copycu123456"
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation(project(":app"))
+}
