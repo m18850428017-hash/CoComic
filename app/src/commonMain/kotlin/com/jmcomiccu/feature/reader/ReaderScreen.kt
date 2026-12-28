@@ -459,7 +459,6 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                         StateMessage(message = errorText(state.error), onRetry = viewModel::retry)
                     }
                 }
-                }
             }
 
             AnimatedVisibility(
