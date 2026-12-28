@@ -1,9 +1,11 @@
 package com.zeroui.kit.glass
 
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
@@ -40,6 +42,7 @@ fun isLiquidEnabled(): Boolean =
  */
 @Composable
 fun rememberLiquidBackdrop(always: Boolean = false): LiquidBackdrop? {
+    if (!platformLiveBackdropSupported) return null
     val usable = if (always) isLiquidGlassSupported() else isLiquidEnabled()
     if (!usable) return null
     val layer = rememberLayerBackdrop()
@@ -90,7 +93,10 @@ internal fun Modifier.liquidGlassOver(
     highlight: Highlight? = Highlight.Default,
     shadow: Shadow? = Shadow.Default,
 ): Modifier {
-    if (backdrop == null) return this
+    if (backdrop == null) {
+        val fallback = if (tint.isSpecified) tint else top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f)
+        return this.clip(shape()).background(fallback)
+    }
     return drawBackdrop(
         backdrop = backdrop,
         shape = shape,

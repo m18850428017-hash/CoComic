@@ -52,6 +52,7 @@ fun shaderUsable(): Boolean = isRuntimeShaderSupported()
 /** Sampling layer for floating bars; null when blur and the HyperOS 4 glass are off or not available. */
 @Composable
 fun rememberBlurBackdrop(): BlurBackdrop? {
+    if (!platformLiveBackdropSupported) return null
     if (!(LocalBlurEnabled.current || isHyperGlass()) || !shaderUsable() || isMaterial()) return null
     val base = MiuixTheme.colorScheme.surface
     val layer = rememberLayerBackdrop(onDrawUnderlay = {
@@ -65,6 +66,7 @@ fun rememberBlurBackdrop(): BlurBackdrop? {
 /** Sampling layer for the top bar blur and the HyperOS 4 glass; null when both are off or not available. */
 @Composable
 fun rememberTopBarBackdrop(): BlurBackdrop? {
+    if (!platformLiveBackdropSupported) return null
     val liquid = isLiquidEnabled()
     if (!(LocalTopBarBlur.current || isHyperGlass() || liquid) || !shaderUsable() || isMaterial()) return null
     val base = MiuixTheme.colorScheme.surface

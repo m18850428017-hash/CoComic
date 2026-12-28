@@ -99,7 +99,7 @@ fun OverlayHost(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
 /** Sampling layer for HyperOS 4 glass surfaces; null when the glass is off or not available. */
 @Composable
 internal fun rememberHyperBackdrop(): BlurBackdrop? {
-    if (!isHyperGlass() || !shaderUsable()) return null
+    if (!platformLiveBackdropSupported || !isHyperGlass() || !shaderUsable()) return null
     val layer = rememberLayerBackdrop(backgroundColor = ZeroTheme.colors.page)
     return remember(layer) { BlurBackdrop(layer) }
 }
