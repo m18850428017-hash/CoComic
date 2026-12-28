@@ -94,7 +94,7 @@ internal fun Modifier.liquidGlassOver(
     shadow: Shadow? = Shadow.Default,
 ): Modifier {
     if (backdrop == null) {
-        val fallback = if (tint.isSpecified) tint else top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f)
+        val fallback = if (tint.isSpecified) tint else Color.White.copy(alpha = 0.55f)
         return this.clip(shape()).background(fallback)
     }
     return drawBackdrop(
