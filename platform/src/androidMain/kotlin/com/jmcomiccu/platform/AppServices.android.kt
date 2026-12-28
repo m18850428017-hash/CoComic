@@ -26,7 +26,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.text.DateFormat
+import android.text.format.DateFormat
 import java.util.Date
 import java.util.Locale
 
