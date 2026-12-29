@@ -7,6 +7,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jmcomiccu.BuildConfig
 import com.jmcomiccu.comic.AccountSource
+import com.jmcomiccu.comic.BaozimhRepository
+import com.jmcomiccu.comic.HipmhRepository
+import com.jmcomiccu.comic.RoumanRepository
+import com.jmcomiccu.comic.WnacgRepository
 import com.jmcomiccu.comic.ComicRepository
 import com.jmcomiccu.comic.ComicService
 import com.jmcomiccu.comic.ComicSource
@@ -133,12 +137,32 @@ class AppContainer(context: AppContext) {
         )
     }
 
+    private val baozimhService: ComicService by lazy {
+        BaozimhRepository(blockedWords = { blockedWords.words.value })
+    }
+
+    private val wnacgService: ComicService by lazy {
+        WnacgRepository(blockedWords = { blockedWords.words.value })
+    }
+
+    private val hipmhService: ComicService by lazy {
+        HipmhRepository(blockedWords = { blockedWords.words.value })
+    }
+
+    private val roumanService: ComicService by lazy {
+        RoumanRepository(blockedWords = { blockedWords.words.value })
+    }
+
     val registry: SourceRegistry by lazy {
         SourceRegistry(
             listOf(
                 SourceEntry(SourceId.Copy, copyService, CopyCapabilities),
                 SourceEntry(SourceId.Jm, jmService, JmCapabilities),
                 SourceEntry(SourceId.Pica, picaService, PicaCapabilities),
+                SourceEntry(SourceId.Baozimh, baozimhService, ScraperCapabilities),
+                SourceEntry(SourceId.Wnacg, wnacgService, ScraperCapabilities),
+                SourceEntry(SourceId.Hipmh, hipmhService, ScraperCapabilities),
+                SourceEntry(SourceId.Rouman, roumanService, ScraperCapabilities),
             ),
         )
     }
@@ -208,10 +232,23 @@ class AppContainer(context: AppContext) {
         )
     }
 
+    private val scraperAccounts: Map<SourceId, AccountRepository> by lazy {
+        listOf(SourceId.Baozimh, SourceId.Wnacg, SourceId.Hipmh, SourceId.Rouman).associateWith { id ->
+            val name = id.key
+            AccountRepository(
+                source = serviceFor(id),
+                store = userStore("account_$name"),
+                vault = credentialVault("credentials_$name", "credential_key_$name"),
+                refreshedAt = userStore("session_refreshed_at_$name"),
+            )
+        }
+    }
+
     /** Account repository of [id]; credentials and sessions are stored separately per source. */
     fun accountFor(id: SourceId): AccountRepository = when (id) {
         SourceId.Jm -> jmAccount
         SourceId.Pica -> picaAccount
+        SourceId.Baozimh, SourceId.Wnacg, SourceId.Hipmh, SourceId.Rouman -> scraperAccounts.getValue(id)
         else -> copyAccount
     }
 
@@ -254,10 +291,23 @@ class AppContainer(context: AppContext) {
         )
     }
 
+    private val scraperCheckIns: Map<SourceId, CheckInRepository> by lazy {
+        listOf(SourceId.Baozimh, SourceId.Wnacg, SourceId.Hipmh, SourceId.Rouman).associateWith { id ->
+            CheckInRepository(
+                source = serviceFor(id),
+                account = accountFor(id),
+                autoEnabled = settings.settings.map { it.autoCheckIn },
+                autoStore = userStore("auto_check_in_${id.key}"),
+                scope = scope,
+            )
+        }
+    }
+
     /** Check-in repository of [id]. */
     fun checkInFor(id: SourceId): CheckInRepository = when (id) {
         SourceId.Jm -> jmCheckIn
         SourceId.Pica -> picaCheckIn
+        SourceId.Baozimh, SourceId.Wnacg, SourceId.Hipmh, SourceId.Rouman -> scraperCheckIns.getValue(id)
         else -> copyCheckIn
     }
 
@@ -364,6 +414,23 @@ private val PicaCapabilities = SourceCapabilities(
     articles = false,
     creators = false,
     loginRequired = true,
+    cloudHistory = false,
+)
+
+private val ScraperCapabilities = SourceCapabilities(
+    login = false,
+    favorites = false,
+    favoriteFolders = false,
+    comments = false,
+    checkIn = false,
+    notifications = false,
+    tracking = false,
+    officialArchive = false,
+    copyFilters = false,
+    novels = false,
+    articles = false,
+    creators = false,
+    loginRequired = false,
     cloudHistory = false,
 )
 

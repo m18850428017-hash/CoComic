@@ -38,6 +38,7 @@ internal fun AlbumMoreSheet(
     val container = appContainer()
     val service = container.serviceFor(sourceId)
     val account = container.accountFor(sourceId)
+    val capabilities = container.capabilities(sourceId)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var busy by remember { mutableStateOf(false) }
@@ -62,42 +63,46 @@ internal fun AlbumMoreSheet(
                 summary = stringResource(R.string.album_share_summary),
                 onClick = { sharing = true },
             )
-            ListRow(
-                title = stringResource(R.string.tracking_toggle),
-                summary = stringResource(R.string.tracking_toggle_summary),
-                enabled = !busy,
-                onClick = {
-                    if (!signedIn) {
-                        close(onLoginRequired)
-                    } else {
-                        busy = true
-                        scope.launch {
-                            val outcome = service.toggleTracking(albumId)
-                            busy = false
-                            close { onMessage(if (outcome is Outcome.Ok) outcome.value else (outcome as Outcome.Err).message) }
-                        }
-                    }
-                },
-            )
-            ListRow(
-                title = stringResource(R.string.archive_title),
-                summary = stringResource(if (busy) R.string.archive_loading else R.string.archive_summary),
-                enabled = !busy,
-                onClick = {
-                    if (!signedIn) {
-                        close(onLoginRequired)
-                    } else {
-                        busy = true
-                        scope.launch {
-                            when (val outcome = service.officialArchive(albumId)) {
-                                is Outcome.Ok -> archive = outcome.value
-                                is Outcome.Err -> close { onMessage(outcome.message) }
+            if (capabilities.tracking) {
+                ListRow(
+                    title = stringResource(R.string.tracking_toggle),
+                    summary = stringResource(R.string.tracking_toggle_summary),
+                    enabled = !busy,
+                    onClick = {
+                        if (!signedIn) {
+                            close(onLoginRequired)
+                        } else {
+                            busy = true
+                            scope.launch {
+                                val outcome = service.toggleTracking(albumId)
+                                busy = false
+                                close { onMessage(if (outcome is Outcome.Ok) outcome.value else (outcome as Outcome.Err).message) }
                             }
-                            busy = false
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
+            if (capabilities.officialArchive) {
+                ListRow(
+                    title = stringResource(R.string.archive_title),
+                    summary = stringResource(if (busy) R.string.archive_loading else R.string.archive_summary),
+                    enabled = !busy,
+                    onClick = {
+                        if (!signedIn) {
+                            close(onLoginRequired)
+                        } else {
+                            busy = true
+                            scope.launch {
+                                when (val outcome = service.officialArchive(albumId)) {
+                                    is Outcome.Ok -> archive = outcome.value
+                                    is Outcome.Err -> close { onMessage(outcome.message) }
+                                }
+                                busy = false
+                            }
+                        }
+                    },
+                )
+            }
         }
         Spacer(Modifier.height(16.dp))
         if (sharing) AlbumShareSheet(albumId = albumId, title = title, onDismiss = { sharing = false })

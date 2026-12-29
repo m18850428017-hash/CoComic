@@ -111,7 +111,7 @@ fun AccountSettingsScreen(onBack: () -> Unit) {
     val container = appContainer()
     var loginFor by remember { mutableStateOf<SourceId?>(null) }
     ZeroPage(title = stringResource(R.string.account_settings), onBack = onBack) {
-        SourceId.network.forEach { id ->
+        SourceId.network.filter { container.capabilities(it).login }.forEach { id ->
             item(key = "account:${id.key}") {
                 val account by container.accountFor(id).account.collectAsStateWithLifecycle()
                 ListSection(title = sourceDisplayName(id)) {

@@ -167,11 +167,18 @@ fun FavoritesScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
             }
         },
     ) { padding ->
+        val sourceId = appSourceId()
+        if (!appContainer().capabilities(sourceId).favorites) {
+            StateMessage(
+                message = stringResource(R.string.favorites_unsupported),
+                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            )
+            return@ZeroPageFrame
+        }
         if (account == null) {
             SignInPage(padding, SignInFeature.Favorites)
             return@ZeroPageFrame
         }
-        val sourceId = appSourceId()
         val accountRepo = appContainer().accountFor(sourceId)
         val service = appContainer().serviceFor(sourceId)
         val viewModel = appViewModel(key = "favorites:${sourceId.key}:${account.id}") { FavoritesViewModel(service, accountRepo) }

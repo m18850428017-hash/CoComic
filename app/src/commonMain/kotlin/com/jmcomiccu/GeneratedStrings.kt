@@ -1026,6 +1026,12 @@ internal object GeneratedStringsApp {
         "24 hours",
         "7 days",
         "30 days",
+        "Baozimh",
+        "Wnacg",
+        "Hipmh",
+        "Rouman",
+        "No sign-in needed",
+        "This source does not support account favorites",
     )
     val ZH: Array<String?> = arrayOf(
         "关于",
@@ -2050,6 +2056,12 @@ internal object GeneratedStringsApp {
         "24 小时",
         "7 天",
         "30 天",
+        "包子漫画",
+        "绅士漫画",
+        "嬉皮漫画",
+        "肉漫屋",
+        "无需登录，可直接浏览",
+        "该图源暂不支持账号收藏",
     )
     val RU: Array<String?> = arrayOf(
         "О приложении",
@@ -3074,5 +3086,11 @@ internal object GeneratedStringsApp {
         "24 часа",
         "7 дней",
         "30 дней",
+        "Baozimh",
+        "Wnacg",
+        "Hipmh",
+        "Rouman",
+        "Вход не требуется",
+        "Этот источник не поддерживает избранное аккаунта",
     )
 }

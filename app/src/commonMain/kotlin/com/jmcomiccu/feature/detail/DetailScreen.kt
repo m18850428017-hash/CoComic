@@ -135,6 +135,7 @@ fun DetailScreen(
 ) {
     val container = appContainer()
     val service = container.serviceFor(sourceId)
+    val capabilities = container.capabilities(sourceId)
     val accountRepo = container.accountFor(sourceId)
     val viewModel = appViewModel(key = "detail:${sourceId.key}:$albumId") {
         DetailViewModel(service, service, accountRepo, history, albumId, taste, sourceId = sourceId)
@@ -239,6 +240,8 @@ fun DetailScreen(
                     sourceId = sourceId,
                     onFavorite = viewModel::toggleFavorite,
                     onLike = viewModel::like,
+                    showFavorite = capabilities.favorites,
+                    showLike = capabilities.favorites,
                     download = download,
                     onDownload = {
                         when {
@@ -276,24 +279,26 @@ fun DetailScreen(
                     title = stringResource(R.string.tags_search),
                     onClick = { close { onNavigate(AppRoute.Search(tag, sourceId.key)) } },
                 )
-                ListRow(
-                    title = stringResource(R.string.tags_favorite),
-                    onClick = {
-                        close {
-                            if (accountRepo.account.value == null) {
-                                showLogin = true
-                            } else {
-                                scope.launch {
-                                    val message = when (val outcome = service.updateTagFavorites(listOf(tag), add = true)) {
-                                        is Outcome.Ok -> tagAddedText
-                                        is Outcome.Err -> outcome.message.ifBlank { failedText }
+                if (capabilities.favorites) {
+                    ListRow(
+                        title = stringResource(R.string.tags_favorite),
+                        onClick = {
+                            close {
+                                if (accountRepo.account.value == null) {
+                                    showLogin = true
+                                } else {
+                                    scope.launch {
+                                        val message = when (val outcome = service.updateTagFavorites(listOf(tag), add = true)) {
+                                            is Outcome.Ok -> tagAddedText
+                                            is Outcome.Err -> outcome.message.ifBlank { failedText }
+                                        }
+                                        snackbar.showSnackbar(message)
                                     }
-                                    snackbar.showSnackbar(message)
                                 }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -752,6 +757,8 @@ private fun DetailActions(
     onFavorite: () -> Unit,
     onLike: () -> Unit,
     onDownload: () -> Unit,
+    showFavorite: Boolean = true,
+    showLike: Boolean = true,
 ) {
     val chapterIds = detail.chapters.map { it.id }
     val downloaded = download != null && chapterIds.isNotEmpty() &&
@@ -789,22 +796,26 @@ private fun DetailActions(
                     modifier = Modifier.weight(1f),
                 )
             }
-            ActionTile(
-                icon = if (state.favorite) MiuixIcons.Symbol.FavoritesFill.vector() else MiuixIcons.Symbol.Favorites.vector(),
-                text = stringResource(if (state.favorite) R.string.detail_favorited else R.string.detail_favorite),
-                active = state.favorite,
-                enabled = !state.favoriteBusy,
-                onClick = onFavorite,
-                modifier = Modifier.weight(1f),
-            )
-            ActionTile(
-                icon = MiuixIcons.Symbol.LikeSelected.vector(),
-                text = stringResource(if (state.liked) R.string.detail_liked_state else R.string.detail_like),
-                active = state.liked,
-                enabled = !state.likeBusy && !state.liked,
-                onClick = onLike,
-                modifier = Modifier.weight(1f),
-            )
+            if (showFavorite) {
+                ActionTile(
+                    icon = if (state.favorite) MiuixIcons.Symbol.FavoritesFill.vector() else MiuixIcons.Symbol.Favorites.vector(),
+                    text = stringResource(if (state.favorite) R.string.detail_favorited else R.string.detail_favorite),
+                    active = state.favorite,
+                    enabled = !state.favoriteBusy,
+                    onClick = onFavorite,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (showLike) {
+                ActionTile(
+                    icon = MiuixIcons.Symbol.LikeSelected.vector(),
+                    text = stringResource(if (state.liked) R.string.detail_liked_state else R.string.detail_like),
+                    active = state.liked,
+                    enabled = !state.likeBusy && !state.liked,
+                    onClick = onLike,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             ActionTile(
                 icon = MiuixIcons.Symbol.Download.vector(),
                 text = stringResource(

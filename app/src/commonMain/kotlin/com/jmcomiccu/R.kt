@@ -1024,6 +1024,12 @@ object R {
         const val pica_rank_day: Int = 11019
         const val pica_rank_week: Int = 11020
         const val pica_rank_month: Int = 11021
+        const val source_baozimh: Int = 11022
+        const val source_wnacg: Int = 11023
+        const val source_hipmh: Int = 11024
+        const val source_rouman: Int = 11025
+        const val source_login_optional: Int = 11026
+        const val favorites_unsupported: Int = 11027
     }
     object drawable {
         const val contributor_xocio: Int = 30000

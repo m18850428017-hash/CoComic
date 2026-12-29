@@ -43,6 +43,10 @@ fun sourceDisplayName(sourceId: SourceId): String = stringResource(
     when (sourceId) {
         SourceId.Jm -> R.string.source_jm
         SourceId.Pica -> R.string.source_pica
+        SourceId.Baozimh -> R.string.source_baozimh
+        SourceId.Wnacg -> R.string.source_wnacg
+        SourceId.Hipmh -> R.string.source_hipmh
+        SourceId.Rouman -> R.string.source_rouman
         SourceId.Local -> R.string.source_local
         SourceId.Copy -> R.string.source_copy
     },

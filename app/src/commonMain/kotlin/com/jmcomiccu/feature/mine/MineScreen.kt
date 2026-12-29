@@ -48,6 +48,7 @@ import com.jmcomiccu.feature.account.LoginDialog
 import com.jmcomiccu.feature.account.appAccount
 import com.jmcomiccu.feature.account.appSourceId
 import com.jmcomiccu.feature.account.appContainer
+import com.jmcomiccu.feature.comic.sourceDisplayName
 import com.jmcomiccu.feature.main.MainTab
 import com.jmcomiccu.feature.main.navLayout
 import com.jmcomiccu.feature.settings.LocalAppController
@@ -131,6 +132,7 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
     val account = appAccount()
     val accountRepo = container.accountFor(sourceId)
     val memberSource = container.serviceFor(sourceId)
+    val capabilities = container.capabilities(sourceId)
     val checkInSource = container.checkInFor(sourceId)
     val checkIn by checkInSource.checkIn.collectAsStateWithLifecycle()
     val records by container.history.records.collectAsStateWithLifecycle()
@@ -165,7 +167,7 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
         },
     ) {
         item(key = "profile") {
-            ProfileHeader(account, sourceId, onLogin = { showLogin = true })
+            ProfileHeader(account, sourceId, canLogin = capabilities.login, onLogin = { showLogin = true })
         }
         item(key = "library") {
             Row(
@@ -175,8 +177,12 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
                 ShortcutCard(
                     icon = MineIcons.favorites,
                     title = stringResource(R.string.favorites_title),
-                    summary = account?.favoriteCount?.let { stringResource(R.string.mine_favorites_count, it) }
-                        ?: stringResource(R.string.mine_favorites_short),
+                    summary = if (!capabilities.favorites) {
+                        stringResource(R.string.favorites_unsupported)
+                    } else {
+                        account?.favoriteCount?.let { stringResource(R.string.mine_favorites_count, it) }
+                            ?: stringResource(R.string.mine_favorites_short)
+                    },
                     onClick = { onNavigate(AppRoute.Favorites) },
                     modifier = Modifier.weight(1f),
                 )
@@ -276,13 +282,13 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
 }
 
 @Composable
-private fun ProfileHeader(account: UserAccount?, sourceId: com.jmcomiccu.comic.SourceId, onLogin: () -> Unit) {
+private fun ProfileHeader(account: UserAccount?, sourceId: com.jmcomiccu.comic.SourceId, canLogin: Boolean, onLogin: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .clip(HeaderShape)
-            .then(if (account == null) Modifier.clickable(onClick = onLogin) else Modifier)
+            .then(if (account == null && canLogin) Modifier.clickable(onClick = onLogin) else Modifier)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -290,14 +296,16 @@ private fun ProfileHeader(account: UserAccount?, sourceId: com.jmcomiccu.comic.S
         Avatar(account, Modifier.size(72.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = account?.username ?: stringResource(R.string.mine_signed_out),
+                text = if (!canLogin) sourceDisplayName(sourceId) else account?.username ?: stringResource(R.string.mine_signed_out),
                 style = ZeroTheme.typography.headline,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(if (sourceId == com.jmcomiccu.comic.SourceId.Jm) R.string.source_jm else R.string.source_copy) + " · " + if (account == null) {
+                text = sourceDisplayName(sourceId) + " · " + if (!canLogin) {
+                    stringResource(R.string.source_login_optional)
+                } else if (account == null) {
                     stringResource(R.string.mine_signed_out_summary)
                 } else {
                     listOfNotNull(account.level?.let { "Lv.$it" }, account.levelName).joinToString(" · ")

@@ -33,6 +33,10 @@ import com.jmcomiccu.comic.ComicCard
 import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.CopyMangaFilters
 import com.jmcomiccu.comic.ExploreSource
+import com.jmcomiccu.comic.BaozimhBrowseTabs
+import com.jmcomiccu.comic.HipmhBrowseTabs
+import com.jmcomiccu.comic.RoumanBrowseTabs
+import com.jmcomiccu.comic.WnacgBrowseTabs
 import com.jmcomiccu.comic.FilterOption
 import com.jmcomiccu.comic.ListPager
 import com.jmcomiccu.comic.ListState
@@ -328,7 +332,8 @@ fun CopyDiscoverScreen(
 ) {
     var kind by rememberSaveable { mutableIntStateOf(0) }
     val sourceId = appSourceId()
-    val novelMode = showCategoryKind && kind == 1 && sourceId != SourceId.Pica
+    val scraperSource = sourceId == SourceId.Baozimh || sourceId == SourceId.Wnacg || sourceId == SourceId.Hipmh || sourceId == SourceId.Rouman
+    val novelMode = showCategoryKind && kind == 1 && sourceId != SourceId.Pica && !scraperSource
 
     ZeroPageFrame(
         title = stringResource(titleRes),
@@ -342,7 +347,7 @@ fun CopyDiscoverScreen(
                     tint = ZeroTheme.colors.content,
                 )
             }
-            if (showRankingAction) {
+            if (showRankingAction && !scraperSource) {
                 IconButton(onClick = { onNavigate(AppRoute.Ranking()) }) {
                     Icon(
                         imageVector = MiuixIcons.Symbol.TopDownloads.vector(),
@@ -364,7 +369,7 @@ fun CopyDiscoverScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             SourceSwitcher(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-            if (showCategoryKind && sourceId != SourceId.Pica) {
+            if (showCategoryKind && sourceId != SourceId.Pica && !scraperSource) {
                 TabRow(
                     tabs = listOf("漫画", "轻小说"),
                     selectedTabIndex = kind,
@@ -374,6 +379,18 @@ fun CopyDiscoverScreen(
             }
             if (sourceId == SourceId.Pica) {
                 PicaBrowsePane(
+                    onNavigate = onNavigate,
+                    modifier = Modifier.weight(1f),
+                    bottomPadding = padding.calculateBottomPadding(),
+                )
+            } else if (scraperSource) {
+                ExtraBrowsePane(
+                    tabs = when (sourceId) {
+                        SourceId.Baozimh -> BaozimhBrowseTabs
+                        SourceId.Wnacg -> WnacgBrowseTabs
+                        SourceId.Hipmh -> HipmhBrowseTabs
+                        else -> RoumanBrowseTabs
+                    },
                     onNavigate = onNavigate,
                     modifier = Modifier.weight(1f),
                     bottomPadding = padding.calculateBottomPadding(),

@@ -144,7 +144,7 @@ private fun SignInDialog(sourceId: SourceId, onDismiss: () -> Unit, onRegister: 
                     modifier = Modifier.padding(start = 4.dp),
                 )
             }
-            if (sourceId != SourceId.Pica) {
+            if (sourceId == SourceId.Copy || sourceId == SourceId.Jm) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     LinkText(stringResource(R.string.register_title), enabled = !busy) { close(onRegister) }
                     LinkText(stringResource(R.string.forgot_title), enabled = !busy) { close(onForgot) }

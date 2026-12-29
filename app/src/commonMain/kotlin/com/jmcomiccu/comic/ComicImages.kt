@@ -67,17 +67,20 @@ internal fun isPicaImageUrl(url: String): Boolean {
 fun coverRequest(context: AppContext, url: String, placeholderUrl: String? = null): ImageRequest {
     val jm = isJmImageUrl(url)
     val pica = !jm && isPicaImageUrl(url)
+    val extraSource = if (!jm && !pica) ExtraImageHosts.sourceFor(url) else null
     val headers = when {
         jm -> {
             val host = url.toHttpUrlOrNull()?.host
             ImageHttpHeaders.default(refererHost = host).toNetworkHeaders()
         }
         pica -> mapOf("User-Agent" to PicaWebUserAgent).toNetworkHeaders()
+        extraSource != null -> ExtraImageHosts.headersFor(extraSource).toNetworkHeaders()
         else -> CoverHeaders
     }
     val prefix = when {
         jm -> "jm:"
         pica -> "pica:"
+        extraSource != null -> "${extraSource.key}:"
         else -> ""
     }
     return ImageRequest.Builder(coilPlatformContext)

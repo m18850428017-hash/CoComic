@@ -319,6 +319,7 @@ class DownloadRepository(
         val headers = when (sourceId) {
             SourceId.Copy -> coverHeaders
             SourceId.Pica -> mapOf("User-Agent" to PicaWebUserAgent)
+            SourceId.Baozimh, SourceId.Wnacg, SourceId.Hipmh, SourceId.Rouman -> ExtraImageHosts.headersFor(sourceId)
             else -> ImageHttpHeaders.default(refererHost = url.toHttpUrlOrNull()?.host)
         }
         val bytes = runCatching { fetcher.fetch(url, headers) }.getOrNull() ?: return
