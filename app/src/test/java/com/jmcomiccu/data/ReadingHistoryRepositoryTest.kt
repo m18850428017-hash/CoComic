@@ -3,6 +3,7 @@ package com.jmcomiccu.data
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import com.jmcomiccu.comic.SourceId
 import org.junit.Test
 
 class ReadingHistoryRepositoryTest {
@@ -78,5 +79,32 @@ class ReadingHistoryRepositoryTest {
         assertEquals(listOf("1", "3", "2"), repository.records.value.map { it.albumId })
         assertEquals(9, repository.progress("1")?.page)
         assertEquals(1, repository.progress("2")?.page)
+    }
+
+    @Test
+    fun sourcesKeepTheSameAlbumIdApart() {
+        val repository = ReadingHistoryRepository(MemoryTextStore(), clock = { now++ })
+        repository.record(record("100", page = 2))
+        repository.record(record("100", page = 6).copy(sourceId = SourceId.Jm))
+
+        assertEquals(2, repository.records.value.size)
+        assertEquals(2, repository.progress("100", SourceId.Copy)?.page)
+        assertEquals(6, repository.progress("100", SourceId.Jm)?.page)
+
+        repository.remove("100", SourceId.Jm)
+        assertNull(repository.progress("100", SourceId.Jm))
+        assertEquals(2, repository.progress("100", SourceId.Copy)?.page)
+    }
+
+    @Test
+    fun legacyLocalRecordsMigrateToTheLocalSource() {
+        val store = MemoryTextStore(
+            """[{"albumId":"local:12","title":"Local","coverUrl":"","chapterId":"c1","page":3}]""",
+        )
+        val repository = ReadingHistoryRepository(store)
+        val record = repository.records.value.single()
+        assertEquals(SourceId.Local, record.sourceId)
+        assertEquals("local:12", record.albumId)
+        assertEquals(3, repository.progress("local:12", SourceId.Local)?.page)
     }
 }

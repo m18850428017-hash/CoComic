@@ -7,6 +7,7 @@ import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.HomeSection
 import com.jmcomiccu.comic.Outcome
 import com.jmcomiccu.comic.ReaderChapter
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.data.MemoryTextStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +42,7 @@ class BookshelfRepositoryTest {
     private val store = MemoryTextStore()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var now = 1_000L
-    private val repository = BookshelfRepository(source, store, scope, clock = { now }, requestGapMillis = 0L)
+    private val repository = BookshelfRepository({ source }, store, scope, clock = { now }, requestGapMillis = 0L)
 
     @After
     fun tearDown() {
@@ -125,7 +126,7 @@ class BookshelfRepositoryTest {
         repository.addGroup("A")
         repository.add(detailOf("1", 3), group = "A")
 
-        val restored = BookshelfRepository(source, store, scope)
+        val restored = BookshelfRepository({ source }, store, scope)
         assertEquals(listOf("A"), restored.shelf.value.groups)
         assertTrue(restored.contains("1"))
         repository.remove("1")
@@ -139,7 +140,7 @@ class BookshelfRepositoryTest {
         repository.add(detailOf("2", 1))
         val backup = repository.exportJson()
 
-        val other = BookshelfRepository(source, MemoryTextStore(), scope)
+        val other = BookshelfRepository({ source }, MemoryTextStore(), scope)
         other.add(detailOf("2", 4))
         assertEquals(1, other.importJson(backup))
         assertEquals(listOf("A"), other.shelf.value.groups)
@@ -155,16 +156,16 @@ class BookshelfRepositoryTest {
         repository.addGroup("Later")
         repository.add(detailOf("1", 3))
         repository.add(detailOf("2", 1))
-        repository.moveAll(setOf("1", "2"), "Later")
+        repository.moveAll(setOf("copy:1", "copy:2"), "Later")
         assertEquals(listOf("Later", "Later"), repository.shelf.value.albums.map { it.group })
 
         source.chapters["1"] = 4
         repository.checkUpdates()
         awaitCheck()
-        repository.markSeen(setOf("1"))
+        repository.markSeen(setOf("copy:1"))
         assertEquals(0, repository.shelf.value.updateCount)
 
-        repository.removeAll(setOf("1", "2"))
+        repository.removeAll(setOf("copy:1", "copy:2"))
         assertTrue(repository.shelf.value.albums.isEmpty())
     }
 
@@ -175,7 +176,7 @@ class BookshelfRepositoryTest {
             ShelfAlbum("b", "Alpha", "", addedAt = 3, chapterCount = 2, seenChapterCount = 2),
             ShelfAlbum("c", "gamma", "", addedAt = 2, chapterCount = 3, seenChapterCount = 2, updatedAt = 5),
         )
-        val lastRead = mapOf("a" to 50L, "b" to 10L)
+        val lastRead = mapOf("copy:a" to 50L, "copy:b" to 10L)
         assertEquals(listOf("c", "b", "a"), sortShelf(albums, ShelfSort.Updates, lastRead).map { it.albumId })
         assertEquals(listOf("b", "c", "a"), sortShelf(albums, ShelfSort.Added, lastRead).map { it.albumId })
         assertEquals(listOf("a", "b", "c"), sortShelf(albums, ShelfSort.Read, lastRead).map { it.albumId })
@@ -201,5 +202,33 @@ class BookshelfRepositoryTest {
             favorite = false,
             liked = false,
         )
+    }
+
+    @Test
+    fun aggregatesSourcesAndChecksThemSeparately() {
+        val jmSource = FakeSource()
+        val combined = BookshelfRepository(
+            { id -> if (id == SourceId.Jm) jmSource else source },
+            MemoryTextStore(),
+            scope,
+            clock = { now },
+            requestGapMillis = 0L,
+        )
+        combined.add(detailOf("1", 3))
+        combined.add(detailOf("1", 2).copy(sourceId = SourceId.Jm))
+        assertEquals(2, combined.shelf.value.albums.size)
+        assertEquals(3, combined.shelf.value.album("1", SourceId.Copy)!!.chapterCount)
+        assertEquals(2, combined.shelf.value.album("1", SourceId.Jm)!!.chapterCount)
+
+        source.chapters["1"] = 5
+        jmSource.failing += "1"
+        combined.checkUpdates()
+        runBlocking { withTimeout(5_000) { combined.check.first { !it.running && it.done == 2 } } }
+
+        assertEquals(5, combined.shelf.value.album("1", SourceId.Copy)!!.chapterCount)
+        assertEquals(2, combined.shelf.value.album("1", SourceId.Jm)!!.chapterCount)
+        val check = combined.check.value
+        assertEquals(1, check.found)
+        assertEquals(1, check.failed)
     }
 }

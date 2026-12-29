@@ -80,6 +80,9 @@ class DownloadRepository(
     override fun album(albumId: String, sourceId: SourceId): AlbumDownload? =
         state.value.firstOrNull { it.albumId == albumId && it.sourceId == sourceId }
 
+    /** Album of CopyManga by [albumId]. */
+    fun album(albumId: String): AlbumDownload? = album(albumId, SourceId.Copy)
+
     fun enqueue(detail: ComicDetail, chapters: List<ComicChapter>) {
         if (chapters.isEmpty()) return
         val now = clock()
@@ -149,6 +152,9 @@ class DownloadRepository(
             }
         }
     }
+
+    /** Pages of a downloaded CopyManga chapter. */
+    suspend fun offlineChapter(chapterId: String): ReaderChapter? = offlineChapter(chapterId, SourceId.Copy)
 
     override suspend fun offlineChapter(chapterId: String, sourceId: SourceId): ReaderChapter? {
         val album = state.value.firstOrNull { album ->

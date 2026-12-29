@@ -19,7 +19,7 @@ class DownloadSortingTest {
             album("b", "Alpha", added = 3, updated = 3),
             album("c", "gamma", added = 2, updated = 2),
         )
-        val sizes = mapOf("a" to 10L, "b" to 30L, "c" to 20L)
+        val sizes = mapOf("copy:a" to 10L, "copy:b" to 30L, "copy:c" to 20L)
         assertEquals(listOf("a", "b", "c"), sortDownloads(albums, DownloadSort.Recent, sizes).map { it.albumId })
         assertEquals(listOf("b", "c", "a"), sortDownloads(albums, DownloadSort.Added, sizes).map { it.albumId })
         assertEquals(listOf("b", "c", "a"), sortDownloads(albums, DownloadSort.Size, sizes).map { it.albumId })

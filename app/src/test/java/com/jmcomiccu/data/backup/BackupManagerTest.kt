@@ -53,7 +53,7 @@ class BackupManagerTest {
 
     private inner class Device {
         val settings = SettingsRepository(Storage())
-        val shelf = BookshelfRepository(NoSource, MemoryTextStore(), scope, clock = { 1_000L }, requestGapMillis = 0L)
+        val shelf = BookshelfRepository({ NoSource }, MemoryTextStore(), scope, clock = { 1_000L }, requestGapMillis = 0L)
         val history = ReadingHistoryRepository(MemoryTextStore(), clock = { 2_000L })
         val taste = TasteRepository(MemoryTextStore(), scope, Dispatchers.Unconfined)
         val readingTime = ReadingTimeRepository(MemoryTextStore(), clock = { 86_400_000L * 20_000 + 43_200_000L }, zone = { ZoneOffset.UTC })

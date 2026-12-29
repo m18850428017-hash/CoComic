@@ -92,8 +92,8 @@ class DownloadRepositoryTest {
     private val index = MemoryTextStore()
 
     private fun repository() = DownloadRepository(
-        source = source,
-        fetcher = fetcher,
+        sourceFor = { source },
+        fetcherFor = { fetcher },
         root = folder.root,
         index = index,
         scope = scope,
@@ -216,8 +216,8 @@ class DownloadRepositoryTest {
     fun waitsWhileTheNetworkIsNotAllowed() = runBlocking {
         val allowed = MutableStateFlow(false)
         val repository = DownloadRepository(
-            source = source,
-            fetcher = fetcher,
+            sourceFor = { source },
+            fetcherFor = { fetcher },
             root = folder.root,
             index = index,
             scope = scope,

@@ -136,9 +136,6 @@ fun AccountSettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
-        item(key = "note") {
-            androidx.compose.foundation.layout.Box(Modifier.height(8.dp))
-        }
     }
     loginFor?.let { id ->
         LoginDialog(onDismiss = { loginFor = null }, sourceId = id)
