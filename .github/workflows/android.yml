@@ -1,4 +1,4 @@
-# CoComic Android 1.2.0-beta2 build (PicACG login fix)
+# CoComic Android 1.2.0-beta3 build (source fixes)
 name: Build Android APK
 
 on:
@@ -61,11 +61,11 @@ jobs:
           set -euo pipefail
           APK="$(find androidApp/build/outputs/apk/release -name '*.apk' | head -n 1)"
           test -f "$APK"
-          cp "$APK" CoComic-android-1.2.0-beta2.apk
-          ls -lh CoComic-android-1.2.0-beta2.apk
+          cp "$APK" CoComic-android-1.2.0-beta3.apk
+          ls -lh CoComic-android-1.2.0-beta3.apk
           if [[ "${{ contains(github.event.head_commit.message, '[release]') }}" == "true" ]]; then
-            gh release view cocomic-android-latest >/dev/null 2>&1 || gh release create cocomic-android-latest --title "CoComic Android latest" --notes "CoComic Android APK (1.2.0-beta2)" --target main
-            gh release upload cocomic-android-latest CoComic-android-1.2.0-beta2.apk --clobber
+            gh release view cocomic-android-latest >/dev/null 2>&1 || gh release create cocomic-android-latest --title "CoComic Android latest" --notes "CoComic Android APK (1.2.0-beta3)" --target main
+            gh release upload cocomic-android-latest CoComic-android-1.2.0-beta3.apk --clobber
           fi
 
       - name: Upload artifact
@@ -73,5 +73,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: CoComic-android-apk
-          path: CoComic-android-1.2.0-beta2.apk
+          path: CoComic-android-1.2.0-beta3.apk
           if-no-files-found: error
