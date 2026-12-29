@@ -3,6 +3,7 @@ package com.jmcomiccu.data.download
 import com.jmcomiccu.comic.ComicChapter
 import com.jmcomiccu.comic.ComicDetail
 import com.jmcomiccu.comic.ComicSource
+import com.jmcomiccu.comic.ExtraImageHosts
 import com.jmcomiccu.comic.Outcome
 import com.jmcomiccu.comic.PicaWebUserAgent
 import com.jmcomiccu.comic.ReaderChapter

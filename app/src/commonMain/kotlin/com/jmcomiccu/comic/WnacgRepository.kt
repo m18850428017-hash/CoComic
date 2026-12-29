@@ -1,5 +1,7 @@
 package com.jmcomiccu.comic
 
+import io.kazusa.jmcomic.core.api.HomePromoteSection
+
 import kotlin.concurrent.Volatile
 
 /** Categories/ranking entries for the Wnacg browse pane. */

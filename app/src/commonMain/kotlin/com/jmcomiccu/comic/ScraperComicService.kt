@@ -113,17 +113,15 @@ abstract class ScraperComicService : ComicService {
     override suspend fun toggleNovelFavorite(novelId: String): Outcome<String> = Outcome.Err("该图源暂不支持轻小说")
     override suspend fun likeArticle(articleId: String): Outcome<String> = Outcome.Err("该图源暂不支持文章")
 
-    protected fun simpleLines(host: String, probe: () -> Long?): Outcome<LineState> {
+    protected fun simpleLines(host: String, probe: () -> Long?): LineState {
         val latency = probe()
-        return Outcome.Ok(
-            LineState(
-                apiManual = null,
-                apiCurrent = host,
-                apiHosts = listOf(LineHost(host, latency, available = latency != null)),
-                shunt = null,
-                shunts = emptyList(),
-                imageCurrent = null,
-            ),
+        return LineState(
+            apiManual = null,
+            apiCurrent = host,
+            apiHosts = listOf(LineHost(host, latency, available = latency != null)),
+            shunt = null,
+            shunts = emptyList(),
+            imageCurrent = null,
         )
     }
 

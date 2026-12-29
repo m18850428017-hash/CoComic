@@ -1,5 +1,7 @@
 package com.jmcomiccu.comic
 
+import io.kazusa.jmcomic.core.api.HomePromoteSection
+
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -80,7 +82,7 @@ class BaozimhRepository(
                 .ifBlank { slug }
             ExtraImageHosts.remember(SourceId.Baozimh, cover)
             ComicCard(id = slug, title = title, author = "", coverUrl = cover, sourceId = SourceId.Baozimh)
-        }.distinctBy { it.id }.filterNot(::blocked)
+        }.distinctBy { it.id }.filterNot(::blocked).toList()
     }
 
     private fun parseJson(body: String): JsonObject =
@@ -182,8 +184,8 @@ class BaozimhRepository(
         if (!res.ok) throw Exception("请求失败（${res.status}）")
         val root = parseJson(res.body)
         val info = root.obj("data")?.obj("info") ?: throw Exception("章节图片数据为空")
-        val imagesObj = info.obj("images")
-        val raw = imagesObj?.get("images") ?: throw Exception("章节图片数据为空")
+        val imagesObj = info.obj("images") ?: throw Exception("章节图片数据为空")
+        val raw = imagesObj.get("images") ?: throw Exception("章节图片数据为空")
         val paths: List<String> = when {
             raw is JsonArray -> raw.mapNotNull { it.text() }
             else -> decodeChapterImages(raw.text() ?: throw Exception("章节图片数据为空"))

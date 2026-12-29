@@ -1,5 +1,7 @@
 package com.jmcomiccu.comic
 
+import io.kazusa.jmcomic.core.api.HomePromoteSection
+
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 

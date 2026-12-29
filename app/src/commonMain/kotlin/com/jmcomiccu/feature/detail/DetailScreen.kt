@@ -350,6 +350,8 @@ private fun DetailContent(
     onTagLongPress: (String) -> Unit,
     placeholderCover: String?,
     staged: Boolean,
+    showFavorite: Boolean = true,
+    showLike: Boolean = true,
 ) {
     var stage by remember { mutableIntStateOf(if (staged) 0 else FullStage) }
     LaunchedEffect(Unit) {
@@ -391,6 +393,8 @@ private fun DetailContent(
                     onFavorite = onFavorite,
                     onLike = onLike,
                     onDownload = onDownload,
+                    showFavorite = showFavorite,
+                    showLike = showLike,
                 )
             }
             if (stage >= 1 && detail.description.isNotEmpty()) {

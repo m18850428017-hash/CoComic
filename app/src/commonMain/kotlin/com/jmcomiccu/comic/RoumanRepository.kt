@@ -1,5 +1,7 @@
 package com.jmcomiccu.comic
 
+import io.kazusa.jmcomic.core.api.HomePromoteSection
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
@@ -215,7 +217,7 @@ class RoumanRepository(
             description = description,
             coverUrl = cover,
             pageCount = null,
-            views = meta["人氣"]?.takeIf { it.isNotBlank() },
+            views = null,
             likes = null,
             commentCount = null,
             tags = tags,
