@@ -99,7 +99,7 @@ class PicaClient(private val prefs: KeyValuePrefs) {
     /** HMAC-SHA256 signature of path+time+nonce+method+apiKey, lowercased, keyed by the fixed PicACG secret. */
     private fun signature(pathWithQuery: String, time: String, nonce: String, method: String): String {
         val message = (pathWithQuery + time + nonce + method + ApiKey).lowercase()
-        return SignatureSecret.encodeUtf8().hmacSha256(message.encodeUtf8()).hex()
+        return message.encodeUtf8().hmacSha256(SignatureSecret.encodeUtf8()).hex()
     }
 
     private fun headers(method: String, pathWithQuery: String, token: String?): Map<String, String> {

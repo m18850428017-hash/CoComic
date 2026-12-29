@@ -361,7 +361,7 @@ class PicaRepository(
             retryOnAuth = false,
         )
         val token = signIn.obj("data")?.str("token")?.trim()?.ifBlank { null }
-            ?: throw PicaException(401, signIn.str("message") ?: "登录失败")
+            ?: throw PicaException(401, "登录失败：接口未返回会话信息，请确认账号格式或稍后重试")
         client.updateToken(token)
         try {
             val profileRoot = client.get("users/profile", retryOnAuth = false)
