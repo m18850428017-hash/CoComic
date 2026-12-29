@@ -33,9 +33,14 @@ class BaozimhRepository(
     val sourceId: SourceId = SourceId.Baozimh
 
     private val baseUrl = "https://baozimh.org"
-    private val apiUrl = "https://v2.apikk.top/api/v2"
+    private val baseHosts = listOf("https://baozimh.org", "https://bzmh.org")
+    private val apiBase = "https://v2.apikk.top/api/v2"
+    private val apiHosts = listOf("https://v2.apikk.top/api/v2", "https://api-get-v3.mgsearcher.com/api/v2")
     private val imageHost = "https://c-nd3-1.6wm.top"
-    private val http = SimpleHttpClient(userAgent = ExtraBrowserUa)
+    private val http get() = ScraperHttp
+    private val detailCache = TimedLruCache<String, ComicDetail>(32, 5 * 60_000L)
+    private val homeCache = TimedLruCache<String, List<HomeSection>>(2, 2 * 60_000L)
+    private val chapterCache = TimedLruCache<String, ReaderChapter>(24, 3 * 60_000L)
 
     private val pageHeaders = mapOf(
         "User-Agent" to ExtraBrowserUa,
@@ -53,10 +58,30 @@ class BaozimhRepository(
         ExtraImageHosts.rememberReferer(SourceId.Baozimh, baseUrl)
     }
 
-    private fun getPage(path: String): String {
-        val url = if (path.startsWith("http")) path else "$baseUrl$path"
-        val res = http.get(url, pageHeaders)
-        if (!res.ok) throw Exception("请求失败（${res.status}）")
+    private suspend fun getPage(path: String): String {
+        val urls = baseHosts.map { if (path.startsWith("http")) path else it + path }
+        val res = http.getResilient(
+            primaryUrl = urls.first(),
+            fallbackUrls = urls.drop(1),
+            headers = pageHeaders,
+            tag = "baozimh-page",
+            attempts = 6,
+        )
+        if (res.status == 404) throw Exception("作品不存在或已下架（404）")
+        if (!res.ok) throw Exception("页面请求失败（${res.status}）")
+        return res.body
+    }
+
+    private suspend fun getApi(path: String, tag: String = "baozimh-api"): String {
+        val urls = apiHosts.map { it + path }
+        val res = http.getResilient(
+            primaryUrl = urls.first(),
+            fallbackUrls = urls.drop(1),
+            headers = apiHeaders,
+            tag = tag,
+            attempts = 6,
+        )
+        if (!res.ok) throw Exception("章节接口请求失败（${res.status}）")
         return res.body
     }
 
@@ -89,10 +114,11 @@ class BaozimhRepository(
         CopyMangaJson.parse(body).obj() ?: throw Exception("服务器返回了无法解析的内容")
 
     override suspend fun homeSections(): Outcome<List<HomeSection>> = runCatchingSource {
+        homeCache.get("home")?.let { return@runCatchingSource it }
         val html = getPage("/")
         val cards = parseCards(html)
         if (cards.isEmpty()) throw Exception("首页解析为空")
-        listOf(
+        val sections = listOf(
             HomeSection(
                 id = "home",
                 title = "推荐",
@@ -108,11 +134,12 @@ class BaozimhRepository(
                 ),
             ),
         )
+        homeCache.put("home", sections)
+        sections
     }
 
     override suspend fun browse(category: String, order: String, time: String, page: Int): Outcome<ComicPage> = runCatchingSource {
         val path = category.ifBlank { "/manga" }.let { if (it.startsWith("/")) it else "/$it" }
-        val url = if (page <= 1) "$baseUrl$path" else "$baseUrl$path/page/$page"
         val html = getPage(if (page <= 1) path else "$path/page/$page")
         val cards = parseCards(html)
         ComicPage(cards, null)
@@ -127,6 +154,7 @@ class BaozimhRepository(
 
     override suspend fun detail(albumId: String): Outcome<ComicDetail> = runCatchingSource {
         val slug = albumId.substringAfterLast('/')
+        detailCache.get(slug)?.let { return@runCatchingSource it }
         val html = getPage("/manga/$slug")
         val mid = Regex("""data-mid="([^"]+)"""").find(html)?.groupValues?.get(1)
             ?: throw Exception("无法获取漫画ID")
@@ -142,8 +170,8 @@ class BaozimhRepository(
         ExtraImageHosts.remember(SourceId.Baozimh, cover)
 
         val chapters = mutableListOf<ComicChapter>()
-        val data = parseJson(http.get("$apiUrl/manga/get?mid=$mid&mode=all&t=${com.jmcomiccu.platform.platformCurrentTimeMillis()}", apiHeaders).body)
-            .obj("data")
+        val apiBody = getApi("/manga/get?mid=$mid&mode=all&t=${com.jmcomiccu.platform.platformCurrentTimeMillis()}")
+        val data = parseJson(apiBody).obj("data")
         val chapterList = data?.arr("chapters").orEmpty()
         chapterList.forEachIndexed { index, el ->
             val ch = el.obj() ?: return@forEachIndexed
@@ -154,7 +182,7 @@ class BaozimhRepository(
         }
         val related = parseCards(html).filterNot { it.id == slug }.take(12)
 
-        ComicDetail(
+        val detail = ComicDetail(
             id = slug,
             title = title,
             authors = emptyList(),
@@ -173,6 +201,8 @@ class BaozimhRepository(
             liked = false,
             sourceId = SourceId.Baozimh,
         )
+        detailCache.put(slug, detail)
+        detail
     }
 
     override suspend fun chapter(chapterId: String): Outcome<ReaderChapter> = runCatchingSource {
@@ -180,9 +210,9 @@ class BaozimhRepository(
         if (parts.size != 2) throw Exception("章节编号无效")
         val mid = parts[0]
         val chId = parts[1]
-        val res = http.get("$apiUrl/chapter/getinfo?m=$mid&c=$chId", apiHeaders)
-        if (!res.ok) throw Exception("请求失败（${res.status}）")
-        val root = parseJson(res.body)
+        chapterCache.get(chapterId)?.let { return@runCatchingSource it }
+        val body = getApi("/chapter/getinfo?m=$mid&c=$chId", tag = "baozimh-chapter")
+        val root = parseJson(body)
         val info = root.obj("data")?.obj("info") ?: throw Exception("章节图片数据为空")
         val imagesObj = info.obj("images") ?: throw Exception("章节图片数据为空")
         val raw = imagesObj.get("images") ?: throw Exception("章节图片数据为空")
@@ -206,18 +236,18 @@ class BaozimhRepository(
         val pages = urls.mapIndexed { index, url ->
             ReaderPage(index, url, extraIdentityPlan(url), headers, SourceId.Baozimh)
         }
-        ReaderChapter(chapterId, pages, SourceId.Baozimh)
+        ReaderChapter(chapterId, pages, SourceId.Baozimh).also { chapterCache.put(chapterId, it) }
     }
 
     override suspend fun hotTags(): Outcome<List<String>> = Outcome.Ok(emptyList())
 
     override suspend fun lines(): Outcome<LineState> = runCatchingSource {
-        http.get("$baseUrl/")
+        getPage("/")
         simpleLines("baozimh.org", { 0L })
     }
 
     override suspend fun probeApiHosts(): List<LineProbe> =
-        listOf(LineProbe("baozimh.org", timedProbe { http.get("$baseUrl/") }))
+        baseHosts.map { host -> LineProbe(host.toHttpUrlHost(), timedProbe { http.get("$host/", pageHeaders, tag = "baozimh-probe") }) }
 
     private fun decodeChapterImages(input: String): List<String> {
         val prefix = "J7r"

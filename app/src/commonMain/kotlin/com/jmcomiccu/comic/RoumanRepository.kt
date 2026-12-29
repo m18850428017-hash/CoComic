@@ -1,6 +1,7 @@
 package com.jmcomiccu.comic
 
 import io.kazusa.jmcomic.core.api.HomePromoteSection
+import io.kazusa.jmcomic.core.crypto.JmxHash
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,7 +32,10 @@ class RoumanRepository(
     private var baseUrl: String = fallbackHosts.first()
     @Volatile
     private var domainLoaded: Boolean = false
-    private val http = SimpleHttpClient(userAgent = ExtraBrowserUa)
+    private val http get() = ScraperHttp
+    private val homeCache = TimedLruCache<String, List<HomeSection>>(2, 2 * 60_000L)
+    private val detailCache = TimedLruCache<String, ComicDetail>(32, 5 * 60_000L)
+    private val chapterCache = TimedLruCache<String, ReaderChapter>(24, 3 * 60_000L)
     private val headers = mapOf(
         "User-Agent" to ExtraBrowserUa,
         "Accept-Language" to "zh-CN,zh;q=0.9",
@@ -41,9 +45,14 @@ class RoumanRepository(
         ExtraImageHosts.rememberReferer(SourceId.Rouman, baseUrl)
     }
 
-    private fun discoverDomain() {
+    private suspend fun discoverDomain() {
         try {
-            val res = http.get(addressUrl, headers + ("Referer" to "https://rou.pub/"))
+            val res = http.getResilient(
+                primaryUrl = addressUrl,
+                headers = headers + ("Referer" to "https://rou.pub/"),
+                tag = "rouman-domain",
+                attempts = 3,
+            )
             if (res.ok) {
                 val hosts = Regex("""https?://[A-Za-z0-9.-]+""").findAll(res.body)
                     .map { it.value.trimEnd('/') }
@@ -65,34 +74,28 @@ class RoumanRepository(
         }
     }
 
-    private fun fetch(path: String): String {
+    private suspend fun fetch(path: String): String {
         if (!domainLoaded) {
             domainLoaded = true
             discoverDomain()
         }
-        var lastError: Exception? = null
-        fun tryHosts(): String? {
-            val candidates = (listOf(baseUrl) + fallbackHosts + extraHosts).distinct()
-            for (host in candidates) {
-                try {
-                    val res = http.get(host + path, headers)
-                    if (!res.ok) throw Exception("请求失败（${res.status}）")
-                    if (host != baseUrl) {
-                        baseUrl = host
-                        ExtraImageHosts.rememberReferer(SourceId.Rouman, baseUrl)
-                    }
-                    return res.body
-                } catch (error: Exception) {
-                    lastError = error
-                }
-            }
-            return null
+        val candidates = (listOf(baseUrl) + fallbackHosts + extraHosts).distinct()
+        val urls = candidates.map { it + path }
+        val res = http.getResilient(
+            primaryUrl = urls.first(),
+            fallbackUrls = urls.drop(1),
+            headers = headers,
+            tag = "rouman",
+            attempts = 5,
+        )
+        if (res.status == 404) throw Exception("作品不存在或已下架（404）")
+        if (!res.ok) throw Exception("请求失败（${res.status}）")
+        val workedHost = candidates.firstOrNull { res.url.startsWith("$it/") }
+        if (workedHost != null && workedHost != baseUrl) {
+            baseUrl = workedHost
+            ExtraImageHosts.rememberReferer(SourceId.Rouman, baseUrl)
         }
-        tryHosts()?.let { return it }
-        // Domain may have rotated; refresh address page once and retry.
-        discoverDomain()
-        tryHosts()?.let { return it }
-        throw lastError ?: Exception("请求失败")
+        return res.body
     }
 
     private val extraHosts = mutableListOf<String>()
@@ -129,9 +132,10 @@ class RoumanRepository(
     }
 
     override suspend fun homeSections(): Outcome<List<HomeSection>> = runCatchingSource {
+        homeCache.get("home")?.let { return@runCatchingSource it }
         val cards = parseCards(fetch("/books"))
         if (cards.isEmpty()) throw Exception("首页解析为空")
-        listOf(
+        val sections = listOf(
             HomeSection(
                 id = "home",
                 title = "全部漫画",
@@ -147,6 +151,8 @@ class RoumanRepository(
                 ),
             ),
         )
+        homeCache.put("home", sections)
+        sections
     }
 
     override suspend fun browse(category: String, order: String, time: String, page: Int): Outcome<ComicPage> = runCatchingSource {
@@ -167,6 +173,7 @@ class RoumanRepository(
 
     override suspend fun detail(albumId: String): Outcome<ComicDetail> = runCatchingSource {
         val id = albumId.substringAfterLast('/')
+        detailCache.get(id)?.let { return@runCatchingSource it }
         val html = fetch("/books/$id")
         val title = Regex("""(?is)<h1[^>]*>(.*?)</h1>""").find(html)?.let { htmlText(it.groupValues[1]) }
             ?.ifBlank { null }
@@ -210,7 +217,7 @@ class RoumanRepository(
         }.ifEmpty { listOf(ComicChapter(id = "$id/0", number = 1, name = "开始阅读")) }
         val related = parseCards(html).filterNot { it.id == id }.take(12)
 
-        ComicDetail(
+        val detail = ComicDetail(
             id = id,
             title = title,
             authors = authors,
@@ -229,11 +236,14 @@ class RoumanRepository(
             liked = false,
             sourceId = SourceId.Rouman,
         )
+        detailCache.put(id, detail)
+        detail
     }
 
     override suspend fun chapter(chapterId: String): Outcome<ReaderChapter> = runCatchingSource {
         val parts = chapterId.split("/", limit = 2)
         if (parts.size != 2) throw Exception("章节编号无效")
+        chapterCache.get(chapterId)?.let { return@runCatchingSource it }
         val bookId = parts[0]
         val index = parts[1]
         val html = fetch("/books/$bookId/$index").replace("\\/", "/")
@@ -260,9 +270,25 @@ class RoumanRepository(
         urls.forEach { ExtraImageHosts.remember(SourceId.Rouman, it) }
         val imageHeaders = ExtraImageHosts.headersFor(SourceId.Rouman)
         val pages = urls.mapIndexed { i, url ->
-            ReaderPage(i, url, extraIdentityPlan(url), imageHeaders, SourceId.Rouman)
+            ReaderPage(i, url, extraIdentityPlan(url, roumanSegmentCount(url)), imageHeaders, SourceId.Rouman)
         }
-        ReaderChapter(chapterId, pages, SourceId.Rouman)
+        ReaderChapter(chapterId, pages, SourceId.Rouman).also { chapterCache.put(chapterId, it) }
+    }
+
+    /** Rouman images with /sr:1/ are band-scrambled; the site derives the band count from MD5 of the decoded path. */
+    private fun roumanSegmentCount(url: String): Int {
+        if (!url.contains("/sr:1/")) return 1
+        val path = url.substringBefore('?').substringBefore('#')
+        val last = path.substringAfterLast('/')
+        if (last.isBlank()) return 1
+        val token = last.substringBeforeLast('.')
+        if (token.isBlank()) return 1
+        val bytes = decodeAnyBase64(token) ?: return 1
+        val raw = runCatching { bytes.decodeToString() }.getOrNull() ?: return 1
+        if (!raw.startsWith("s3://")) return 1
+        val md5 = JmxHash.md5Hex(raw)
+        val value = md5.takeLast(2).toIntOrNull(16) ?: return 1
+        return value % 10 + 5
     }
 
     override suspend fun lines(): Outcome<LineState> = runCatchingSource {
@@ -272,7 +298,7 @@ class RoumanRepository(
 
     override suspend fun probeApiHosts(): List<LineProbe> =
         (listOf(baseUrl) + fallbackHosts).distinct().map { host ->
-            LineProbe(host.toHttpUrlHost(), timedProbe { http.get("$host/books", headers) })
+            LineProbe(host.toHttpUrlHost(), timedProbe { http.get("$host/books", headers, tag = "rouman-probe") })
         }
 
     override fun useApiHost(host: String?): Outcome<Unit> {

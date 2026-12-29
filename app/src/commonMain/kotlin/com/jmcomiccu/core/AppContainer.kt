@@ -22,6 +22,7 @@ import com.jmcomiccu.comic.LineSource
 import com.jmcomiccu.comic.MemberSource
 import com.jmcomiccu.comic.PicaClient
 import com.jmcomiccu.comic.PicaRepository
+import com.jmcomiccu.comic.ScraperImageHttp
 import com.jmcomiccu.comic.SourceCapabilities
 import com.jmcomiccu.comic.SourceEntry
 import com.jmcomiccu.comic.SourceId
@@ -321,6 +322,7 @@ class AppContainer(context: AppContext) {
                 when (id) {
                     SourceId.Jm -> HttpPageFetcher { jmCore.imageHttpClient }
                     SourceId.Pica -> HttpPageFetcher { picaClient.httpClient }
+                    SourceId.Baozimh, SourceId.Wnacg, SourceId.Hipmh, SourceId.Rouman -> HttpPageFetcher { ScraperImageHttp }
                     else -> HttpPageFetcher { copyClient.httpClient }
                 }
             },

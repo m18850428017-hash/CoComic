@@ -14,8 +14,8 @@ android {
         applicationId = "com.copycu"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.2.0-beta2"
+        versionCode = 14
+        versionName = "1.2.0-beta3"
     }
 
     signingConfigs {

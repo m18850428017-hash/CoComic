@@ -34,6 +34,7 @@ fun buildImageLoader(container: AppContainer, cacheDir: Path): ImageLoader =
                     when {
                         isJmImageUrl(url) -> container.jmCore.imageHttpClient
                         isPicaImageUrl(url) -> container.picaClient.httpClient
+                        isExtraImageUrl(url) -> ScraperImageHttp
                         else -> container.copyClient.httpClient
                     }
                 },

@@ -4,6 +4,9 @@ import io.kazusa.jmcomic.core.api.HomePromoteSection
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /** Categories for the Hipmh browse pane; values are API query fragments. */
 val HipmhBrowseTabs: List<Pair<String, String>> = listOf(
@@ -37,7 +40,10 @@ class HipmhRepository(
     private val imgHostLine1 = "https://hip-tx-1.s3imgs.top"
     private val imgHostLine2 = "https://hip-cf-1.s3imgs.top"
     private val imgHostLine1s = "https://hip-tx-s1.s3imgs.top"
-    private val http = SimpleHttpClient(userAgent = ExtraBrowserUa)
+    private val http get() = ScraperHttp
+    private val homeCache = TimedLruCache<String, List<HomeSection>>(2, 2 * 60_000L)
+    private val detailCache = TimedLruCache<String, ComicDetail>(40, 5 * 60_000L)
+    private val chapterCache = TimedLruCache<String, ReaderChapter>(24, 3 * 60_000L)
 
     private val htmlHeaders = mapOf(
         "User-Agent" to ExtraBrowserUa,
@@ -126,11 +132,18 @@ class HipmhRepository(
         data.arr(listKey).orEmpty().mapNotNull { it.obj()?.let(::cardFromJson) }
 
     override suspend fun homeSections(): Outcome<List<HomeSection>> = runCatchingSource {
-        val res = http.get("$mainHost/", htmlHeaders)
+        homeCache.get("home")?.let { return@runCatchingSource it }
+        val res = http.getResilient(
+            "$apiHost/v1/mangas?page=1&per_page=30&sort=updated",
+            headers = apiHeaders,
+            tag = "hipmh-home",
+            attempts = 4,
+        )
         if (!res.ok) throw Exception("请求失败（${res.status}）")
-        val cards = parseHtmlCards(res.body)
+        val data = pageJson(res.body).obj("data") ?: throw Exception("首页数据为空")
+        val cards = apiCardsFrom(data, "items")
         if (cards.isEmpty()) throw Exception("首页解析为空")
-        listOf(
+        val sections = listOf(
             HomeSection(
                 id = "home",
                 title = "首页",
@@ -146,6 +159,8 @@ class HipmhRepository(
                 ),
             ),
         )
+        homeCache.put("home", sections)
+        sections
     }
 
     override suspend fun browse(category: String, order: String, time: String, page: Int): Outcome<ComicPage> = runCatchingSource {
@@ -159,7 +174,7 @@ class HipmhRepository(
             val extra = category.trim()
             if (extra.isNotEmpty()) append('&').append(extra)
         }
-        val res = http.get("$apiHost/v1/mangas?$query", apiHeaders)
+        val res = http.getResilient("$apiHost/v1/mangas?$query", headers = apiHeaders, tag = "hipmh-browse", attempts = 4)
         if (!res.ok) throw Exception("请求失败（${res.status}）")
         val data = pageJson(res.body).obj("data") ?: throw Exception("列表数据为空")
         ComicPage(apiCardsFrom(data, "items"), data.int("total"))
@@ -168,7 +183,12 @@ class HipmhRepository(
     override suspend fun search(query: String, order: String, page: Int): Outcome<ComicPage> = runCatchingSource {
         val q = query.trim()
         if (q.isEmpty()) return@runCatchingSource ComicPage(emptyList(), 0)
-        val res = http.get("$apiHost/v1/search?q=${percentEncodeValue(q)}&page=$page&page_size=20", apiHeaders)
+        val res = http.getResilient(
+            "$apiHost/v1/search?q=${percentEncodeValue(q)}&page=$page&page_size=20",
+            headers = apiHeaders,
+            tag = "hipmh-search",
+            attempts = 4,
+        )
         if (!res.ok) throw Exception("请求失败（${res.status}）")
         val data = pageJson(res.body).obj("data") ?: throw Exception("搜索数据为空")
         val total = data.int("total") ?: data.int("total_pages")?.times(20)
@@ -177,7 +197,14 @@ class HipmhRepository(
 
     override suspend fun detail(albumId: String): Outcome<ComicDetail> = runCatchingSource {
         val id = albumId.substringAfterLast('/')
-        val res = http.get("$mainHost/works/$id", htmlHeaders)
+        detailCache.get(id)?.let { return@runCatchingSource it }
+        val res = http.getResilient(
+            "$mainHost/works/$id",
+            headers = htmlHeaders,
+            tag = "hipmh-detail",
+            attempts = 4,
+        )
+        if (res.status == 404) throw Exception("作品不存在或已下架（404）")
         if (!res.ok) throw Exception("请求失败（${res.status}）")
         val html = res.body
         val configTag = Regex("""(?is)<div\b[^>]*id="chapters-config"[^>]*>""").find(html)?.value
@@ -197,16 +224,22 @@ class HipmhRepository(
         val tags = Regex("""(?is)<a\b[^>]*href="/(?:genre|tag)/[^"]*"[^>]*>(.*?)</a>""").findAll(html)
             .map { htmlText(it.groupValues[1]) }.filter { it.isNotBlank() }.toList().distinct()
 
+        val firstPage = fetchChapterPage(mid, 1)
+        val totalPages = firstPage.first
+        val pageItems = mutableListOf<Pair<Int, List<JsonObject>>>()
+        pageItems.add(1 to firstPage.second)
+        if (totalPages > 1) {
+            val remaining = (2..minOf(totalPages, 60)).toList()
+            for (chunk in remaining.chunked(4)) {
+                val results = coroutineScope {
+                    chunk.map { page -> async { page to fetchChapterPage(mid, page).second } }.awaitAll()
+                }
+                pageItems.addAll(results)
+            }
+        }
         val chapters = mutableListOf<ComicChapter>()
-        var page = 1
-        var totalPages = 1
-        while (page <= totalPages && page <= 60) {
-            val cr = http.get("$apiHost/v1/manga/chapters?mid=${percentEncodeValue(mid)}&page=$page&per_page=50&order=asc", apiHeaders)
-            if (!cr.ok) throw Exception("章节请求失败（${cr.status}）")
-            val data = pageJson(cr.body).obj("data") ?: break
-            val items = data.arr("items").orEmpty()
-            items.forEachIndexed { idx, el ->
-                val obj = el.obj() ?: return@forEachIndexed
+        pageItems.forEach { (page, items) ->
+            items.forEachIndexed { idx, obj ->
                 val hid = obj.str("hid")?.trim().orEmpty()
                 if (hid.isEmpty()) return@forEachIndexed
                 val num = obj.int("chapter_number") ?: ((page - 1) * 50 + idx + 1)
@@ -215,13 +248,10 @@ class HipmhRepository(
                 else if (!name.startsWith(num.toString())) name = "第${num}话 $name"
                 chapters.add(ComicChapter(id = hid, number = num, name = name))
             }
-            totalPages = data.int("total_pages") ?: page
-            if (items.isEmpty()) break
-            page++
         }
         if (chapters.isEmpty()) throw Exception("该作品暂无章节")
 
-        ComicDetail(
+        val detail = ComicDetail(
             id = id,
             title = title,
             authors = authors,
@@ -240,12 +270,33 @@ class HipmhRepository(
             liked = false,
             sourceId = SourceId.Hipmh,
         )
+        detailCache.put(id, detail)
+        detail
+    }
+
+    private suspend fun fetchChapterPage(mid: String, page: Int): Pair<Int, List<JsonObject>> {
+        val res = http.getResilient(
+            "$apiHost/v1/manga/chapters?mid=${percentEncodeValue(mid)}&page=$page&per_page=50&order=asc",
+            headers = apiHeaders,
+            tag = "hipmh-chapters",
+            attempts = 4,
+        )
+        if (!res.ok) throw Exception("章节请求失败（${res.status}）")
+        val data = pageJson(res.body).obj("data") ?: throw Exception("章节数据为空")
+        val items = data.arr("items").orEmpty().mapNotNull { it.obj() }
+        return (data.int("total_pages") ?: page) to items
     }
 
     override suspend fun chapter(chapterId: String): Outcome<ReaderChapter> = runCatchingSource {
         val apiHid = toApiHid(chapterId)
         if (apiHid.isEmpty()) throw Exception("章节编号无效")
-        val res = http.get("$apiHost/v2/chapter?hid=${percentEncodeValue(apiHid)}", apiHeaders)
+        chapterCache.get(chapterId)?.let { return@runCatchingSource it }
+        val res = http.getResilient(
+            "$apiHost/v2/chapter?hid=${percentEncodeValue(apiHid)}",
+            headers = apiHeaders,
+            tag = "hipmh-chapter",
+            attempts = 4,
+        )
         if (res.status == 404 || res.status == 410) throw Exception("该章节已失效")
         if (!res.ok) throw Exception("请求失败（${res.status}）")
         val data = pageJson(res.body).obj("data") ?: throw Exception("章节图片数据为空")
@@ -270,22 +321,22 @@ class HipmhRepository(
         val pages = urls.mapIndexed { index, url ->
             ReaderPage(index, url, extraIdentityPlan(url), headers, SourceId.Hipmh)
         }
-        ReaderChapter(chapterId, pages, SourceId.Hipmh)
+        ReaderChapter(chapterId, pages, SourceId.Hipmh).also { chapterCache.put(chapterId, it) }
     }
 
     override suspend fun lines(): Outcome<LineState> = runCatchingSource {
-        val res = http.get("$mainHost/", htmlHeaders)
+        val res = http.getResilient("$mainHost/", headers = htmlHeaders, tag = "hipmh-lines", attempts = 3)
         if (!res.ok) throw Exception("请求失败（${res.status}）")
         simpleLines("m.hipmh.com", { 0L })
     }
 
     override suspend fun probeApiHosts(): List<LineProbe> =
-        listOf(LineProbe("m.hipmh.com", timedProbe { http.get("$mainHost/", htmlHeaders) }))
+        listOf(LineProbe("m.hipmh.com", timedProbe { http.get("$mainHost/", htmlHeaders, tag = "hipmh-probe") }))
 
     private fun imageHostFor(line: Int?): String = when (line) {
-        2 -> imgHostLine2
         9 -> imgHostLine1s
-        else -> imgHostLine1
+        // Both hip-cf-1 and hip-tx-1 serve the same paths; the image interceptor fails over between them.
+        else -> imgHostLine2
     }
 
     private fun toApiHid(epId: String): String {

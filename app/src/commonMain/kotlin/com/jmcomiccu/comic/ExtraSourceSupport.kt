@@ -1,9 +1,13 @@
 package com.jmcomiccu.comic
 
+import com.jmcomiccu.data.DetailedLog
 import com.jmcomiccu.platform.KeyValuePrefs
+import com.jmcomiccu.platform.platformCurrentTimeMillis
 import com.jmcomiccu.platform.RuntimeProxyScope
 import com.jmcomiccu.platform.TimeUnit
 import com.jmcomiccu.platform.platformSync
+import io.kazusa.jmcomic.core.crypto.JmxHash
+import kotlinx.coroutines.delay
 import io.kazusa.jmcomic.core.image.ImagePlan
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -11,9 +15,12 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+
+internal fun isExtraImageUrl(url: String): Boolean = ExtraImageHosts.sourceFor(url) != null
 
 internal const val ExtraBrowserUa =
     "Mozilla/5.0 (Linux; Android 13; SM-S9080) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
@@ -151,13 +158,27 @@ internal class SimpleHttpClient(
         }
     }
 
-    fun get(url: String, headers: Map<String, String> = emptyMap()): SimpleResponse {
+    fun get(url: String, headers: Map<String, String> = emptyMap(), tag: String = "scraper"): SimpleResponse {
         val builder = Request.Builder().url(url).get()
         headers.forEach { (k, v) -> builder.header(k, v) }
-        return execute(builder)
+        val started = platformCurrentTimeMillis()
+        DetailedLog.log("HTTP", "REQ [$tag] GET $url")
+        return try {
+            val response = execute(builder)
+            val elapsed = platformCurrentTimeMillis() - started
+            DetailedLog.log(
+                "HTTP",
+                "RES [$tag] ${response.status} ${elapsed}ms $url body=${response.body.replace('\n', ' ').take(320)}",
+            )
+            response
+        } catch (error: Exception) {
+            val elapsed = platformCurrentTimeMillis() - started
+            DetailedLog.log("HTTP", "ERR [$tag] ${elapsed}ms $url ${error.message.orEmpty().take(160)}")
+            throw error
+        }
     }
 
-    fun postForm(url: String, form: String, headers: Map<String, String> = emptyMap()): SimpleResponse {
+    fun postForm(url: String, form: String, headers: Map<String, String> = emptyMap(), tag: String = "scraper"): SimpleResponse {
         val builder = Request.Builder()
             .url(url)
             .post(form.toRequestBody("application/x-www-form-urlencoded; charset=UTF-8".toMediaType()))
@@ -165,7 +186,7 @@ internal class SimpleHttpClient(
         return execute(builder)
     }
 
-    fun postJson(url: String, json: String, headers: Map<String, String> = emptyMap()): SimpleResponse {
+    fun postJson(url: String, json: String, headers: Map<String, String> = emptyMap(), tag: String = "scraper"): SimpleResponse {
         val builder = Request.Builder()
             .url(url)
             .post(json.toRequestBody("application/json; charset=UTF-8".toMediaType()))
@@ -227,9 +248,10 @@ internal fun cleanAbsoluteUrl(raw: String?): String? {
     }
 }
 
-internal fun extraIdentityPlan(url: String): ImagePlan {
+internal fun extraIdentityPlan(url: String, segmentCount: Int = 1): ImagePlan {
     val filename = url.substringAfterLast('/').substringBefore('?')
     val extension = filename.substringAfterLast('.', "").takeIf { it.isNotBlank() }
+    val gif = extension.equals("gif", ignoreCase = true)
     return ImagePlan(
         sourceUrl = url,
         albumId = 0,
@@ -237,10 +259,136 @@ internal fun extraIdentityPlan(url: String): ImagePlan {
         filename = filename.ifBlank { "page.jpg" },
         extension = extension,
         displayFilename = filename.ifBlank { "page" },
-        isGif = extension.equals("gif", ignoreCase = true),
-        segmentCount = 1,
-        cacheKey = url.hashCode().toString(),
+        isGif = gif,
+        segmentCount = if (gif) 0 else segmentCount.coerceAtLeast(1),
+        cacheKey = JmxHash.md5Hex(url),
     )
+}
+
+/** Shared HTTP client for the four scraper sources (connection/TLS reuse). */
+internal val ScraperHttp: SimpleHttpClient by lazy { SimpleHttpClient(userAgent = ExtraBrowserUa) }
+
+/**
+ * GET with retries and optional alternate URLs. The primary URL is tried first, then
+ * fallbacks are cycled on connection resets/timeouts/retryable status codes.
+ */
+internal suspend fun SimpleHttpClient.getResilient(
+    primaryUrl: String,
+    fallbackUrls: List<String> = emptyList(),
+    headers: Map<String, String> = emptyMap(),
+    tag: String = "scraper",
+    attempts: Int = 4,
+): SimpleResponse {
+    val candidates = (listOf(primaryUrl) + fallbackUrls).distinct().filter { it.isNotBlank() }
+    if (candidates.isEmpty()) throw Exception("请求地址为空")
+    var lastError: Exception? = null
+    var lastResponse: SimpleResponse? = null
+    for (attempt in 0 until attempts.coerceAtLeast(1)) {
+        val url = candidates[attempt % candidates.size]
+        try {
+            val response = withContext(Dispatchers.Default) { get(url, headers, tag) }
+            lastResponse = response
+            if (response.ok || (response.status in 400..499 && response.status != 429)) return response
+            lastError = Exception("请求失败（${response.status}）")
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            lastError = error
+        }
+        if (attempt < attempts - 1) {
+            val wait = 180L * (attempt + 1)
+            DetailedLog.log("HTTP", "RETRY [$tag] attempt=${attempt + 2} wait=${wait}ms ${lastError?.message.orEmpty().take(120)}")
+            delay(wait)
+        }
+    }
+    lastResponse?.let { return it }
+    throw lastError ?: Exception("请求失败")
+}
+
+/** Small TTL LRU cache used by the scraper sources for home/detail responses. */
+internal class TimedLruCache<K : Any, V : Any>(
+    private val maxEntries: Int,
+    private val ttlMillis: Long,
+    private val clock: () -> Long = { platformCurrentTimeMillis() },
+) {
+    private val lock = Any()
+    private val entries = LinkedHashMap<K, Pair<Long, V>>()
+
+    fun get(key: K): V? = platformSync(lock) {
+        val entry = entries[key]
+        if (entry != null && clock() - entry.first <= ttlMillis) entry.second else {
+            if (entry != null) entries.remove(key)
+            null
+        }
+    }
+
+    fun put(key: K, value: V) {
+        platformSync(lock) {
+            entries.remove(key)
+            entries[key] = clock() to value
+            while (entries.size > maxEntries) {
+                val oldest = entries.keys.firstOrNull() ?: break
+                entries.remove(oldest)
+            }
+        }
+    }
+}
+
+/**
+ * Image client for the scraper sources with retry and Hipmh CDN host failover.
+ * Hipmh images are served by both hip-cf-1 and hip-tx-1 with interchangeable paths.
+ */
+internal val ScraperImageHttp: OkHttpClient by lazy {
+    OkHttpClient.Builder()
+        .connectTimeout(6, TimeUnit.SECONDS)
+        .readTimeout(14, TimeUnit.SECONDS)
+        .writeTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(22, TimeUnit.SECONDS)
+        .proxyScope(RuntimeProxyScope.ZSite)
+        .addInterceptor(object : Interceptor {
+            override fun intercept(chain: Interceptor.Chain): Response {
+                val request = chain.request()
+                val original = request.url.toString()
+                val candidates = imageCandidateUrls(original)
+                var lastError: Exception? = null
+                for ((index, candidate) in candidates.withIndex()) {
+                    try {
+                        val next = if (candidate == original) request else request.newBuilder().url(candidate).build()
+                        val response = chain.proceed(next)
+                        if (response.isSuccessful) return response
+                        if (response.code !in setOf(429, 500, 502, 503, 504)) return response
+                        response.close()
+                        lastError = Exception("图片请求失败（${response.code}）")
+                    } catch (error: Exception) {
+                        lastError = error
+                    }
+                    if (index < candidates.lastIndex) {
+                        DetailedLog.log("HTTP", "RETRY [image] attempt=${index + 2} ${lastError?.message.orEmpty().take(100)}")
+                    }
+                }
+                throw lastError ?: Exception("图片请求失败")
+            }
+        })
+        .build()
+}
+
+private fun imageCandidateUrls(url: String): List<String> {
+    val httpsPrefix = "https://"
+    if (!url.startsWith(httpsPrefix)) return listOf(url, url, url)
+    val rest = url.removePrefix(httpsPrefix)
+    val host = rest.substringBefore('/')
+    val path = rest.substringAfter('/', "")
+    val alternate = when (host) {
+        "hip-cf-1.s3imgs.top" -> "hip-tx-1.s3imgs.top"
+        "hip-tx-1.s3imgs.top" -> "hip-cf-1.s3imgs.top"
+        else -> null
+    }
+    if (alternate != null && path.isNotEmpty()) {
+        val second = "https://$alternate/$path"
+        val third = "https://$alternate/$path"
+        return listOf(url, second, url, third)
+    }
+    return listOf(url, url, url)
 }
 
 internal fun extraCall(block: () -> Unit) {

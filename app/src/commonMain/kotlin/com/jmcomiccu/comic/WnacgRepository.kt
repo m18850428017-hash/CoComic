@@ -30,7 +30,10 @@ class WnacgRepository(
     private val hosts = listOf("https://www.wnacg.com", "https://www.wn001.cfd", "https://www.wn002.cfd", "https://www.wnacg.ru")
     @Volatile
     private var baseUrl: String = hosts.first()
-    private val http = SimpleHttpClient(userAgent = ExtraBrowserUa, cookiePrefs = null)
+    private val http get() = ScraperHttp
+    private val homeCache = TimedLruCache<String, List<HomeSection>>(2, 2 * 60_000L)
+    private val detailCache = TimedLruCache<String, ComicDetail>(32, 5 * 60_000L)
+    private val chapterCache = TimedLruCache<String, ReaderChapter>(24, 3 * 60_000L)
 
     private val headers = mapOf(
         "User-Agent" to ExtraBrowserUa,
@@ -45,23 +48,24 @@ class WnacgRepository(
         ExtraImageHosts.remember(SourceId.Wnacg, url)
     }
 
-    private fun fetch(path: String): String {
-        var lastError: Exception? = null
+    private suspend fun fetch(path: String): String {
         val ordered = listOf(baseUrl) + hosts.filterNot { it == baseUrl }
-        for (host in ordered) {
-            try {
-                val res = http.get(host + path, headers)
-                if (!res.ok) throw Exception("请求失败（${res.status}）")
-                if (host != baseUrl) {
-                    baseUrl = host
-                    ExtraImageHosts.rememberReferer(SourceId.Wnacg, baseUrl)
-                }
-                return res.body
-            } catch (error: Exception) {
-                lastError = error
-            }
+        val urls = ordered.map { it + path }
+        val res = http.getResilient(
+            primaryUrl = urls.first(),
+            fallbackUrls = urls.drop(1),
+            headers = headers,
+            tag = "wnacg",
+            attempts = 5,
+        )
+        if (res.status == 404) throw Exception("作品不存在或已下架（404）")
+        if (!res.ok) throw Exception("请求失败（${res.status}）")
+        val workedHost = hosts.firstOrNull { res.url.startsWith("$it/") }
+        if (workedHost != null && workedHost != baseUrl) {
+            baseUrl = workedHost
+            ExtraImageHosts.rememberReferer(SourceId.Wnacg, baseUrl)
         }
-        throw lastError ?: Exception("请求失败")
+        return res.body
     }
 
     private fun blocked(card: ComicCard): Boolean {
@@ -105,9 +109,10 @@ class WnacgRepository(
     }
 
     override suspend fun homeSections(): Outcome<List<HomeSection>> = runCatchingSource {
+        homeCache.get("home")?.let { return@runCatchingSource it }
         val cards = parseCards(fetch("/"))
         if (cards.isEmpty()) throw Exception("首页解析为空")
-        listOf(
+        val sections = listOf(
             HomeSection(
                 id = "home",
                 title = "首页",
@@ -123,6 +128,8 @@ class WnacgRepository(
                 ),
             ),
         )
+        homeCache.put("home", sections)
+        sections
     }
 
     override suspend fun browse(category: String, order: String, time: String, page: Int): Outcome<ComicPage> = runCatchingSource {
@@ -157,6 +164,7 @@ class WnacgRepository(
 
     override suspend fun detail(albumId: String): Outcome<ComicDetail> = runCatchingSource {
         val id = albumId.substringAfterLast('-').ifBlank { albumId }
+        detailCache.get(id)?.let { return@runCatchingSource it }
         val html = fetch("/photos-index-page-1-aid-$id.html?order=asc&mode=list")
         val title = Regex("""(?is)<div[^>]*class="userwrap"[^>]*>\s*<h2[^>]*>(.*?)</h2>""").find(html)
             ?.let { htmlText(it.groupValues[1]) }
@@ -208,7 +216,7 @@ class WnacgRepository(
             pageLabel.takeIf { it.isNotBlank() }?.let { "页数：$it" },
         )
 
-        ComicDetail(
+        val detail = ComicDetail(
             id = id,
             title = title,
             authors = listOfNotNull(uploader.takeIf { it.isNotBlank() }),
@@ -227,9 +235,12 @@ class WnacgRepository(
             liked = false,
             sourceId = SourceId.Wnacg,
         )
+        detailCache.put(id, detail)
+        detail
     }
 
     override suspend fun chapter(chapterId: String): Outcome<ReaderChapter> = runCatchingSource {
+        chapterCache.get(chapterId)?.let { return@runCatchingSource it }
         val html = fetch("/photos-gallery-aid-$chapterId.html")
         val urls = Regex("""//[^"\s<>\\]+/[^"\s<>\\]+\.[^"\s<>\\]+""").findAll(html)
             .map { it.value.trimEnd('\\', '"', '\'') }
@@ -247,7 +258,7 @@ class WnacgRepository(
         val pages = urls.mapIndexed { index, url ->
             ReaderPage(index, url, extraIdentityPlan(url), imageHeaders, SourceId.Wnacg)
         }
-        ReaderChapter(chapterId, pages, SourceId.Wnacg)
+        ReaderChapter(chapterId, pages, SourceId.Wnacg).also { chapterCache.put(chapterId, it) }
     }
 
     override suspend fun lines(): Outcome<LineState> = runCatchingSource {
@@ -256,7 +267,7 @@ class WnacgRepository(
     }
 
     override suspend fun probeApiHosts(): List<LineProbe> =
-        hosts.map { host -> LineProbe(host.toHttpUrlHost(), timedProbe { http.get("$host/", headers) }) }
+        hosts.map { host -> LineProbe(host.toHttpUrlHost(), timedProbe { http.get("$host/", headers, tag = "wnacg-probe") }) }
 
     override fun useApiHost(host: String?): Outcome<Unit> {
         if (host == null || host.isBlank()) {
