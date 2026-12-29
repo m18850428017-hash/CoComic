@@ -34,6 +34,9 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okio.Buffer
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import okio.buffer
 import okio.use
 
 /** Request headers of album covers. */
@@ -142,6 +145,32 @@ private class FullSizeDecoderFactory(private val url: String) : Decoder.Factory 
 
     override fun equals(other: Any?): Boolean = other is FullSizeDecoderFactory && other.url == url
     override fun hashCode(): Int = url.hashCode()
+}
+
+/** Reads local file:// reader pages and covers. */
+class LocalFileFetcher(private val path: String) : Fetcher {
+    override suspend fun fetch(): FetchResult? = withContext(Dispatchers.Default) {
+        runCatching {
+            val file = path.toPath()
+            val bytes = FileSystem.SYSTEM.source(file).buffer().use { it.readByteArray() }
+            SourceFetchResult(
+                source = ImageSource(
+                    source = Buffer().apply { write(bytes) },
+                    fileSystem = FileSystem.SYSTEM,
+                ),
+                mimeType = null,
+                dataSource = DataSource.DISK,
+            )
+        }.getOrNull()
+    }
+
+    class Factory : Fetcher.Factory<Uri> {
+        override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
+            val value = data.toString()
+            if (!value.startsWith("file://")) return null
+            return LocalFileFetcher(value.removePrefix("file://"))
+        }
+    }
 }
 
 /** Fetches http(s) images through the shared core client with image-host routing/failover. */

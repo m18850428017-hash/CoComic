@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Color
 import android.net.Uri
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
@@ -22,6 +24,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import com.jmcomiccu.platform.AndroidHost
+import com.jmcomiccu.platform.PickedLocalFile
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +36,8 @@ class MainActivity : ComponentActivity() {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var imageDeferred: CompletableDeferred<ByteArray?>? = null
     private var documentDeferred: CompletableDeferred<ByteArray?>? = null
+    private var localFilesDeferred: CompletableDeferred<List<PickedLocalFile>>? = null
+    private var localFolderDeferred: CompletableDeferred<List<PickedLocalFile>>? = null
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         resolveBytes(uri, imageDeferred)
@@ -42,6 +47,79 @@ class MainActivity : ComponentActivity() {
     private val documentPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         resolveBytes(uri, documentDeferred)
         documentDeferred = null
+    }
+
+    private val localFilesPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        val deferred = localFilesDeferred
+        localFilesDeferred = null
+        if (deferred == null) return@registerForActivityResult
+        ioScope.launch {
+            val files = uris.mapNotNull { uri ->
+                runCatching {
+                    val name = queryDisplayName(uri) ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
+                    PickedLocalFile(name, name, bytes)
+                }.getOrNull()
+            }
+            deferred.complete(files)
+        }
+    }
+
+    private val localFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val deferred = localFolderDeferred
+        localFolderDeferred = null
+        if (deferred == null) return@registerForActivityResult
+        if (uri == null) {
+            deferred.complete(emptyList())
+            return@registerForActivityResult
+        }
+        ioScope.launch {
+            val files = runCatching { readDocumentTree(uri) }.getOrDefault(emptyList())
+            deferred.complete(files)
+        }
+    }
+
+    private fun queryDisplayName(uri: Uri): String? =
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+
+    private fun readDocumentTree(treeUri: Uri): List<PickedLocalFile> {
+        val rootId = DocumentsContract.getTreeDocumentId(treeUri)
+        val rootUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)
+        val rootName = queryDisplayName(rootUri) ?: rootId.substringAfterLast('/').substringAfterLast(':').ifBlank { "folder" }
+        val result = ArrayList<PickedLocalFile>()
+        fun walk(parentUri: Uri, prefix: String) {
+            val parentId = DocumentsContract.getDocumentId(parentUri)
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentId)
+            val columns = arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+            )
+            contentResolver.query(childrenUri, columns, null, null, null)?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(0) ?: continue
+                    val name = cursor.getString(1) ?: "file"
+                    val mime = cursor.getString(2)
+                    val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
+                    val relative = if (prefix.isEmpty()) name else "$prefix/$name"
+                    if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
+                        walk(docUri, relative)
+                    } else if (isImageName(name)) {
+                        val bytes = runCatching { contentResolver.openInputStream(docUri)?.use { it.readBytes() } }.getOrNull()
+                        if (bytes != null) result += PickedLocalFile(name, "$rootName/$relative", bytes)
+                    }
+                }
+            }
+        }
+        walk(rootUri, "")
+        return result
+    }
+
+    private fun isImageName(name: String): Boolean {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return ext in setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "avif", "jfif")
     }
 
     private fun resolveBytes(uri: Uri?, deferred: CompletableDeferred<ByteArray?>?) {
@@ -64,7 +142,7 @@ class MainActivity : ComponentActivity() {
         appendLine("CoComic Android crash report")
         appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
         appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-        appendLine("App: 0.4.1")
+        appendLine("App: 1.0.0")
         appendLine()
         appendLine(throwable.stackTraceToString())
     }
@@ -118,7 +196,7 @@ class MainActivity : ComponentActivity() {
         AndroidHost.activity = this
         if (crashFile.exists()) {
             val old = runCatching { crashFile.readText() }.getOrDefault("")
-            if (old.contains("App: 0.4.1")) {
+            if (old.contains("App: 1.0.0")) {
                 runCatching { showCrashScreen(old) }
                 return
             }
@@ -142,6 +220,18 @@ class MainActivity : ComponentActivity() {
                 val deferred = CompletableDeferred<ByteArray?>()
                 documentDeferred = deferred
                 runCatching { documentPicker.launch("*/*") }.onFailure { deferred.complete(null) }
+                deferred.await()
+            }
+            AndroidHost.pickLocalFilesHandler = {
+                val deferred = CompletableDeferred<List<PickedLocalFile>>()
+                localFilesDeferred = deferred
+                runCatching { localFilesPicker.launch(arrayOf("*/*")) }.onFailure { deferred.complete(emptyList()) }
+                deferred.await()
+            }
+            AndroidHost.pickLocalFolderHandler = {
+                val deferred = CompletableDeferred<List<PickedLocalFile>>()
+                localFolderDeferred = deferred
+                runCatching { localFolderPicker.launch(null) }.onFailure { deferred.complete(emptyList()) }
                 deferred.await()
             }
             enableEdgeToEdge()

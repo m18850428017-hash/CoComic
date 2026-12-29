@@ -978,6 +978,25 @@ object R {
         const val copycu_page_turn_cover: Int = 10973
         const val copycu_page_turn_simulation: Int = 10974
         const val copycu_page_turn_animation_sub: Int = 10975
+        const val copycu_source_repo: Int = 10976
+        const val copycu_source_repo_sub: Int = 10977
+        const val copycu_source_code: Int = 10978
+        const val copycu_source_code_sub: Int = 10979
+        const val copycu_shelf_local: Int = 10980
+        const val copycu_import_local_comic: Int = 10981
+        const val copycu_import_local_files: Int = 10982
+        const val copycu_import_local_files_sub: Int = 10983
+        const val copycu_import_local_folder: Int = 10984
+        const val copycu_import_local_folder_sub: Int = 10985
+        const val copycu_import_local_formats: Int = 10986
+        const val copycu_import_local_done: Int = 10987
+        const val copycu_import_local_empty: Int = 10988
+        const val copycu_import_local_failed: Int = 10989
+        const val copycu_local_empty: Int = 10990
+        const val copycu_local_pages: Int = 10991
+        const val copycu_local_delete_title: Int = 10992
+        const val copycu_local_delete_message: Int = 10993
+        const val copycu_local_tap_tip: Int = 10994
     }
     object drawable {
         const val contributor_xocio: Int = 30000

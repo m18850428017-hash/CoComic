@@ -14,6 +14,7 @@ import com.jmcomiccu.data.ReadingHistoryRepository
 import com.jmcomiccu.data.ReadingRecord
 import com.jmcomiccu.data.download.DownloadStatus
 import com.jmcomiccu.data.download.OfflineLibrary
+import com.jmcomiccu.data.local.LocalComicRepository
 import com.jmcomiccu.data.stats.AlbumRef
 import com.jmcomiccu.data.stats.ReadingClock
 import com.jmcomiccu.data.stats.ReadingTimeRepository
@@ -89,6 +90,7 @@ class ReaderViewModel(
     private val taste: TasteRepository? = null,
     private val readingTime: ReadingTimeRepository? = null,
     private val readingClock: ReadingClock = ReadingClock(),
+    private val localComics: LocalComicRepository? = null,
 ) : ViewModel() {
     private val state = MutableStateFlow(ReaderUiState(chapterId = chapterId))
     private val position = MutableStateFlow<ReadingSpot?>(
@@ -301,8 +303,13 @@ class ReaderViewModel(
         )
     }
 
-    private suspend fun fetchChapter(chapterId: String): Outcome<ReaderChapter> =
-        offline.offlineChapter(chapterId)?.let { Outcome.Ok(it) } ?: comics.chapter(chapterId)
+    private suspend fun fetchChapter(chapterId: String): Outcome<ReaderChapter> {
+        if (chapterId.startsWith("local:")) {
+            val chapter = localComics?.readerChapter(chapterId)
+            return if (chapter != null) Outcome.Ok(chapter) else Outcome.Err("本地漫画不存在或已被删除")
+        }
+        return offline.offlineChapter(chapterId)?.let { Outcome.Ok(it) } ?: comics.chapter(chapterId)
+    }
 
     private fun loadPages(chapterId: String) {
         pagesJob?.cancel()
@@ -388,6 +395,10 @@ class ReaderViewModel(
     }
 
     private suspend fun loadAlbum(): AlbumInfo? {
+        if (albumId.startsWith("local:")) {
+            val comic = localComics?.comic(albumId.removePrefix("local:"))
+            if (comic != null) return AlbumInfo(comic.title, "", "", emptyList())
+        }
         val online = comics.detail(albumId) as? Outcome.Ok
         if (online != null) {
             val detail = online.value

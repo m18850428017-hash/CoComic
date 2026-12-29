@@ -1,5 +1,14 @@
 package com.jmcomiccu.feature.reader
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.DpOffset
+import com.zeyadgasser.pagecurl.page.rememberPageCurlState
+import com.zeyadgasser.pagecurl.page.PageCurlState
+import com.zeyadgasser.pagecurl.page.PageCurl
+import com.zeyadgasser.pagecurl.config.rememberPageCurlConfig
+import com.zeyadgasser.pagecurl.config.PageCurlConfig
+import com.zeyadgasser.pagecurl.ExperimentalPageCurlApi
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
@@ -176,9 +185,10 @@ internal const val TapScrollShare = 0.75f
 internal const val TapScrollMillis = 220
 
 /** Reader for one chapter in a vertical strip or one screen per page; a tap shows or hides the floating panels, and in the strip a tap near the top or bottom scrolls it. */
+@OptIn(ExperimentalPageCurlApi::class)
 @Composable
 fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
-    val viewModel = appViewModel(key = "reader:$albumId:$chapterId") { ReaderViewModel(comics, history, downloads, albumId, chapterId, taste, readingTime) }
+    val viewModel = appViewModel(key = "reader:$albumId:$chapterId") { ReaderViewModel(comics, history, downloads, albumId, chapterId, taste, readingTime, localComics = appContainer().localComics) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val controller = LocalAppController.current
     val prefs = controller.observe { it.reader }
@@ -221,11 +231,14 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
         out
     }
     val pagerState = rememberPagerState { spreads.size + 1 }
+    val curlState = rememberPageCurlState()
+    val isCurl = paged && prefs.pageTurnAnimation == PageTurnAnimation.Simulation
     val pagerZoomList = rememberLazyListState()
-    val currentPage by remember(pageCount, paged, spreads) {
+    val currentPage by remember(pageCount, paged, spreads, isCurl) {
         derivedStateOf {
             if (paged) {
-                spreads.getOrNull(pagerState.currentPage)?.first() ?: (pageCount - 1).coerceAtLeast(0)
+                val spreadIndex = if (isCurl) curlState.current else pagerState.currentPage
+                spreads.getOrNull(spreadIndex)?.first() ?: (pageCount - 1).coerceAtLeast(0)
             } else {
                 val info = listState.layoutInfo
                 val center = (info.viewportStartOffset + info.viewportEndOffset) / 2
@@ -249,7 +262,15 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
     } else {
         null
     }
+    val currentSectionPageCount = (sections.getOrNull(currentSectionIndex)?.pages?.size ?: pageCount).coerceAtLeast(1)
+    val currentLocalPage = (currentStreamPage?.page?.index ?: 0).coerceIn(0, currentSectionPageCount - 1)
+    val currentSectionStart = if (currentSectionIndex > 0) {
+        sections.take(currentSectionIndex).sumOf { it.pages.size }
+    } else {
+        0
+    }
     var dragTarget by remember { mutableStateOf<Int?>(null) }
+    var dragLocal by remember { mutableStateOf<Int?>(null) }
     val zoom = rememberReaderZoomState(if (paged) pagerZoomList else listState)
     val panel = rememberPanelBackdrop()
     val edgeColors = remember(state.chapterId) { mutableStateMapOf<Int, Color>() }
@@ -282,7 +303,12 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
     LaunchedEffect(state.chapterId, state.loading, paged) {
         if (state.loading || pageCount == 0) return@LaunchedEffect
         val start = viewModel.startPage(state.chapterId).coerceIn(0, pageCount - 1)
-        if (paged) pagerState.scrollToPage(spreadIndexOf(spreads, start)) else listState.scrollToItem(start)
+        if (paged) {
+            val targetSpread = spreadIndexOf(spreads, start)
+            if (isCurl) curlState.snapTo(targetSpread) else pagerState.scrollToPage(targetSpread)
+        } else {
+            listState.scrollToItem(start)
+        }
     }
     LaunchedEffect(streamPages, paged) {
         if (streamPages.isEmpty()) return@LaunchedEffect
@@ -291,15 +317,20 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
             viewModel.onPageVisible(page.chapterId, page.page.index)
         }
     }
-    LaunchedEffect(dragTarget, paged, spreads) {
+    LaunchedEffect(dragTarget, paged, spreads, isCurl) {
         val target = dragTarget ?: return@LaunchedEffect
-        if (paged) pagerState.scrollToPage(spreadIndexOf(spreads, target)) else listState.scrollToItem(target)
+        if (paged) {
+            val spread = spreadIndexOf(spreads, target)
+            if (isCurl) curlState.snapTo(spread) else pagerState.scrollToPage(spread)
+        } else {
+            listState.scrollToItem(target)
+        }
     }
     LaunchedEffect(state.chapterId) {
         zoom.reset()
         auto = false
     }
-    if (paged) LaunchedEffect(pagerState.currentPage) { zoom.reset() }
+    if (paged) LaunchedEffect(if (isCurl) curlState.current else pagerState.currentPage) { zoom.reset() }
     TogetherReaderEffects(
         together = together,
         room = room,
@@ -316,6 +347,7 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
             val near = abs(page - currentPage) <= NearPages
             val index = if (paged) spreadIndexOf(spreads, page) else page
             when {
+                paged && isCurl -> scope.launch { curlState.snapTo(index) }
                 paged && near -> pagerState.animateScrollToPage(index)
                 paged -> pagerState.scrollToPage(index)
                 near -> listState.animateScrollToItem(index)
@@ -325,7 +357,11 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
     )
     if (auto && pageCount > 0) {
         if (paged) {
-            AutoTurnEffect(pagerState, prefs.autoTurnSeconds, onEnd = { auto = false })
+            if (isCurl) {
+                AutoCurlTurnEffect(curlState, spreads.size, prefs.autoTurnSeconds, onEnd = { auto = false })
+            } else {
+                AutoTurnEffect(pagerState, prefs.autoTurnSeconds, onEnd = { auto = false })
+            }
         } else {
             AutoScrollEffect(listState, prefs.autoScrollSpeed) { auto = false }
         }
@@ -370,48 +406,105 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                     pageCount > 0 && paged -> {
                         val slotPx = if (spreads.any { it.size > 1 }) widthPx / 2 else widthPx
                         PreloadEffect(flatPages, currentPage, prefs.preloadPages, slotPx, nextSectionStart)
-                        HorizontalPager(
-                            state = pagerState,
-                            reverseLayout = rightToLeft,
-                            userScrollEnabled = !zoomed,
-                            key = { index ->
-                                spreads.getOrNull(index)?.let { spread ->
-                                    "${streamPages.getOrNull(spread.first())?.chapterId}:${spread.first()}"
-                                } ?: "end"
-                            },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .readerGestures(zoom) { offset ->
-                                    when (tapAction(offset.x, widthPx.toFloat(), rightToLeft)) {
-                                        TapAction.Previous -> turn(-1)
-                                        TapAction.Next -> turn(1)
-                                        TapAction.Toggle -> chrome = !chrome
+                        val zoomedNow by remember(zoom) { derivedStateOf { zoom.zoomed } }
+                        if (isCurl) {
+                            val curlConfig = rememberPageCurlConfig(
+                                backPageColor = background,
+                                backPageContentAlpha = 0.06f,
+                                shadowColor = Color.Black,
+                                shadowAlpha = 0.36f,
+                                shadowRadius = 18.dp,
+                                shadowOffset = DpOffset((-5).dp, 0.dp),
+                                dragForwardEnabled = !zoomedNow,
+                                dragBackwardEnabled = !zoomedNow,
+                                tapForwardEnabled = false,
+                                tapBackwardEnabled = false,
+                                tapCustomEnabled = true,
+                                dragInteraction = PageCurlConfig.GestureDragInteraction(),
+                                onCustomTap = { tapSize, position ->
+                                    if (!zoomedNow) {
+                                        when (tapAction(position.x, tapSize.width.toFloat(), rightToLeft)) {
+                                            TapAction.Previous -> scope.launch { curlState.prev() }
+                                            TapAction.Next -> scope.launch { curlState.next() }
+                                            TapAction.Toggle -> chrome = !chrome
+                                        }
+                                    }
+                                    true
+                                },
+                            )
+                            PageCurl(
+                                count = spreads.size + 1,
+                                state = curlState,
+                                config = curlConfig,
+                                modifier = Modifier.fillMaxSize().zoomed(zoom),
+                            ) { index ->
+                                val spread = spreads.getOrNull(index)
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    if (spread == null) {
+                                        ReaderEndContent(
+                                            continuous = prefs.continuousReading,
+                                            next = nextChapter,
+                                            nextError = state.nextError,
+                                            onNext = openChapter,
+                                            onRetry = viewModel::retryContinuation,
+                                            onBack = onBack,
+                                        )
+                                    } else {
+                                        PagedSpread(
+                                            pages = spread.mapNotNull { streamPages.getOrNull(it)?.page },
+                                            edgeKeys = spread,
+                                            rightToLeft = rightToLeft,
+                                            slotPx = slotPx,
+                                            zoomed = false,
+                                            onEdge = reportEdge,
+                                        )
                                     }
                                 }
-                                .zoomed(zoom),
-                        ) { index ->
-                            val spread = spreads.getOrNull(index)
-                            if (spread == null) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    ReaderEndContent(
-                                        continuous = prefs.continuousReading,
-                                        next = nextChapter,
-                                        nextError = state.nextError,
-                                        onNext = openChapter,
-                                        onRetry = viewModel::retryContinuation,
-                                        onBack = onBack,
-                                    )
-                                }
-                            } else {
-                                Box(Modifier.fillMaxSize().pageTurnEffect(prefs.pageTurnAnimation, index, pagerState, rightToLeft)) {
-                                    PagedSpread(
-                                        pages = spread.mapNotNull { streamPages.getOrNull(it)?.page },
-                                        edgeKeys = spread,
-                                        rightToLeft = rightToLeft,
-                                        slotPx = slotPx,
-                                        zoomed = zoomed && index == pagerState.currentPage,
-                                        onEdge = reportEdge,
-                                    )
+                            }
+                        } else {
+                            HorizontalPager(
+                                state = pagerState,
+                                reverseLayout = rightToLeft,
+                                userScrollEnabled = !zoomed,
+                                key = { index ->
+                                    spreads.getOrNull(index)?.let { spread ->
+                                        "${streamPages.getOrNull(spread.first())?.chapterId}:${spread.first()}"
+                                    } ?: "end"
+                                },
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .readerGestures(zoom) { offset ->
+                                        when (tapAction(offset.x, widthPx.toFloat(), rightToLeft)) {
+                                            TapAction.Previous -> turn(-1)
+                                            TapAction.Next -> turn(1)
+                                            TapAction.Toggle -> chrome = !chrome
+                                        }
+                                    }
+                                    .zoomed(zoom),
+                            ) { index ->
+                                val spread = spreads.getOrNull(index)
+                                if (spread == null) {
+                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        ReaderEndContent(
+                                            continuous = prefs.continuousReading,
+                                            next = nextChapter,
+                                            nextError = state.nextError,
+                                            onNext = openChapter,
+                                            onRetry = viewModel::retryContinuation,
+                                            onBack = onBack,
+                                        )
+                                    }
+                                } else {
+                                    Box(Modifier.fillMaxSize().pageTurnEffect(prefs.pageTurnAnimation, index, pagerState, rightToLeft)) {
+                                        PagedSpread(
+                                            pages = spread.mapNotNull { streamPages.getOrNull(it)?.page },
+                                            edgeKeys = spread,
+                                            rightToLeft = rightToLeft,
+                                            slotPx = slotPx,
+                                            zoomed = zoomed && index == pagerState.currentPage,
+                                            onEdge = reportEdge,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -497,16 +590,23 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                 ReaderBottomPanel(
                     panel = panel,
                     track = {
-                        if (room != null) PeerTrack(room, currentChapterId, pageCount, together::jumpTo, Modifier.padding(horizontal = 40.dp))
+                        if (room != null) PeerTrack(room, currentChapterId, currentSectionPageCount, together::jumpTo, Modifier.padding(horizontal = 40.dp))
                     },
-                    page = dragTarget ?: currentPage,
-                    pageCount = pageCount,
+                    page = dragLocal ?: currentLocalPage,
+                    pageCount = currentSectionPageCount,
                     hasPrevious = previousChapter != null,
                     hasNext = nextChapter != null,
                     hasChapters = state.chapters.size > 1,
                     auto = auto,
-                    onSeek = { dragTarget = it },
-                    onSeekFinished = { dragTarget = null },
+                    onSeek = { local ->
+                        val clamped = local.coerceIn(0, currentSectionPageCount - 1)
+                        dragLocal = clamped
+                        dragTarget = currentSectionStart + clamped
+                    },
+                    onSeekFinished = {
+                        dragTarget = null
+                        dragLocal = null
+                    },
                     onPrevious = { previousChapter?.let(openChapter) },
                     onNext = { nextChapter?.let(openChapter) },
                     onChapters = { showChapters = true },
@@ -541,8 +641,15 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(PanelMargin),
             ) {
-                val shown = spreads.getOrNull(pagerState.currentPage)?.takeIf { paged && it.size > 1 }
-                val pages = (shown?.let { "${it.first() + 1}-${it.last() + 1}" } ?: "${currentPage + 1}") + " / $pageCount" +
+                val spreadIndex = if (isCurl) curlState.current else pagerState.currentPage
+                val shown = spreads.getOrNull(spreadIndex)?.takeIf { paged && it.size > 1 }
+                val shownLocal = shown?.mapNotNull { streamPages.getOrNull(it)?.page?.index }?.sorted()
+                val pageLabel = if (shownLocal != null && shownLocal.size > 1) {
+                    "${shownLocal.first() + 1}-${shownLocal.last() + 1}"
+                } else {
+                    "${currentLocalPage + 1}"
+                }
+                val pages = "$pageLabel / $currentSectionPageCount" +
                     if (auto) " · " + stringResource(R.string.reader_auto_on) else ""
                 Text(
                     text = statusLine(clock, battery, pages),
@@ -586,6 +693,24 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
             title = stringResource(R.string.reader_settings),
         ) {
             ReaderSettings(prefs = prefs, onChange = controller::setReaderPrefs)
+        }
+    }
+}
+
+/** Automatically turns pages in the curl renderer. */
+@OptIn(ExperimentalPageCurlApi::class)
+@Composable
+private fun AutoCurlTurnEffect(state: PageCurlState, pageCount: Int, seconds: Int, onEnd: () -> Unit) {
+    val end by rememberUpdatedState(onEnd)
+    LaunchedEffect(state, pageCount, seconds) {
+        val delayMillis = seconds.coerceAtLeast(1) * 1000L
+        while (isActive) {
+            delay(delayMillis)
+            if (state.current >= pageCount - 1) {
+                end()
+                break
+            }
+            state.next()
         }
     }
 }
@@ -634,7 +759,8 @@ private fun AutoTurnEffect(pager: PagerState, seconds: Int, onEnd: () -> Unit) {
 
 /**
  * Loads the pages after [current] into the image cache. When another chapter follows the current
- * section ([nextSectionStart]), its first pages are preloaded as well so the chapter transition is seamless.
+ * section ([nextSectionStart]), its first pages are preloaded as it gets near so the chapter
+ * transition is seamless without decoding the whole next chapter during normal scrolling.
  */
 @Composable
 private fun PreloadEffect(
@@ -646,20 +772,30 @@ private fun PreloadEffect(
 ) {
     val context = LocalContext.current
     val quality = LocalImageQuality.current
-    LaunchedEffect(pages, current, count, widthPx, quality, nextSectionStart) {
+    val latestCurrent = rememberUpdatedState(current)
+    LaunchedEffect(pages, count, widthPx, quality, nextSectionStart) {
         if (widthPx <= 0) return@LaunchedEffect
         val loader = SingletonImageLoader.get(com.jmcomiccu.platform.coilPlatformContext)
-        val queued = HashSet<Int>()
-        for (index in preloadRange(current, pages.size, count)) {
-            if (index in pages.indices && queued.add(index)) {
-                loader.enqueue(readerPageRequest(context, pages[index], widthPx, retryKey = 0, quality = quality))
+        val requested = HashSet<String>()
+        snapshotFlow { latestCurrent.value }.collectLatest { currentIndex ->
+            if (widthPx <= 0) return@collectLatest
+            for (index in preloadRange(currentIndex, pages.size, count)) {
+                if (index !in pages.indices) continue
+                val page = pages[index]
+                if (requested.add(page.url)) {
+                    loader.enqueue(readerPageRequest(context, page, widthPx, retryKey = 0, quality = quality))
+                }
             }
-        }
-        if (nextSectionStart != null && nextSectionStart in pages.indices) {
-            val nextCount = maxOf(count, 2)
-            for (index in nextSectionStart until minOf(pages.size, nextSectionStart + nextCount)) {
-                if (queued.add(index)) {
-                    loader.enqueue(readerPageRequest(context, pages[index], widthPx, retryKey = 0, quality = quality))
+            if (nextSectionStart != null && nextSectionStart in pages.indices) {
+                val trigger = (nextSectionStart - maxOf(count + 2, 4)).coerceAtLeast(0)
+                if (currentIndex >= trigger) {
+                    val nextCount = maxOf(count, 2)
+                    for (index in nextSectionStart until minOf(pages.size, nextSectionStart + nextCount)) {
+                        val page = pages[index]
+                        if (requested.add(page.url)) {
+                            loader.enqueue(readerPageRequest(context, page, widthPx, retryKey = 0, quality = quality))
+                        }
+                    }
                 }
             }
         }
@@ -721,8 +857,9 @@ private fun Modifier.pageTurnEffect(
     rightToLeft: Boolean,
 ): Modifier {
     if (animation == PageTurnAnimation.Original) return this
+    val settled = pagerState.settledPage
     val onTop = (animation == PageTurnAnimation.Cover || animation == PageTurnAnimation.Simulation) &&
-        index == pagerState.currentPage
+        index == settled
     return this
         .zIndex(if (onTop) 1f else 0f)
         .graphicsLayer {
@@ -730,10 +867,11 @@ private fun Modifier.pageTurnEffect(
             val offset = pagerState.currentPageOffsetFraction
             val scroll = page + offset
             val delta = index - scroll
+            val settledPage = pagerState.settledPage
             val destination = when {
-                offset > 0.0001f -> page + 1
-                offset < -0.0001f -> page - 1
-                else -> page
+                scroll > settledPage + 0.0001f -> settledPage + 1
+                scroll < settledPage - 0.0001f -> settledPage - 1
+                else -> settledPage
             }
             val directionWidth = if (rightToLeft) -size.width else size.width
             when (animation) {
@@ -745,15 +883,17 @@ private fun Modifier.pageTurnEffect(
                     scaleY = scale
                     alpha = 1f - 0.10f * away
                 }
+                // Only the leaving page moves and stays on top; the destination page stays
+                // stationary underneath during the whole drag/settle for a single cover phase.
                 PageTurnAnimation.Cover -> {
                     if (index == destination) translationX = -delta * directionWidth
                 }
                 PageTurnAnimation.Simulation -> {
                     if (index == destination) {
                         translationX = -delta * directionWidth
-                    } else if (index == page && abs(offset) > 0.001f) {
-                        val progress = abs(offset).coerceIn(0f, 1f)
-                        val forward = offset > 0f
+                    } else if (index == settledPage && abs(scroll - settledPage) > 0.001f) {
+                        val progress = abs(scroll - settledPage).coerceIn(0f, 1f)
+                        val forward = scroll > settledPage
                         transformOrigin = TransformOrigin(if (forward) 0f else 1f, 0.5f)
                         rotationY = (if (forward) -1f else 1f) * progress * 68f
                         cameraDistance = 14f * density
@@ -767,8 +907,10 @@ private fun Modifier.pageTurnEffect(
             if (animation == PageTurnAnimation.Cover || animation == PageTurnAnimation.Simulation) {
                 val page = pagerState.currentPage
                 val offset = pagerState.currentPageOffsetFraction
-                if (index == page && abs(offset) > 0.001f) {
-                    val progress = abs(offset).coerceIn(0f, 1f)
+                val scroll = page + offset
+                val settledPage = pagerState.settledPage
+                val progress = abs(scroll - settledPage).coerceIn(0f, 1f)
+                if (index == settledPage && progress > 0.001f) {
                     drawRect(
                         brush = Brush.horizontalGradient(
                             colors = listOf(

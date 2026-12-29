@@ -3,6 +3,8 @@ package com.jmcomiccu.feature.shelf
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 
+import com.jmcomiccu.platform.pickLocalComicFiles
+import com.jmcomiccu.platform.pickLocalComicFolder
 import com.jmcomiccu.platform.platformCurrentTimeMillis
 import com.jmcomiccu.platform.platformNanoTime
 
@@ -56,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.zeroui.kit.compat.LocalContext
 import com.zeroui.kit.compat.stringResource
@@ -70,7 +73,9 @@ import com.jmcomiccu.feature.main.MainTab
 import com.jmcomiccu.feature.main.ScrollToTopEffect
 import com.jmcomiccu.data.shelf.Bookshelf
 import com.jmcomiccu.data.shelf.ShelfAlbum
+import com.jmcomiccu.data.local.LocalComic
 import com.jmcomiccu.data.shelf.ShelfCheck
+import coil3.compose.AsyncImage
 import com.jmcomiccu.feature.account.appContainer
 import com.jmcomiccu.feature.explore.RemoteImage
 import com.jmcomiccu.feature.comic.GridEdge
@@ -123,6 +128,12 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
     var moving by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     var showSort by remember { mutableStateOf(false) }
+    var showImportSheet by rememberSaveable { mutableStateOf(false) }
+    var deleteLocal by remember { mutableStateOf<LocalComic?>(null) }
+    val localComicsRepo = container.localComics
+    val localComics by localComicsRepo.comics.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val gridState = rememberLazyGridState()
     var topRequests by remember { mutableIntStateOf(0) }
     ScrollToTopEffect(MainTab.Shelf) { topRequests++ }
@@ -164,29 +175,103 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
                 }
                 ShelfAction(MiuixIcons.Symbol.Delete.vector(), R.string.shelf_remove) { removing = true }
             } else {
-                ShelfAction(MiuixIcons.Symbol.Sort1.vector(), R.string.downloads_sort) { showSort = true }
-                IconButton(onClick = bookshelf::checkUpdates, enabled = !check.running && shelf.albums.isNotEmpty()) {
-                    if (check.running) {
-                        LoadingIndicator(modifier = Modifier.size(22.dp))
-                    } else {
-                        Icon(
-                            imageVector = MiuixIcons.Symbol.Refresh.vector(),
-                            contentDescription = stringResource(R.string.shelf_check),
-                            tint = ZeroTheme.colors.content,
-                        )
-                    }
+                if (shelfKind != 1) {
+                    ShelfAction(MiuixIcons.Symbol.Add.vector(), R.string.copycu_import_local_comic) { showImportSheet = true }
                 }
-                ShelfAction(MiuixIcons.Symbol.Folder.vector(), R.string.shelf_groups) { onNavigate(AppRoute.ShelfGroups) }
+                if (shelfKind == 0) {
+                    ShelfAction(MiuixIcons.Symbol.Sort1.vector(), R.string.downloads_sort) { showSort = true }
+                    IconButton(onClick = bookshelf::checkUpdates, enabled = !check.running && shelf.albums.isNotEmpty()) {
+                        if (check.running) {
+                            LoadingIndicator(modifier = Modifier.size(22.dp))
+                        } else {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.Refresh.vector(),
+                                contentDescription = stringResource(R.string.shelf_check),
+                                tint = ZeroTheme.colors.content,
+                            )
+                        }
+                    }
+                    ShelfAction(MiuixIcons.Symbol.Folder.vector(), R.string.shelf_groups) { onNavigate(AppRoute.ShelfGroups) }
+                }
             }
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             TabRow(
-                tabs = listOf(stringResource(R.string.copycu_shelf_comics), stringResource(R.string.copycu_shelf_novels)),
+                tabs = listOf(
+                    stringResource(R.string.copycu_shelf_comics),
+                    stringResource(R.string.copycu_shelf_novels),
+                    stringResource(R.string.copycu_shelf_local),
+                ),
                 selectedTabIndex = shelfKind,
                 onTabSelected = { shelfKind = it; selected = emptySet() },
                 modifier = Modifier.padding(horizontal = GridEdge, vertical = 4.dp),
             )
+            if (shelfKind == 2) {
+                val locals = localComics
+                if (locals.isEmpty()) {
+                    StateMessage(message = stringResource(R.string.copycu_local_empty))
+                    return@Column
+                }
+                Text(
+                    text = stringResource(R.string.copycu_local_tap_tip),
+                    style = ZeroTheme.typography.caption,
+                    color = ZeroTheme.colors.contentMuted,
+                    modifier = Modifier.padding(horizontal = GridEdge, vertical = 6.dp),
+                )
+                LazyVerticalGrid(
+                    columns = ComicGridCells,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = GridEdge,
+                        end = GridEdge,
+                        top = 4.dp,
+                        bottom = padding.calculateBottomPadding() + 12.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(locals, key = { it.id }) { comic ->
+                        val cover = localComicsRepo.coverFile(comic)
+                        Column(
+                            modifier = Modifier.fillMaxWidth().combinedClickable(
+                                onClick = { onNavigate(AppRoute.Reader(comic.albumId, comic.chapterId)) },
+                                onLongClick = { deleteLocal = comic },
+                            ),
+                        ) {
+                            if (cover != null) {
+                                AsyncImage(
+                                    model = "file://$cover",
+                                    contentDescription = comic.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(10.dp)).background(ZeroTheme.colors.card),
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(10.dp)).background(ZeroTheme.colors.card),
+                                )
+                            }
+                            Text(
+                                text = comic.title,
+                                style = ZeroTheme.typography.label,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 2,
+                                minLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.copycu_local_pages, comic.pageCount),
+                                style = ZeroTheme.typography.caption,
+                                color = ZeroTheme.colors.contentMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                return@Column
+            }
             if (shelfKind == 1) {
                 val novels = novelShelfState.novels
                 if (novels.isEmpty()) {
@@ -335,6 +420,62 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
                 removing = false
                 bookshelf.removeAll(selected)
                 selected = emptySet()
+            },
+        )
+    }
+    if (showImportSheet) {
+        val importedDone = stringResource(R.string.copycu_import_local_done)
+        val importedFailed = stringResource(R.string.copycu_import_local_failed)
+        val importedEmpty = stringResource(R.string.copycu_import_local_empty)
+        ManagedBottomSheet(
+            onDismiss = { showImportSheet = false },
+            title = stringResource(R.string.copycu_import_local_comic),
+        ) {
+            ListSection(title = stringResource(R.string.copycu_import_local_comic)) {
+                val runImport: (Boolean) -> Unit = { folder ->
+                    showImportSheet = false
+                    scope.launch {
+                        val picked = if (folder) pickLocalComicFolder() else pickLocalComicFiles()
+                        if (picked.isEmpty()) return@launch
+                        val result = withContext(Dispatchers.Default) {
+                            if (folder) localComicsRepo.importFolder(picked) else localComicsRepo.importFiles(picked)
+                        }
+                        val message = when {
+                            result.added > 0 -> com.zeroui.kit.formatTemplate(importedDone, arrayOf(result.added))
+                            result.failed.isNotEmpty() -> com.zeroui.kit.formatTemplate(importedFailed, arrayOf(result.failed.first()))
+                            else -> importedEmpty
+                        }
+                        context.toast(message)
+                    }
+                }
+                ListRow(
+                    title = stringResource(R.string.copycu_import_local_files),
+                    summary = stringResource(R.string.copycu_import_local_files_sub),
+                    onClick = { runImport(false) },
+                )
+                ListRow(
+                    title = stringResource(R.string.copycu_import_local_folder),
+                    summary = stringResource(R.string.copycu_import_local_folder_sub),
+                    onClick = { runImport(true) },
+                )
+            }
+            Text(
+                text = stringResource(R.string.copycu_import_local_formats),
+                style = ZeroTheme.typography.caption,
+                color = ZeroTheme.colors.contentMuted,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+    deleteLocal?.let { comic ->
+        ConfirmDialog(
+            title = stringResource(R.string.copycu_local_delete_title),
+            message = stringResource(R.string.copycu_local_delete_message, comic.title),
+            onDismiss = { deleteLocal = null },
+            onConfirm = {
+                deleteLocal = null
+                localComicsRepo.delete(comic.id)
             },
         )
     }

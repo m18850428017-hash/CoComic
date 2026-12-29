@@ -1,6 +1,10 @@
 package com.jmcomiccu.platform
 
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.useContents
+import kotlinx.cinterop.usePinned
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -139,4 +143,33 @@ actual fun coilImageEdgeColor(image: coil3.Image): Int? = runCatching {
     val height = bitmap.height
     if (width <= 0 || height <= 0) return@runCatching null
     com.jmcomiccu.feature.reader.edgeColor(width, height) { x, y -> bitmap.getColor(x, y) }
+}.getOrNull()
+
+
+@OptIn(ExperimentalForeignApi::class)
+actual fun extractPdfJpegs(bytes: ByteArray, maxWidth: Int): List<ByteArray>? = runCatching {
+    val data = bytes.usePinned { pinned ->
+        platform.Foundation.NSData.create(bytes = pinned.addressOf(0), length = bytes.size.toULong())
+    }
+    val document = platform.PDFKit.PDFDocument(data = data)
+    val count = document.pageCount.toInt()
+    val result = ArrayList<ByteArray>()
+    for (index in 0 until count) {
+        val page = document.pageAtIndex(index.toULong()) ?: continue
+        val bounds = page.boundsForBox(platform.PDFKit.kPDFDisplayBoxMediaBox)
+        val size = bounds.useContents {
+            val w = width
+            val h = height
+            val scale = if (maxWidth > 0 && w > maxWidth) maxWidth / w else 1.0
+            CGSizeMake(w * scale, h * scale)
+        }
+        val image = page.thumbnailOfSize(size, forBox = platform.PDFKit.kPDFDisplayBoxMediaBox) ?: continue
+        val jpeg = platform.UIKit.UIImageJPEGRepresentation(image, 0.9) ?: continue
+        val pageBytes = ByteArray(jpeg.length.toInt())
+        pageBytes.usePinned { pinned ->
+            platform.posix.memcpy(pinned.addressOf(0), jpeg.bytes, jpeg.length)
+        }
+        result += pageBytes
+    }
+    result
 }.getOrNull()

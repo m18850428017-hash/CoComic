@@ -13,6 +13,9 @@ import coil3.PlatformContext
 import coil3.toBitmap
 import io.kazusa.jmcomic.core.image.ImagePipeline
 import java.io.ByteArrayOutputStream
+import java.io.File
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 
 actual fun decodeImageBitmap(bytes: ByteArray, maxSide: Int): ImageBitmap? = runCatching {
     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching null
@@ -150,4 +153,34 @@ actual fun coilImageEdgeColor(image: Image): Int? = runCatching {
     val height = bitmap.height
     if (width <= 0 || height <= 0) return@runCatching null
     com.jmcomiccu.feature.reader.edgeColor(width, height) { x, y -> bitmap.getPixel(x, y) }
+}.getOrNull()
+
+
+actual fun extractPdfJpegs(bytes: ByteArray, maxWidth: Int): List<ByteArray>? = runCatching {
+    val tmp = File.createTempFile("cocom ic-pdf", ".pdf")
+    try {
+        tmp.writeBytes(bytes)
+        ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+            PdfRenderer(descriptor).use { renderer ->
+                val result = ArrayList<ByteArray>(renderer.pageCount)
+                for (index in 0 until renderer.pageCount) {
+                    renderer.openPage(index).use { page ->
+                        val scale = if (maxWidth > 0 && page.width > maxWidth) maxWidth.toFloat() / page.width else 1f
+                        val width = (page.width * scale).toInt().coerceAtLeast(1)
+                        val height = (page.height * scale).toInt().coerceAtLeast(1)
+                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                        bitmap.eraseColor(android.graphics.Color.WHITE)
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        val out = ByteArrayOutputStream()
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+                        bitmap.recycle()
+                        result += out.toByteArray()
+                    }
+                }
+                result
+            }
+        }
+    } finally {
+        tmp.delete()
+    }
 }.getOrNull()

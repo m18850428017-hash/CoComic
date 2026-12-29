@@ -225,6 +225,12 @@ actual suspend fun pickImageBytes(): ByteArray? = AndroidHost.pickImageHandler?.
 
 actual suspend fun pickDocumentBytes(): ByteArray? = AndroidHost.pickDocumentHandler?.invoke()
 
+actual suspend fun pickLocalComicFiles(): List<PickedLocalFile> =
+    AndroidHost.pickLocalFilesHandler?.invoke() ?: emptyList()
+
+actual suspend fun pickLocalComicFolder(): List<PickedLocalFile> =
+    AndroidHost.pickLocalFolderHandler?.invoke() ?: emptyList()
+
 actual suspend fun saveImageToPhotos(bytes: ByteArray): Boolean = withContext(Dispatchers.IO) {
     if (Build.VERSION.SDK_INT < 29) return@withContext false
     runCatching {

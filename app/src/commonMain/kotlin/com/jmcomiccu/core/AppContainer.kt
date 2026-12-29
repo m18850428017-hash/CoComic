@@ -35,6 +35,7 @@ import com.jmcomiccu.data.download.HttpPageFetcher
 import com.jmcomiccu.data.download.NetworkMonitor
 import com.jmcomiccu.data.feed.FeedRepository
 import com.jmcomiccu.data.feed.TasteRepository
+import com.jmcomiccu.data.local.LocalComicRepository
 import com.jmcomiccu.data.shelf.BookshelfRepository
 import com.jmcomiccu.data.shelf.NovelShelfRepository
 import com.jmcomiccu.data.stats.ReadingTimeRepository
@@ -135,6 +136,9 @@ class AppContainer(context: AppContext) {
     val exporter: DownloadExporter by lazy { DownloadExporter(appContext, downloads, scope) }
     val novelBookshelf: NovelShelfRepository by lazy {
         NovelShelfRepository(SharedPreferencesTextStore(appContext, UserPreferences, "novel_bookshelf"))
+    }
+    val localComics: LocalComicRepository by lazy {
+        LocalComicRepository(FileTextStore(appContext.filesDir.child("local_comics.json")))
     }
     val bookshelf: BookshelfRepository by lazy {
         BookshelfRepository(service, bookshelfStore(appContext), scope).also { repository ->

@@ -13,6 +13,8 @@ object AndroidHost {
 
     var pickImageHandler: (suspend () -> ByteArray?)? = null
     var pickDocumentHandler: (suspend () -> ByteArray?)? = null
+    var pickLocalFilesHandler: (suspend () -> List<PickedLocalFile>)? = null
+    var pickLocalFolderHandler: (suspend () -> List<PickedLocalFile>)? = null
 
     fun init(context: Context) {
         appContext = context.applicationContext

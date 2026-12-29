@@ -84,6 +84,19 @@ expect suspend fun pickImageBytes(): ByteArray?
 /** Presents the system document picker for a JSON/text file and returns its bytes, or null. */
 expect suspend fun pickDocumentBytes(): ByteArray?
 
+/** One file selected or collected from a folder for local comic import. */
+class PickedLocalFile(
+    val name: String,
+    val relativePath: String,
+    val bytes: ByteArray,
+)
+
+/** Presents the system document picker for multiple comic files (images, archives, PDF). */
+expect suspend fun pickLocalComicFiles(): List<PickedLocalFile>
+
+/** Presents the system folder picker and returns the image files inside it. */
+expect suspend fun pickLocalComicFolder(): List<PickedLocalFile>
+
 /** Saves image bytes to the photo library. */
 expect suspend fun saveImageToPhotos(bytes: ByteArray): Boolean
 expect fun loadBundledResource(name: String, extension: String): ByteArray?

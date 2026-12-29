@@ -28,6 +28,7 @@ fun buildImageLoader(container: AppContainer, cacheDir: Path): ImageLoader =
                 .build()
         }
         .components {
+            add(LocalFileFetcher.Factory())
             add(NetworkImageFetcher.Factory { container.copyClient.httpClient })
         }
         .build()

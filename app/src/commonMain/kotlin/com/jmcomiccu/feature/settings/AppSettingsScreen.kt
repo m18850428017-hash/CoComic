@@ -97,7 +97,7 @@ import kotlin.math.roundToInt
 const val AppRepository = "m18850428017-hash/CoComic"
 
 /** Download site. */
-const val AppSiteUrl = "wedeep.top"
+const val AppSiteUrl = "github.com/m18850428017-hash/CoComic"
 
 /** Repository page. */
 const val AppRepositoryUrl = "https://github.com/$AppRepository"
@@ -501,10 +501,16 @@ fun AboutPage(
                         },
                     )
                     ArrowPreference(
-                        title = stringResource(R.string.github_repo),
+                        title = stringResource(R.string.copycu_source_repo),
                         startAction = { PreferenceIcon(SettingIcons.github) },
-                        summary = stringResource(R.string.github_repo_sub),
+                        summary = stringResource(R.string.copycu_source_repo_sub),
                         onClick = { openDownload(context, AppRepositoryUrl) },
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.copycu_source_code),
+                        startAction = { PreferenceIcon(SettingIcons.github) },
+                        summary = stringResource(R.string.copycu_source_code_sub),
+                        onClick = { openDownload(context, "$AppRepositoryUrl/tree/main") },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.open_source_licenses),
