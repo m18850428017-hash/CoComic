@@ -104,7 +104,7 @@ class HipmhRepository(
             val rawCover = htmlAttr(img, "data-real-cover")?.takeIf { it.isNotBlank() }
                 ?: htmlAttr(img, "data-src")?.takeIf { it.isNotBlank() }
                 ?: htmlAttr(img, "src")
-            if (rawCover.isNullOrBlank() || rawCover.contains("img_thumbnail") || rawCover.contains(".svg") || rawCover.startsWith("data:")) return@forEach
+            if (rawCover.isNullOrBlank() || rawCover.contains("img_thumbnail") || rawCover.contains(".svg") || rawCover.startsWith("data:") || rawCover.contains("/banner/")) return@forEach
             val cover = coverUrl(rawCover) ?: return@forEach
             val title = htmlText(titleRegex.find(inner)?.groupValues?.get(1))
                 .ifBlank { htmlAttr(img, "alt").orEmpty().trim() }

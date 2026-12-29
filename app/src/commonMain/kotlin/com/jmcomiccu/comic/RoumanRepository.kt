@@ -236,7 +236,7 @@ class RoumanRepository(
         if (parts.size != 2) throw Exception("章节编号无效")
         val bookId = parts[0]
         val index = parts[1]
-        val html = fetch("/books/$bookId/$index")
+        val html = fetch("/books/$bookId/$index").replace("\\/", "/")
         val decodedUrls = linkedMapOf<String, String>() // decoded s3 path -> url
         Regex("""https://[^"'\s<>\\]+""").findAll(html).forEach { match ->
             val url = match.value.trim().trimEnd('\\', '"', '\'', ',', ')', ']')

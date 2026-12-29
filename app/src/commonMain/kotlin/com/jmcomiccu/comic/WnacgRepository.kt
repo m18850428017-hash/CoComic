@@ -81,28 +81,19 @@ class WnacgRepository(
 
     private fun parseCards(html: String): List<ComicCard> {
         val result = linkedMapOf<String, ComicCard>()
-        // Desktop template: div.pic_box + div.title
-        val boxRegex = Regex("""(?is)<div class="pic_box[^"]*">\s*<a\b[^>]*href="([^"]+)"[^>]*>.*?<img\b[^>]*src="([^"]+)"[^>]*>.*?</div>\s*</div>\s*<div class="info">\s*<div class="title">\s*<a\b[^>]*>(.*?)</a>""")
-        boxRegex.findAll(html).forEach { m ->
-            val id = Regex("""-aid-(\d+)""").find(m.groupValues[1])?.groupValues?.get(1) ?: return@forEach
-            val cover = normalizeImage(m.groupValues[2]) ?: return@forEach
-            val title = htmlText(m.groupValues[3]).ifBlank { "wt$id" }
-            val card = ComicCard(id = id, title = title, author = "", coverUrl = cover, sourceId = SourceId.Wnacg)
-            if (!blocked(card)) {
-                rememberHost(cover)
-                result[id] = card
-            }
-        }
-        // Mobile/search template: a.ImgA with title span
-        val imgARegex = Regex("""(?is)<a class="ImgA[^"]*"[^>]*href="([^"]+)"[^>]*>(.*?)</a>""")
-        imgARegex.findAll(html).forEach { m ->
-            val id = Regex("""-aid-(\d+)""").find(m.groupValues[1])?.groupValues?.get(1) ?: return@forEach
+        val anchorRegex = Regex("""(?is)<a\b([^>]*href="[^"]*photos-index-aid-(\d+)\.html"[^>]*)>(.*?)</a>""")
+        val imgRegex = Regex("""(?is)<img\b[^>]*>""")
+        anchorRegex.findAll(html).forEach { match ->
+            val attrs = match.groupValues[1]
+            val id = match.groupValues[2]
+            val inner = match.groupValues[3]
             if (id in result) return@forEach
-            val inner = m.groupValues[2]
-            val imgTag = Regex("""(?is)<img\b[^>]*>""").find(inner)?.value ?: return@forEach
-            val cover = normalizeImage(htmlAttr(imgTag, "src")) ?: return@forEach
-            val title = htmlText(Regex("""(?is)<span\b[^>]*>(.*?)</span>""").find(inner)?.groupValues?.get(1))
-                .ifBlank { htmlAttr(imgTag, "alt").orEmpty().trim() }
+            val img = imgRegex.find(inner)?.value ?: return@forEach
+            val cover = normalizeImage(htmlAttr(img, "src")) ?: return@forEach
+            val spanTitle = Regex("""(?is)<span\b[^>]*>(.*?)</span>""").find(inner)?.let { htmlText(it.groupValues[1]) }.orEmpty()
+            val title = htmlAttr(match.value.substringBefore('>'), "title").orEmpty().trim()
+                .ifBlank { spanTitle }
+                .ifBlank { htmlAttr(img, "alt").orEmpty().trim() }
                 .ifBlank { "wt$id" }
             val card = ComicCard(id = id, title = title, author = "", coverUrl = cover, sourceId = SourceId.Wnacg)
             if (!blocked(card)) {
