@@ -51,6 +51,11 @@ jobs:
           fi
           ls -l androidApp/copycu-release.jks
 
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          bash ./gradlew :app:testDebugUnitTest --console=plain 2>&1 | tee /tmp/android-test.log
+
       - name: Build release APK
         run: |
           set -o pipefail
