@@ -356,7 +356,7 @@ internal val ScraperImageHttp: OkHttpClient by lazy {
                         val next = if (candidate == original) request else request.newBuilder().url(candidate).build()
                         val response = chain.proceed(next)
                         if (response.isSuccessful) return response
-                        if (response.code !in setOf(429, 500, 502, 503, 504)) return response
+                        if (index == candidates.lastIndex) return response
                         response.close()
                         lastError = Exception("图片请求失败（${response.code}）")
                     } catch (error: Exception) {
@@ -385,8 +385,8 @@ private fun imageCandidateUrls(url: String): List<String> {
     }
     if (alternate != null && path.isNotEmpty()) {
         val second = "https://$alternate/$path"
-        val third = "https://$alternate/$path"
-        return listOf(url, second, url, third)
+        // Prefer quick retries on the selected host before falling back to the slow alternate.
+        return listOf(url, url, url, second, second)
     }
     return listOf(url, url, url)
 }
