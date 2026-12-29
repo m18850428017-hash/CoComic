@@ -1,4 +1,4 @@
-# CI CoComic iOS 0.4.1 test fix build
+# CoComic iOS 1.0.0 test build
 name: Build iOS IPA
 
 on:
