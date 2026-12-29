@@ -59,7 +59,10 @@ class ReadingHistoryRepository(
         var added = 0
         write { records ->
             val known = records.map { it.uid }.toSet()
-            added = incoming.map { it.uid }.distinct().count { it.albumId.isNotBlank() && it !in known }
+            added = incoming.map { it.uid }.distinct().count { uid ->
+                val record = incoming.first { it.uid == uid }
+                record.albumId.isNotBlank() && uid !in known
+            }
             (records + incoming.filter { it.albumId.isNotBlank() })
                 .groupBy { it.uid }
                 .map { (_, entries) -> entries.maxBy { it.updatedAt } }

@@ -43,7 +43,6 @@ import com.jmcomiccu.comic.PagedState
 import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.data.ReadingRecord
-import com.jmcomiccu.feature.account.appSourceId
 import com.jmcomiccu.feature.comic.GridEdge
 import com.jmcomiccu.feature.comic.ComicCover
 import com.jmcomiccu.feature.comic.ComicGridCells

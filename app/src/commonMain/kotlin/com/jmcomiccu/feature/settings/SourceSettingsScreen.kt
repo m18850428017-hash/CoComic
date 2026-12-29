@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jmcomiccu.R
+import com.jmcomiccu.core.vector
 import com.jmcomiccu.comic.Outcome
 import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.feature.account.LoginDialog

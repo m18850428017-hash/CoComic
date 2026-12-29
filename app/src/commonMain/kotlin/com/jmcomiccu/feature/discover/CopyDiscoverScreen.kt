@@ -80,7 +80,7 @@ class CopyBrowseViewModel(
     private val orderingState = MutableStateFlow(initialOrdering)
     val ordering: StateFlow<String> = orderingState.asStateFlow()
 
-    private val pager = ListPager(viewModelScope, ComicCard::id) { page ->
+    private val pager = ListPager(viewModelScope, ComicCard::uid) { page ->
         if (novelMode) {
             when (val result = explore.browseNovels(themeState.value, topState.value, orderingState.value, page)) {
                 is Outcome.Ok -> Outcome.Ok(Paged(result.value.items.map {
