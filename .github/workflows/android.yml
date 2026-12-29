@@ -1,4 +1,4 @@
-# CoComic Android 1.2.0-beta3 build (source fixes)
+# CoComic Android 1.2.0-beta3 build (source fixes + image retry)
 name: Build Android APK
 
 on:
