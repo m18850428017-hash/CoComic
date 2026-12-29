@@ -1,4 +1,4 @@
-result=success
-run=52352572352
-sha=25c8fee106095d4cdc89d5b0f4572c16f757e130
-time=2026-12-28T17:57:42Z
+result=failure
+run=52448826501
+sha=390cf1e7c4d494b08630bd5736bdade4cbef639e
+time=2026-12-29T04:28:59Z
