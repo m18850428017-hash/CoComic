@@ -36,6 +36,7 @@ import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.feature.account.appContainer
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.comic.ComicCard
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.feature.comic.ComicCover
 import com.jmcomiccu.feature.comic.ListLoading
 import com.jmcomiccu.feature.comic.GridEdge
@@ -64,14 +65,23 @@ import top.yukonga.miuix.kmp.icon.symbol.Search
 
 /** Search page: query field; history, hot tags and a chart before the first search, a paged result grid after it. */
 @Composable
-fun SearchScreen(initialQuery: String, onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
-    val viewModel = appViewModel(key = "search:$initialQuery") { SearchViewModel(comics, explore, initialQuery) }
+fun SearchScreen(
+    initialQuery: String,
+    onBack: () -> Unit,
+    onNavigate: (AppRoute) -> Unit,
+    sourceId: SourceId = SourceId.Copy,
+) {
+    val container = appContainer()
+    val service = container.serviceFor(sourceId)
+    val viewModel = appViewModel(key = "search:${sourceId.key}:$initialQuery") {
+        SearchViewModel(service, service, initialQuery)
+    }
     val submitted by viewModel.submitted.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val chart by viewModel.chart.collectAsStateWithLifecycle()
     val hotTags by viewModel.hotTags.collectAsStateWithLifecycle()
     val controller = LocalAppController.current
-    val taste = appContainer().taste
+    val taste = container.taste
     val history = controller.observe { it.searchHistory }
     val field = rememberTextFieldState(initialQuery)
     val keyboard = LocalSoftwareKeyboardController.current
@@ -123,7 +133,7 @@ fun SearchScreen(initialQuery: String, onBack: () -> Unit, onNavigate: (AppRoute
                     searchChart(
                         chart = chart,
                         onPeriod = viewModel::loadChart,
-                        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id)) },
+                        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id, sourceId.key)) },
                         onAll = { onNavigate(AppRoute.Ranking()) },
                     )
                 }
@@ -150,7 +160,7 @@ fun SearchScreen(initialQuery: String, onBack: () -> Unit, onNavigate: (AppRoute
                 ) {
                     pagedComics(
                         state = results,
-                        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id)) },
+                        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id, it.sourceId.key)) },
                         onRetry = viewModel::retry,
                     )
                 }

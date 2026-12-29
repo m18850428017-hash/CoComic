@@ -27,6 +27,9 @@ import com.jmcomiccu.comic.LineHost
 import com.jmcomiccu.comic.LineSource
 import com.jmcomiccu.comic.LineState
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.feature.account.appContainer
+import com.jmcomiccu.feature.account.appSourceId
+import com.jmcomiccu.feature.comic.sourceDisplayName
 import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
 import com.zeroui.kit.components.Icon
@@ -133,13 +136,15 @@ private val ImageIcon = SettingIcon({ MiuixIcons.Symbol.Photos.vector() }, { Miu
 /** API servers with speed test, and image sources. */
 @Composable
 fun LinesScreen(onBack: () -> Unit) {
-    val viewModel = appViewModel(key = "lines") { LinesViewModel(lines) }
+    val container = appContainer()
+    val sourceId = appSourceId()
+    val viewModel = appViewModel(key = "lines:${sourceId.key}") { LinesViewModel(container.serviceFor(sourceId)) }
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val lines = ui.lines
     var showManualHost by remember { mutableStateOf(false) }
 
     ZeroPage(
-        title = stringResource(R.string.lines_title),
+        title = stringResource(R.string.lines_title) + " · " + sourceDisplayName(sourceId),
         onBack = onBack,
         actions = {
             IconButton(onClick = viewModel::probe, enabled = !ui.probing && lines != null) {

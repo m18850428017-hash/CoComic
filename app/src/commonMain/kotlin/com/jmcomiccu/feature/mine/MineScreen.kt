@@ -46,6 +46,7 @@ import com.jmcomiccu.feature.main.ScrollToTopEffect
 import com.jmcomiccu.data.CheckInState
 import com.jmcomiccu.feature.account.LoginDialog
 import com.jmcomiccu.feature.account.appAccount
+import com.jmcomiccu.feature.account.appSourceId
 import com.jmcomiccu.feature.account.appContainer
 import com.jmcomiccu.feature.main.MainTab
 import com.jmcomiccu.feature.main.navLayout
@@ -125,9 +126,12 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
     val controller = LocalAppController.current
     val language = controller.observe { it.contentLanguage }
     val languages = ContentLanguage.entries
-    val account = appAccount()
     val container = appContainer()
-    val checkInSource = container.checkIn
+    val sourceId = appSourceId()
+    val account = appAccount()
+    val accountRepo = container.accountFor(sourceId)
+    val memberSource = container.serviceFor(sourceId)
+    val checkInSource = container.checkInFor(sourceId)
     val checkIn by checkInSource.checkIn.collectAsStateWithLifecycle()
     val records by container.history.records.collectAsStateWithLifecycle()
     val downloads by container.downloads.albums.collectAsStateWithLifecycle()
@@ -139,8 +143,8 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     var showCalendar by rememberSaveable { mutableStateOf(false) }
     val room by container.together.room.collectAsStateWithLifecycle()
-    val unread by produceState<Int?>(null, account?.id) {
-        value = if (account == null) null else (container.member.unreadCount() as? Outcome.Ok)?.value
+    val unread by produceState<Int?>(null, sourceId, account?.id) {
+        value = if (account == null) null else (memberSource.unreadCount() as? Outcome.Ok)?.value
     }
 
     var topRequests by remember { mutableIntStateOf(0) }
@@ -161,7 +165,7 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
         },
     ) {
         item(key = "profile") {
-            ProfileHeader(account, onLogin = { showLogin = true })
+            ProfileHeader(account, sourceId, onLogin = { showLogin = true })
         }
         item(key = "library") {
             Row(
@@ -248,7 +252,7 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
         }
     }
 
-    if (showLogin) LoginDialog(onDismiss = { showLogin = false })
+    if (showLogin) LoginDialog(onDismiss = { showLogin = false }, sourceId = sourceId)
     if (showCalendar && account != null && checkIn.info != null) {
         CheckInCalendarSheet(
             state = checkIn,
@@ -265,14 +269,14 @@ fun MineScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
             onDismiss = { confirmLogout = false },
             onConfirm = {
                 confirmLogout = false
-                container.account.logout()
+                accountRepo.logout()
             },
         )
     }
 }
 
 @Composable
-private fun ProfileHeader(account: UserAccount?, onLogin: () -> Unit) {
+private fun ProfileHeader(account: UserAccount?, sourceId: com.jmcomiccu.comic.SourceId, onLogin: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -293,7 +297,7 @@ private fun ProfileHeader(account: UserAccount?, onLogin: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = if (account == null) {
+                text = stringResource(if (sourceId == com.jmcomiccu.comic.SourceId.Jm) R.string.source_jm else R.string.source_copy) + " · " + if (account == null) {
                     stringResource(R.string.mine_signed_out_summary)
                 } else {
                     listOfNotNull(account.level?.let { "Lv.$it" }, account.levelName).joinToString(" · ")

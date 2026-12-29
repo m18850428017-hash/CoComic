@@ -7,17 +7,24 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jmcomiccu.BuildConfig
 import com.jmcomiccu.comic.AccountSource
-import com.jmcomiccu.comic.CopyMangaClient
-import com.jmcomiccu.comic.CopyMangaRepository
+import com.jmcomiccu.comic.ComicRepository
 import com.jmcomiccu.comic.ComicService
 import com.jmcomiccu.comic.ComicSource
+import com.jmcomiccu.comic.CopyMangaClient
+import com.jmcomiccu.comic.CopyMangaRepository
 import com.jmcomiccu.comic.CoverHeaderMap
 import com.jmcomiccu.comic.ExploreSource
 import com.jmcomiccu.comic.LineSource
 import com.jmcomiccu.comic.MemberSource
+import com.jmcomiccu.comic.SourceCapabilities
+import com.jmcomiccu.comic.SourceEntry
+import com.jmcomiccu.comic.SourceId
+import com.jmcomiccu.comic.SourceRegistry
+import com.jmcomiccu.comic.createComicCore
 import com.jmcomiccu.data.AccountRepository
 import com.jmcomiccu.data.BlockedWords
 import com.jmcomiccu.data.CheckInRepository
+import com.jmcomiccu.data.CredentialVault
 import com.jmcomiccu.data.FileTextStore
 import com.jmcomiccu.data.KeystoreCredentialVault
 import com.jmcomiccu.data.MemoryCredentialVault
@@ -51,7 +58,10 @@ import io.kazusa.jmcomic.core.platform.child
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -85,43 +95,147 @@ class AppContainer(context: AppContext) {
     val blockedWords: BlockedWords by lazy {
         BlockedWords(SharedPreferencesTextStore(appContext, UserPreferences, "blocked_words"))
     }
-    private val service: ComicService by lazy {
+
+    /** JMComic core with its own preferences, cookies, API cache and image pipeline. */
+    val jmCore by lazy {
+        createComicCore(appContext, { settings.settings.value.contentLanguage })
+    }
+
+    private val copyService: ComicService by lazy {
         CopyMangaRepository(
             client = copyClient,
             blockedWords = { blockedWords.words.value },
         )
     }
-    val comics: ComicSource get() = service
-    val accountSource: AccountSource get() = service
-    val lines: LineSource get() = service
-    val explore: ExploreSource get() = service
-    val member: MemberSource get() = service
+
+    private val jmService: ComicService by lazy {
+        ComicRepository(
+            core = jmCore,
+            shuntStore = SharedPreferencesTextStore(appContext, UserPreferences, "jm_image_shunt"),
+            blockedWords = { blockedWords.words.value },
+        ).also { repository ->
+            repository.reauthenticate = { accountFor(SourceId.Jm).refreshSession() }
+        }
+    }
+
+    val registry: SourceRegistry by lazy {
+        SourceRegistry(
+            listOf(
+                SourceEntry(SourceId.Copy, copyService, CopyCapabilities),
+                SourceEntry(SourceId.Jm, jmService, JmCapabilities),
+            ),
+        )
+    }
+
+    private val mutableSource = MutableStateFlow(SourceId.parse(settings.settings.value.sourceId.key))
+
+    /** Selected network source; every page that depends on the source observes this flow. */
+    val currentSource: StateFlow<SourceId> = mutableSource.asStateFlow()
+
+    init {
+        scope.launch {
+            settings.settings.map { it.sourceId }.distinctUntilChanged().collect { id ->
+                val valid = registry.entry(id)?.id ?: SourceId.Copy
+                if (mutableSource.value != valid) mutableSource.value = valid
+            }
+        }
+    }
+
+    /** Changes the active source and remembers it in settings. Local comics are not a network source. */
+    fun switchSource(id: SourceId) {
+        if (registry.entry(id) == null) return
+        mutableSource.value = id
+        settings.update { it.copy(sourceId = id) }
+    }
+
+    /** Service of [id]; unsupported ids fall back to the CopyManga service. */
+    fun serviceFor(id: SourceId): ComicService = registry.service(id) ?: copyService
+
+    fun capabilities(id: SourceId): SourceCapabilities = registry.capabilities(id)
+
+    val comics: ComicSource get() = serviceFor(mutableSource.value)
+    val accountSource: AccountSource get() = serviceFor(mutableSource.value)
+    val lines: LineSource get() = serviceFor(mutableSource.value)
+    val explore: ExploreSource get() = serviceFor(mutableSource.value)
+    val member: MemberSource get() = serviceFor(mutableSource.value)
+    fun comicsFor(id: SourceId): ComicSource = serviceFor(id)
+    fun linesFor(id: SourceId): LineSource = serviceFor(id)
+
     val taste: TasteRepository by lazy {
         TasteRepository(FileTextStore(appContext.filesDir.child("taste_profile.json")), scope, saveDelayMillis = 800L)
     }
-    val feed: FeedRepository by lazy { FeedRepository(service, service, taste) }
-    val account: AccountRepository by lazy {
+    val feed: FeedRepository by lazy { FeedRepository(copyService, copyService, taste) }
+    private val copyAccount: AccountRepository by lazy {
         AccountRepository(
-            source = service,
-            store = SharedPreferencesTextStore(appContext, UserPreferences, "account"),
-            vault = if (BuildConfig.DEMO_DATA) MemoryCredentialVault() else KeystoreCredentialVault(SharedPreferencesTextStore(appContext, UserPreferences, "credentials")),
-            refreshedAt = SharedPreferencesTextStore(appContext, UserPreferences, "session_refreshed_at"),
+            source = serviceFor(SourceId.Copy),
+            store = userStore("account"),
+            vault = credentialVault("credentials", "credential_key"),
+            refreshedAt = userStore("session_refreshed_at"),
         )
     }
-    val checkIn: CheckInRepository by lazy {
+
+    private val jmAccount: AccountRepository by lazy {
+        AccountRepository(
+            source = serviceFor(SourceId.Jm),
+            store = userStore("account_jm"),
+            vault = credentialVault("credentials_jm", "credential_key_jm"),
+            refreshedAt = userStore("session_refreshed_at_jm"),
+        )
+    }
+
+    /** Account repository of [id]; credentials and sessions are stored separately per source. */
+    fun accountFor(id: SourceId): AccountRepository = when (id) {
+        SourceId.Jm -> jmAccount
+        else -> copyAccount
+    }
+
+    /** Account repository of the selected source. */
+    val account: AccountRepository get() = accountFor(mutableSource.value)
+
+    private fun userStore(name: String): TextStore = SharedPreferencesTextStore(appContext, UserPreferences, name)
+
+    private fun credentialVault(storeName: String, keyName: String): CredentialVault =
+        if (BuildConfig.DEMO_DATA) MemoryCredentialVault()
+        else KeystoreCredentialVault(userStore(storeName), keyName)
+
+    private val copyCheckIn: CheckInRepository by lazy {
         CheckInRepository(
-            source = service,
-            account = account,
+            source = serviceFor(SourceId.Copy),
+            account = copyAccount,
             autoEnabled = settings.settings.map { it.autoCheckIn },
-            autoStore = SharedPreferencesTextStore(appContext, UserPreferences, "auto_check_in"),
+            autoStore = userStore("auto_check_in"),
             scope = scope,
         )
     }
+
+    private val jmCheckIn: CheckInRepository by lazy {
+        CheckInRepository(
+            source = serviceFor(SourceId.Jm),
+            account = jmAccount,
+            autoEnabled = settings.settings.map { it.autoCheckIn },
+            autoStore = userStore("auto_check_in_jm"),
+            scope = scope,
+        )
+    }
+
+    /** Check-in repository of [id]. */
+    fun checkInFor(id: SourceId): CheckInRepository = when (id) {
+        SourceId.Jm -> jmCheckIn
+        else -> copyCheckIn
+    }
+
+    val checkIn: CheckInRepository get() = checkInFor(mutableSource.value)
+
     val downloads: DownloadRepository by lazy {
         val root = appContext.filesDir.child("downloads")
         DownloadRepository(
-            source = service,
-            fetcher = HttpPageFetcher { copyClient.httpClient },
+            sourceFor = { id -> if (id == SourceId.Local) null else serviceFor(id) },
+            fetcherFor = { id ->
+                when (id) {
+                    SourceId.Jm -> HttpPageFetcher { jmCore.imageHttpClient }
+                    else -> HttpPageFetcher { copyClient.httpClient }
+                }
+            },
             root = root,
             index = FileTextStore(root.child("index.json")),
             scope = scope,
@@ -141,7 +255,7 @@ class AppContainer(context: AppContext) {
         LocalComicRepository(FileTextStore(appContext.filesDir.child("local_comics.json")))
     }
     val bookshelf: BookshelfRepository by lazy {
-        BookshelfRepository(service, bookshelfStore(appContext), scope).also { repository ->
+        BookshelfRepository({ id -> if (id == SourceId.Local) null else serviceFor(id) }, bookshelfStore(appContext), scope).also { repository ->
             scope.launch {
                 repository.shelf.map(::shelfWidgetSummary).distinctUntilChanged().collect { ShelfWidget.update(appContext, it) }
             }
@@ -175,6 +289,30 @@ class AppContainer(context: AppContext) {
 }
 
 private const val UserPreferences = "user_data"
+
+private val CopyCapabilities = SourceCapabilities(
+    favoriteFolders = false,
+    comments = false,
+    checkIn = false,
+    notifications = false,
+    tracking = false,
+    officialArchive = false,
+    copyFilters = true,
+    articles = false,
+    creators = false,
+)
+
+private val JmCapabilities = SourceCapabilities(
+    favoriteFolders = true,
+    comments = true,
+    checkIn = true,
+    notifications = true,
+    tracking = true,
+    officialArchive = true,
+    copyFilters = false,
+    articles = true,
+    creators = true,
+)
 
 /** Store of the bookshelf, also read by the home screen widget. */
 internal fun bookshelfStore(context: AppContext): TextStore = SharedPreferencesTextStore(context, UserPreferences, "bookshelf")

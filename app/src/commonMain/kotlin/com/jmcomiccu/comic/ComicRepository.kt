@@ -48,6 +48,8 @@ class ComicRepository(
     private val shuntStore: TextStore,
     private val blockedWords: () -> List<String> = { emptyList() },
 ) : ComicService {
+    /** Source this repository serves. */
+    val sourceId: SourceId = SourceId.Jm
     private val pipeline = ImagePipeline()
     private val chapterCache = LinkedHashMap<String, ReaderChapter>()
     private val chapterLock = Mutex()
@@ -141,7 +143,7 @@ class ComicRepository(
         core.libraryApi.promotedSections().map { sections ->
             sections
                 .filter { it.type?.trim()?.lowercase() in PagedSectionTypes }
-                .mapIndexedNotNull { index, section -> section.toHomeSection(index, host)?.unblocked() }
+                .mapIndexedNotNull { index, section -> section.toHomeSection(index, host, sourceId)?.unblocked() }
                 .distinctBy { it.id }
         }
     }
@@ -150,7 +152,7 @@ class ComicRepository(
     override suspend fun sectionPage(section: HomeSection, page: Int): Outcome<ComicPage> = call {
         val host = imageHost
         core.libraryApi.promotedSectionPage(section.source, page).map { result ->
-            ComicPage(result.content.toCards(host), result.total).unblocked()
+            ComicPage(result.content.toCards(host, sourceId), result.total).unblocked()
         }
     }
 
@@ -160,7 +162,7 @@ class ComicRepository(
         val host = imageHost
         core.libraryApi.categoriesFilter(
             CategoryFilter(page = page, time = time, category = category, order = order),
-        ).map { result -> ComicPage(result.content.toCards(host), result.total).unblocked() }
+        ).map { result -> ComicPage(result.content.toCards(host, sourceId), result.total).unblocked() }
     }
 
     /** Keyword, tag or JM id search. */
@@ -169,7 +171,7 @@ class ComicRepository(
         val host = imageHost
         val text = searchExcluding(query, blockedWords())
         core.albumApi.searchResolved(query = text, page = page, order = order).map { result ->
-            ComicPage(result.content.toCards(host), result.total).unblocked()
+            ComicPage(result.content.toCards(host, sourceId), result.total).unblocked()
         }
     }
 
@@ -177,7 +179,7 @@ class ComicRepository(
     override suspend fun detail(albumId: String): Outcome<ComicDetail> = call {
         ensureReady()
         val host = imageHost
-        core.albumApi.detailFull(albumId).map { it.toDetail(host) }
+        core.albumApi.detailFull(albumId).map { it.toDetail(host, sourceId) }
     }
 
     override suspend fun login(username: String, password: String): Outcome<UserAccount> = call(retryOnAuth = false) {
@@ -195,7 +197,7 @@ class ComicRepository(
         val host = imageHost
         core.libraryApi.favoritePage(page = page, order = order.code, folderId = folderId.toIntOrNull() ?: 0).map { result ->
             FavoritesPage(
-                page = ComicPage(result.content.toCards(host), result.total),
+                page = ComicPage(result.content.toCards(host, sourceId), result.total),
                 folders = result.folders.mapNotNull { folder ->
                     val name = folder.name?.decodeHtml()?.trim()?.ifBlank { null } ?: return@mapNotNull null
                     folder.id.trim().ifBlank { null }?.let { FavoriteFolder(it, name) }
@@ -297,7 +299,7 @@ class ComicRepository(
     override suspend fun watchHistory(page: Int): Outcome<ComicPage> = call {
         ensureReady()
         val host = imageHost
-        core.libraryApi.watchList(page).map { result -> ComicPage(result.content.toCards(host), result.total) }
+        core.libraryApi.watchList(page).map { result -> ComicPage(result.content.toCards(host, sourceId), result.total) }
     }
 
     override suspend fun deleteWatchHistory(albumId: String): Outcome<Unit> = call {
@@ -373,9 +375,11 @@ class ComicRepository(
                 url = url,
                 plan = pipeline.plan(url, albumId, scrambleId),
                 headers = headers,
+                sourceId = sourceId,
+                albumId = albumId.toString(),
             )
         }
-        return if (pages.isEmpty()) Outcome.Err("") else Outcome.Ok(ReaderChapter(chapterId, pages))
+        return if (pages.isEmpty()) Outcome.Err("") else Outcome.Ok(ReaderChapter(chapterId, pages, sourceId))
     }
 
     override suspend fun hotTags(): Outcome<List<String>> = call {
@@ -515,7 +519,7 @@ class ComicRepository(
                 tags = blog.tags,
                 likes = blog.likes,
                 liked = blog.liked,
-                relatedComics = blog.relatedAlbums.toCards(host),
+                relatedComics = blog.relatedAlbums.toCards(host, sourceId),
                 relatedArticles = blog.relatedBlogs.map { it.toArticleCard(host) },
             )
         }
@@ -532,6 +536,7 @@ class ComicRepository(
                             title = item.name?.decodeHtml()?.trim()?.ifBlank { null } ?: "JM${item.id}",
                             author = "",
                             coverUrl = ImageUrl.resolveAlbumCover(imageHost = host, albumId = item.id, rawImage = item.image),
+                            sourceId = sourceId,
                         ),
                         updatedAtSeconds = item.updatedAt,
                     )
@@ -617,7 +622,7 @@ class ComicRepository(
     private suspend fun albums(block: suspend () -> JmxResult<io.kazusa.jmcomic.core.api.AlbumPage>): Outcome<ComicPage> = call {
         ensureReady()
         val host = imageHost
-        block().map { ComicPage(it.content.toCards(host), it.total).unblocked() }
+        block().map { ComicPage(it.content.toCards(host, sourceId), it.total).unblocked() }
     }
 
     private fun ComicPage.unblocked() = copy(comics = comics.withoutBlocked(blockedWords()))
@@ -677,8 +682,8 @@ class ComicRepository(
         val TaskDividerIds = setOf("79", "236")
     }
 
-    private fun HomePromoteSection.toHomeSection(index: Int, host: String): HomeSection? {
-        val cards = content.toCards(host).take(SectionPreviewSize)
+    private fun HomePromoteSection.toHomeSection(index: Int, host: String, sourceId: SourceId): HomeSection? {
+        val cards = content.toCards(host, sourceId).take(SectionPreviewSize)
         if (cards.isEmpty()) return null
         val cleanTitle = title.orEmpty()
             .replace("→右滑看更多→", "")
@@ -694,24 +699,26 @@ class ComicRepository(
 }
 
 
-private fun List<AlbumSummary>.toCards(host: String): List<ComicCard> =
-    filter { it.id.isNotBlank() }.distinctBy { it.id }.map { it.toCard(host) }
+private fun List<AlbumSummary>.toCards(host: String, sourceId: SourceId): List<ComicCard> =
+    filter { it.id.isNotBlank() }.distinctBy { it.id }.map { it.toCard(host, sourceId) }
 
-private fun AlbumSummary.toCard(host: String) = ComicCard(
+private fun AlbumSummary.toCard(host: String, sourceId: SourceId) = ComicCard(
     id = id,
     title = name?.decodeHtml()?.trim()?.ifBlank { null } ?: "JM$id",
     author = author?.trim().orEmpty(),
     coverUrl = ImageUrl.resolveAlbumCover(imageHost = host, albumId = id, rawImage = image),
+    sourceId = sourceId,
 )
 
-private fun RelatedAlbum.toCard(host: String) = ComicCard(
+private fun RelatedAlbum.toCard(host: String, sourceId: SourceId) = ComicCard(
     id = id,
     title = name?.decodeHtml()?.trim()?.ifBlank { null } ?: "JM$id",
     author = author?.trim().orEmpty(),
     coverUrl = ImageUrl.resolveAlbumCover(imageHost = host, albumId = id, rawImage = image),
+    sourceId = sourceId,
 )
 
-private fun AlbumDetail.toDetail(host: String): ComicDetail {
+private fun AlbumDetail.toDetail(host: String, sourceId: SourceId): ComicDetail {
     val chapters = series
         .filter { it.id.isNotBlank() }
         .distinctBy { it.id }
@@ -737,9 +744,10 @@ private fun AlbumDetail.toDetail(host: String): ComicDetail {
         works = works.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
         actors = actors.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
         chapters = chapters,
-        related = related.filter { it.id.isNotBlank() }.distinctBy { it.id }.map { it.toCard(host) },
+        related = related.filter { it.id.isNotBlank() }.distinctBy { it.id }.map { it.toCard(host, sourceId) },
         favorite = isFavorite == true,
         liked = liked == true,
+        sourceId = sourceId,
     )
 }
 

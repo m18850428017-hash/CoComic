@@ -29,6 +29,7 @@ import com.jmcomiccu.core.vector
 import com.jmcomiccu.feature.account.SignInFeature
 import com.jmcomiccu.feature.account.SignInPage
 import com.jmcomiccu.feature.account.appAccount
+import com.jmcomiccu.feature.account.appSourceId
 import com.jmcomiccu.feature.comic.StateMessage
 import com.jmcomiccu.feature.comic.TagFlow
 import com.jmcomiccu.feature.comic.errorText
@@ -110,7 +111,10 @@ fun TagFavoritesScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
     }
     var adding by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf<String?>(null) }
-    val viewModel = account?.let { appViewModel(key = "tags:${it.id}") { TagFavoritesViewModel(accountSource) } }
+    val sourceId = appSourceId()
+    val viewModel = account?.let {
+        appViewModel(key = "tags:${sourceId.key}:${it.id}") { TagFavoritesViewModel(serviceFor(sourceId)) }
+    }
     val state = viewModel?.state?.collectAsStateWithLifecycle()?.value
 
     ZeroPage(

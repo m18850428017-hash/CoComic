@@ -15,16 +15,21 @@ enum class ContentLanguage(val code: String) {
 }
 
 /** Builds the process-wide [JmxCore] backed by preferences and the cache directory. */
-internal fun createComicCore(context: AppContext, language: () -> ContentLanguage): JmxCore {
+internal fun createComicCore(
+    context: AppContext,
+    language: () -> ContentLanguage,
+    preferencesName: String = CORE_PREFERENCES,
+    cacheDirectory: String = API_CACHE_DIRECTORY,
+): JmxCore {
     val appContext = context.applicationContext
-    val prefs = appContext.preferences(CORE_PREFERENCES)
+    val prefs = appContext.preferences(preferencesName)
     val store = PreferencesKeyValueStore(prefs)
     return JmxCore.create(
         JmxCoreConfig(
             keyValueStore = store,
             cookieStore = PersistentCookieStore(store),
             contentLanguageProvider = { language().code },
-            responseCacheDirectory = appContext.cacheDir.child(API_CACHE_DIRECTORY),
+            responseCacheDirectory = appContext.cacheDir.child(cacheDirectory),
         ),
     )
 }
@@ -39,8 +44,9 @@ private class PreferencesKeyValueStore(
     }
 }
 
-private const val CORE_PREFERENCES = "comic_core_state"
-private const val API_CACHE_DIRECTORY = "api_json_cache"
+/** JMComic uses its own preference and cache names so its cookies and cache never touch another source. */
+private const val CORE_PREFERENCES = "jm_comic_core_state"
+private const val API_CACHE_DIRECTORY = "jm_api_json_cache"
 
 /** Coil disk cache directory under the cache directory. */
 internal const val IMAGE_CACHE_DIRECTORY = "image_cache"

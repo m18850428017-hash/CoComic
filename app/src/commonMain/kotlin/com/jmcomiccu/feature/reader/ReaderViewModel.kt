@@ -8,6 +8,7 @@ import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.Outcome
 import com.jmcomiccu.comic.ReaderChapter
 import com.jmcomiccu.comic.ReaderPage
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.data.feed.TasteRepository
 import com.jmcomiccu.data.feed.readingEngagement
 import com.jmcomiccu.data.ReadingHistoryRepository
@@ -91,10 +92,11 @@ class ReaderViewModel(
     private val readingTime: ReadingTimeRepository? = null,
     private val readingClock: ReadingClock = ReadingClock(),
     private val localComics: LocalComicRepository? = null,
+    private val sourceId: SourceId = SourceId.Copy,
 ) : ViewModel() {
     private val state = MutableStateFlow(ReaderUiState(chapterId = chapterId))
     private val position = MutableStateFlow<ReadingSpot?>(
-        history.progress(albumId)
+        history.progress(albumId, sourceId)
             ?.takeIf { it.chapterId == chapterId }
             ?.let { ReadingSpot(chapterId, it.page) },
     )
@@ -255,7 +257,7 @@ class ReaderViewModel(
         val album = album ?: return
         if (pendingMillis < MinFlushMillis && pendingPages == 0) return
         repository.add(
-            album = AlbumRef(albumId, album.title, album.coverUrl, album.author),
+            album = AlbumRef(statsAlbumKey(), album.title, album.coverUrl, album.author),
             millis = pendingMillis,
             pages = pendingPages,
             newSession = !sessionCounted,
@@ -299,6 +301,7 @@ class ReaderViewModel(
                 chapterName = chapter?.name?.takeIf { chapters.size > 1 },
                 page = at.page,
                 pageCount = pageCount,
+                sourceId = sourceId,
             ),
         )
     }
@@ -308,7 +311,7 @@ class ReaderViewModel(
             val chapter = localComics?.readerChapter(chapterId)
             return if (chapter != null) Outcome.Ok(chapter) else Outcome.Err("本地漫画不存在或已被删除")
         }
-        return offline.offlineChapter(chapterId)?.let { Outcome.Ok(it) } ?: comics.chapter(chapterId)
+        return offline.offlineChapter(chapterId, sourceId)?.let { Outcome.Ok(it) } ?: comics.chapter(chapterId)
     }
 
     private fun loadPages(chapterId: String) {
@@ -404,7 +407,7 @@ class ReaderViewModel(
             val detail = online.value
             return AlbumInfo(detail.title, detail.coverUrl, detail.authors.firstOrNull().orEmpty(), detail.chapters)
         }
-        val stored = offline.album(albumId) ?: return null
+        val stored = offline.album(albumId, sourceId) ?: return null
         val chapters = if (stored.multiChapter) {
             stored.chapters
                 .filter { it.status == DownloadStatus.Done }
@@ -414,6 +417,10 @@ class ReaderViewModel(
         }
         return AlbumInfo(stored.title, stored.coverUrl, stored.author, chapters)
     }
+
+    /** CopyManga keeps historical album keys so older reading time stays attached; other sources are prefixed. */
+    private fun statsAlbumKey(): String =
+        if (sourceId == SourceId.Copy || sourceId == SourceId.Local) albumId else sourceId.albumKey(albumId)
 
     private companion object {
         const val SaveDelayMillis = 600L

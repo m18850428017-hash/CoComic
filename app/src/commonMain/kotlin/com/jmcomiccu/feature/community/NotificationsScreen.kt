@@ -42,6 +42,8 @@ import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.feature.account.SignInFeature
 import com.jmcomiccu.feature.account.SignInPage
 import com.jmcomiccu.feature.account.appAccount
+import com.jmcomiccu.feature.account.appContainer
+import com.jmcomiccu.feature.account.appSourceId
 import com.jmcomiccu.feature.comic.StateMessage
 import com.jmcomiccu.feature.comic.errorText
 import com.jmcomiccu.navigation.AppRoute
@@ -145,7 +147,10 @@ fun NotificationsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
             SignInPage(padding, SignInFeature.Notifications)
             return@ZeroPageFrame
         }
-        val viewModel = appViewModel(key = "notifications:${account.id}") { NotificationsViewModel(accountSource) }
+        val sourceId = appSourceId()
+        val viewModel = appViewModel(key = "notifications:${sourceId.key}:${account.id}") {
+            NotificationsViewModel(serviceFor(sourceId))
+        }
         val state by viewModel.state.collectAsStateWithLifecycle()
         val listState = rememberLazyListState()
         val loadMore by rememberUpdatedState(viewModel::loadMore)

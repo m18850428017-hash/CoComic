@@ -19,7 +19,11 @@ data class ComicCard(
     val coverUrl: String,
     val updatedAt: String? = null,
     val popularity: Int? = null,
-)
+    val sourceId: SourceId = SourceId.Copy,
+) {
+    /** Composite key across sources. */
+    val uid: String get() = sourceId.albumKey(id)
+}
 
 /** One page of a paged comic list. */
 @Immutable
@@ -52,6 +56,7 @@ data class ComicCheck(
     val title: String,
     val coverUrl: String,
     val chapterCount: Int,
+    val sourceId: SourceId = SourceId.Copy,
 )
 
 /** Full album information for the detail page. */
@@ -73,7 +78,11 @@ data class ComicDetail(
     val related: List<ComicCard>,
     val favorite: Boolean,
     val liked: Boolean,
-)
+    val sourceId: SourceId = SourceId.Copy,
+) {
+    /** Composite key across sources. */
+    val uid: String get() = sourceId.albumKey(id)
+}
 
 /** One image of a chapter, with the plan that restores its scrambled segments. */
 @Immutable
@@ -82,6 +91,8 @@ data class ReaderPage(
     val url: String,
     val plan: ImagePlan,
     val headers: Map<String, String>,
+    val sourceId: SourceId = SourceId.Copy,
+    val albumId: String = "",
 )
 
 /** Pages of a loaded chapter. */
@@ -89,4 +100,5 @@ data class ReaderPage(
 data class ReaderChapter(
     val chapterId: String,
     val pages: List<ReaderPage>,
+    val sourceId: SourceId = SourceId.Copy,
 )

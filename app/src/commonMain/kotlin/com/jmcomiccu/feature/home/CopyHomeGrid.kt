@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -36,19 +37,22 @@ fun CopyHomeGrid(
     onNavigate: (AppRoute) -> Unit,
     scrollToTopRequests: Int,
 ) {
-    val comics = appContainer().comics
+    val container = appContainer()
+    val sourceId by container.currentSource.collectAsStateWithLifecycle()
+    val comics = remember(sourceId) { container.serviceFor(sourceId) }
     var cards by remember { mutableStateOf<List<ComicCard>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableIntStateOf(0) }
     val gridState = rememberLazyGridState()
 
-    LaunchedEffect(refreshKey) {
-        if (cards.isEmpty()) loading = true
+    LaunchedEffect(sourceId, refreshKey) {
+        loading = true
         error = null
+        cards = emptyList()
         when (val outcome = comics.homeSections()) {
             is Outcome.Ok -> {
-                cards = outcome.value.flatMap { it.comics }.distinctBy { it.id }
+                cards = outcome.value.flatMap { it.comics }.distinctBy { it.uid }
                 loading = false
             }
             is Outcome.Err -> {
@@ -81,8 +85,8 @@ fun CopyHomeGrid(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                items(cards, key = { it.id }) { card ->
-                    CopyComicGridCard(card = card, onClick = { onNavigate(AppRoute.AlbumDetail(card.id)) })
+                items(cards, key = { it.uid }) { card ->
+                    CopyComicGridCard(card = card, onClick = { onNavigate(AppRoute.AlbumDetail(card.id, card.sourceId.key)) })
                 }
             }
         }

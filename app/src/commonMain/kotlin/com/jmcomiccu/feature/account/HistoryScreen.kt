@@ -43,6 +43,7 @@ import com.jmcomiccu.comic.PagedState
 import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.data.ReadingRecord
+import com.jmcomiccu.feature.account.appSourceId
 import com.jmcomiccu.feature.comic.GridEdge
 import com.jmcomiccu.feature.comic.ComicCover
 import com.jmcomiccu.feature.comic.ComicGridCells
@@ -137,8 +138,14 @@ fun HistoryScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
                 tab == 0 -> LocalHistory(
                     records = records,
                     bottom = bottom,
-                    onOpen = { onNavigate(AppRoute.AlbumDetail(it.albumId)) },
-                    onRemove = { pendingRemoval = it.albumId },
+                    onOpen = { record ->
+                        if (record.sourceId == com.jmcomiccu.comic.SourceId.Local) {
+                            onNavigate(AppRoute.Reader(record.albumId, record.chapterId, com.jmcomiccu.comic.SourceId.Local.key))
+                        } else {
+                            onNavigate(AppRoute.AlbumDetail(record.albumId, record.sourceId.key))
+                        }
+                    },
+                    onRemove = { pendingRemoval = it.uid },
                 )
                 account == null -> Unit
                 else -> CloudHistory(accountId = account.id, bottom = bottom, snackbar = snackbar, onNavigate = onNavigate)
@@ -157,14 +164,15 @@ fun HistoryScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
             },
         )
     }
-    pendingRemoval?.let { albumId ->
+    pendingRemoval?.let { uid ->
+        val record = records.firstOrNull { it.uid == uid }
         ConfirmDialog(
             title = stringResource(R.string.history_remove),
-            message = records.firstOrNull { it.albumId == albumId }?.title.orEmpty(),
+            message = record?.title.orEmpty(),
             onDismiss = { pendingRemoval = null },
             onConfirm = {
                 pendingRemoval = null
-                container.history.remove(albumId)
+                record?.let { container.history.remove(it.albumId, it.sourceId) }
             },
         )
     }
@@ -185,7 +193,7 @@ private fun LocalHistory(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 4.dp, bottom = bottom),
     ) {
-        items(records, key = { it.albumId }) { record ->
+        items(records, key = { it.uid }) { record ->
             HistoryRow(record, onClick = { onOpen(record) }, onLongPress = { onRemove(record) })
         }
     }
@@ -245,7 +253,11 @@ internal fun progressText(record: ReadingRecord): String {
 
 @Composable
 private fun CloudHistory(accountId: String, bottom: Dp, snackbar: SnackbarHostState, onNavigate: (AppRoute) -> Unit) {
-    val viewModel = appViewModel(key = "cloudHistory:$accountId") { CloudHistoryViewModel(accountSource) }
+    val container = appContainer()
+    val sourceId = appSourceId()
+    val viewModel = appViewModel(key = "cloudHistory:${sourceId.key}:$accountId") {
+        CloudHistoryViewModel(container.serviceFor(sourceId))
+    }
     val items by viewModel.items.collectAsStateWithLifecycle()
     val gridState = rememberLazyGridState()
     var removeFor by remember { mutableStateOf<ComicCard?>(null) }
@@ -274,7 +286,7 @@ private fun CloudHistory(accountId: String, bottom: Dp, snackbar: SnackbarHostSt
     ) {
         pagedComics(
             state = items,
-            onOpen = { onNavigate(AppRoute.AlbumDetail(it.id)) },
+            onOpen = { onNavigate(AppRoute.AlbumDetail(it.id, it.sourceId.key)) },
             onRetry = viewModel::retry,
             onLongPress = { removeFor = it },
         )

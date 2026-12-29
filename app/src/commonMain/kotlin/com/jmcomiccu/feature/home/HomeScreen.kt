@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.jmcomiccu.R
 import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
+import com.jmcomiccu.feature.comic.SourceSwitcher
 import com.jmcomiccu.feature.main.MainTab
 import com.jmcomiccu.feature.main.ScrollToTopEffect
 import com.jmcomiccu.feature.settings.homeTitleText
@@ -109,11 +111,16 @@ fun HomeScreen(
                     contentPadding = PaddingValues(
                         start = 12.dp,
                         end = 12.dp,
-                        top = innerPadding.calculateTopPadding() + 8.dp,
+                        top = innerPadding.calculateTopPadding() + 48.dp,
                         bottom = innerPadding.calculateBottomPadding() + bottomPadding + 12.dp,
                     ),
                     onNavigate = onNavigate,
                     scrollToTopRequests = scrollToTop,
+                )
+                SourceSwitcher(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 12.dp, top = innerPadding.calculateTopPadding() + 6.dp),
                 )
             }
         }

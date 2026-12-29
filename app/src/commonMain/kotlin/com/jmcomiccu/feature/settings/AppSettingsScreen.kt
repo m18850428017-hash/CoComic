@@ -114,6 +114,8 @@ fun AppSettingsPage(
     onAbout: () -> Unit,
     onBackup: () -> Unit,
     onNetworkProxy: () -> Unit = {},
+    onSources: () -> Unit = {},
+    onAccounts: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val controller = LocalAppController.current
@@ -153,6 +155,24 @@ fun AppSettingsPage(
                             com.jmcomiccu.data.LocaleHelper.apply(index)
                         }
                     },
+                )
+            }
+        }
+
+        item { SectionTitle(stringResource(R.string.source_settings)) }
+        item {
+            ListCard(RowCardModifier) {
+                ArrowPreference(
+                    title = stringResource(R.string.source_settings),
+                    startAction = { PreferenceIcon(SettingIcons.layers) },
+                    summary = stringResource(R.string.source_settings_sub),
+                    onClick = onSources,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.account_settings),
+                    startAction = { PreferenceIcon(SettingIcons.tune) },
+                    summary = stringResource(R.string.account_settings_sub),
+                    onClick = onAccounts,
                 )
             }
         }

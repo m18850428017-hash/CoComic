@@ -2,6 +2,7 @@ package com.jmcomiccu.data.download
 
 import androidx.compose.runtime.Immutable
 import com.jmcomiccu.comic.ReaderChapter
+import com.jmcomiccu.comic.SourceId
 import io.kazusa.jmcomic.core.image.ImagePlan
 import kotlinx.serialization.Serializable
 import okio.Path
@@ -38,7 +39,10 @@ data class AlbumDownload(
     val chapters: List<ChapterDownload> = emptyList(),
     val addedAt: Long = 0L,
     val updatedAt: Long = 0L,
+    val sourceId: SourceId = SourceId.Copy,
 ) {
+    /** Composite key across sources. */
+    val uid: String get() = sourceId.albumKey(albumId)
     val doneCount: Int get() = chapters.count { it.status == DownloadStatus.Done }
     val waiting: Boolean get() = chapters.any { it.waiting }
     val failed: Boolean get() = chapters.any { it.status == DownloadStatus.Failed }
@@ -96,10 +100,10 @@ fun interface PageFetcher {
 
 /** Read access to downloaded chapters. */
 interface OfflineLibrary {
-    fun album(albumId: String): AlbumDownload?
+    fun album(albumId: String, sourceId: SourceId = SourceId.Copy): AlbumDownload?
 
     /** Pages of a downloaded chapter, or null when it is not fully downloaded. */
-    suspend fun offlineChapter(chapterId: String): ReaderChapter?
+    suspend fun offlineChapter(chapterId: String, sourceId: SourceId = SourceId.Copy): ReaderChapter?
 }
 
 /** One page file of an export: folder names, file name without extension, and the stored page. */

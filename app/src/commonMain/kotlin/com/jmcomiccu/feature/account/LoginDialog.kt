@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.jmcomiccu.R
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.navigation.AppRoute
 import com.jmcomiccu.navigation.LocalNavigate
@@ -42,28 +43,36 @@ import top.yukonga.miuix.kmp.icon.symbol.Show
 
 private val PasswordMask = OutputTransformation { replace(0, length, "•".repeat(length)) }
 
-/** Sign-in dialog with links to the registration page and password reset. */
+/** Sign-in dialog for [sourceId] (the selected source when null) with links to registration and password reset. */
 @Composable
-fun LoginDialog(onDismiss: () -> Unit) {
+fun LoginDialog(onDismiss: () -> Unit, sourceId: SourceId? = null) {
     var mode by remember { mutableStateOf(AccountDialogMode.SignIn) }
     val navigate = LocalNavigate.current
+    val container = appContainer()
+    val target = sourceId ?: appSourceId()
     when (mode) {
         AccountDialogMode.SignIn -> SignInDialog(
+            sourceId = target,
             onDismiss = onDismiss,
             onRegister = {
                 onDismiss()
+                if (container.currentSource.value != target) container.switchSource(target)
                 navigate(AppRoute.Register)
             },
             onForgot = { mode = AccountDialogMode.Forgot },
         )
-        AccountDialogMode.Forgot -> ForgotPasswordDialog(onDismiss = onDismiss, onSignIn = { mode = AccountDialogMode.SignIn })
+        AccountDialogMode.Forgot -> ForgotPasswordDialog(
+            sourceId = target,
+            onDismiss = onDismiss,
+            onSignIn = { mode = AccountDialogMode.SignIn },
+        )
     }
 }
 
 /** Sign-in dialog: account and password; closes itself after a successful sign-in. */
 @Composable
-private fun SignInDialog(onDismiss: () -> Unit, onRegister: () -> Unit, onForgot: () -> Unit) {
-    val account = appContainer().account
+private fun SignInDialog(sourceId: SourceId, onDismiss: () -> Unit, onRegister: () -> Unit, onForgot: () -> Unit) {
+    val account = appContainer().accountFor(sourceId)
     val scope = rememberCoroutineScope()
     val username = rememberTextFieldState()
     val password = rememberTextFieldState()

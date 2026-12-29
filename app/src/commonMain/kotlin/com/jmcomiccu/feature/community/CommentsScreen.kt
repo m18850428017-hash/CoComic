@@ -64,11 +64,13 @@ import com.jmcomiccu.comic.AccountSource
 import com.jmcomiccu.comic.AlbumComment
 import com.jmcomiccu.comic.MemberSource
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.feature.comic.CommentField
 import com.jmcomiccu.feature.account.LoginDialog
 import com.jmcomiccu.feature.account.appAccount
+import com.jmcomiccu.feature.account.appContainer
 import com.jmcomiccu.feature.comic.StateMessage
 import com.jmcomiccu.feature.comic.errorText
 import com.jmcomiccu.feature.explore.TextEdge
@@ -204,17 +206,27 @@ class CommentsViewModel(
 
 /** Comment list of an album with an input bar for comments and replies; [compose] focuses the input on open. */
 @Composable
-fun CommentsScreen(albumId: String, title: String, onBack: () -> Unit, compose: Boolean = false) {
-    val viewModel = appViewModel(key = "comments:$albumId") { CommentsViewModel(accountSource, albumId, member) }
+fun CommentsScreen(
+    albumId: String,
+    title: String,
+    onBack: () -> Unit,
+    compose: Boolean = false,
+    sourceId: SourceId = SourceId.Copy,
+) {
+    val container = appContainer()
+    val service = container.serviceFor(sourceId)
+    val viewModel = appViewModel(key = "comments:${sourceId.key}:$albumId") {
+        CommentsViewModel(service, albumId, service)
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val account = appAccount()
+    val account = appAccount(sourceId)
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
     val input = rememberTextFieldState()
     var replyTo by remember { mutableStateOf<AlbumComment?>(null) }
     var deleting by remember { mutableStateOf<AlbumComment?>(null) }
     var showLogin by rememberSaveable { mutableStateOf(false) }
-    if (showLogin) LoginDialog(onDismiss = { showLogin = false })
+    if (showLogin) LoginDialog(onDismiss = { showLogin = false }, sourceId = sourceId)
     val inputFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (compose && account != null) inputFocus.requestFocus() }
 

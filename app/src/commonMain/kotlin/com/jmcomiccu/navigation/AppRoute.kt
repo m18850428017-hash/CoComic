@@ -55,6 +55,12 @@ sealed interface AppRoute : NavKey {
     data object Lines : AppRoute
 
     @Serializable
+    data object Sources : AppRoute
+
+    @Serializable
+    data object Accounts : AppRoute
+
+    @Serializable
     data object Downloads : AppRoute
 
     @Serializable
@@ -133,19 +139,24 @@ sealed interface AppRoute : NavKey {
     data object ReadingStats : AppRoute
 
     @Serializable
-    data class Comments(val albumId: String, val title: String = "", val compose: Boolean = false) : AppRoute
+    data class Comments(
+        val albumId: String,
+        val title: String = "",
+        val compose: Boolean = false,
+        val sourceId: String = "",
+    ) : AppRoute
 
     @Serializable
-    data class DownloadAlbum(val albumId: String) : AppRoute
+    data class DownloadAlbum(val albumId: String, val sourceId: String = "") : AppRoute
 
     @Serializable
-    data class Search(val query: String = "") : AppRoute
+    data class Search(val query: String = "", val sourceId: String = "") : AppRoute
 
     @Serializable
-    data class AlbumDetail(val albumId: String) : AppRoute
+    data class AlbumDetail(val albumId: String, val sourceId: String = "") : AppRoute
 
     @Serializable
-    data class Reader(val albumId: String, val chapterId: String) : AppRoute
+    data class Reader(val albumId: String, val chapterId: String, val sourceId: String = "") : AppRoute
 
     @Serializable
     data object Together : AppRoute

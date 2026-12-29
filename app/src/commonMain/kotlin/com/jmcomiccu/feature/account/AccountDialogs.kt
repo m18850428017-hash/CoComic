@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.jmcomiccu.R
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.comic.SourceId
 import com.zeroui.kit.components.DialogButtons
 import com.zeroui.kit.components.ManagedDialog
 import com.zeroui.kit.components.Text
@@ -92,8 +93,9 @@ private fun DialogMessage(text: String?, error: Boolean) {
 
 /** Sends a password reset mail. */
 @Composable
-internal fun ForgotPasswordDialog(onDismiss: () -> Unit, onSignIn: () -> Unit) {
-    val member = appContainer().member
+internal fun ForgotPasswordDialog(onDismiss: () -> Unit, onSignIn: () -> Unit, sourceId: SourceId? = null) {
+    val container = appContainer()
+    val member = container.serviceFor(sourceId ?: appSourceId())
     val scope = rememberCoroutineScope()
     val email = rememberTextFieldState()
     var busy by remember { mutableStateOf(false) }

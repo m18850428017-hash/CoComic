@@ -6,10 +6,12 @@ import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.Outcome
 import com.jmcomiccu.comic.ReaderChapter
 import com.jmcomiccu.comic.ReaderPage
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.data.TextStore
 import com.jmcomiccu.platform.AppEnvironment
 import com.jmcomiccu.platform.AtomicInt
 import com.jmcomiccu.platform.platformSync
+import io.kazusa.jmcomic.core.download.ImageHttpHeaders
 import io.kazusa.jmcomic.core.platform.child
 import io.kazusa.jmcomic.core.platform.deleteQuietly
 import io.kazusa.jmcomic.core.platform.ensureDirectory
@@ -44,11 +46,12 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.Path
 
 class DownloadRepository(
-    private val source: ComicSource,
-    private val fetcher: PageFetcher,
+    private val sourceFor: (SourceId) -> ComicSource?,
+    private val fetcherFor: (SourceId) -> PageFetcher?,
     private val root: Path,
     private val index: TextStore,
     private val scope: CoroutineScope,
@@ -74,13 +77,15 @@ class DownloadRepository(
         }
     }
 
-    override fun album(albumId: String): AlbumDownload? = state.value.firstOrNull { it.albumId == albumId }
+    override fun album(albumId: String, sourceId: SourceId): AlbumDownload? =
+        state.value.firstOrNull { it.albumId == albumId && it.sourceId == sourceId }
 
     fun enqueue(detail: ComicDetail, chapters: List<ComicChapter>) {
         if (chapters.isEmpty()) return
         val now = clock()
+        val sourceId = detail.sourceId
         edit { albums ->
-            val existing = albums.firstOrNull { it.albumId == detail.id }
+            val existing = albums.firstOrNull { it.albumId == detail.id && it.sourceId == sourceId }
             val known = existing?.chapters.orEmpty().associateBy { it.chapterId }.toMutableMap()
             chapters.forEach { chapter ->
                 val current = known[chapter.id]
@@ -99,43 +104,44 @@ class DownloadRepository(
                 chapters = known.values.sortedBy { it.number },
                 addedAt = existing?.addedAt ?: now,
                 updatedAt = now,
+                sourceId = sourceId,
             )
-            listOf(album) + albums.filterNot { it.albumId == detail.id }
+            listOf(album) + albums.filterNot { it.albumId == detail.id && it.sourceId == sourceId }
         }
-        scope.launch(io) { saveCover(detail.id, detail.coverUrl) }
+        scope.launch(io) { saveCover(sourceId, detail.id, detail.coverUrl) }
         kick()
     }
 
-    fun pause(albumId: String, chapterId: String? = null) {
-        setStatus(albumId, chapterId, from = setOf(DownloadStatus.Queued, DownloadStatus.Running), to = DownloadStatus.Paused)
-        cancelRunning { it.albumId == albumId && (chapterId == null || it.chapterId == chapterId) }
+    fun pause(albumId: String, chapterId: String? = null, sourceId: SourceId = SourceId.Copy) {
+        setStatus(sourceId, albumId, chapterId, from = setOf(DownloadStatus.Queued, DownloadStatus.Running), to = DownloadStatus.Paused)
+        cancelRunning { it.sourceId == sourceId && it.albumId == albumId && (chapterId == null || it.chapterId == chapterId) }
     }
 
-    fun resume(albumId: String, chapterId: String? = null) {
-        setStatus(albumId, chapterId, from = setOf(DownloadStatus.Paused, DownloadStatus.Failed), to = DownloadStatus.Queued)
+    fun resume(albumId: String, chapterId: String? = null, sourceId: SourceId = SourceId.Copy) {
+        setStatus(sourceId, albumId, chapterId, from = setOf(DownloadStatus.Paused, DownloadStatus.Failed), to = DownloadStatus.Queued)
         kick()
     }
 
-    fun pauseAll() = state.value.forEach { pause(it.albumId) }
+    fun pauseAll() = state.value.forEach { pause(it.albumId, sourceId = it.sourceId) }
 
-    fun resumeAll() = state.value.forEach { resume(it.albumId) }
+    fun resumeAll() = state.value.forEach { resume(it.albumId, sourceId = it.sourceId) }
 
-    fun delete(albumId: String, chapterIds: Set<String>? = null) {
-        val job = cancelRunning { it.albumId == albumId && (chapterIds == null || it.chapterId in chapterIds) }
+    fun delete(albumId: String, chapterIds: Set<String>? = null, sourceId: SourceId = SourceId.Copy) {
+        val job = cancelRunning { it.sourceId == sourceId && it.albumId == albumId && (chapterIds == null || it.chapterId in chapterIds) }
         edit { albums ->
             albums.mapNotNull { album ->
                 when {
-                    album.albumId != albumId -> album
+                    album.albumId != albumId || album.sourceId != sourceId -> album
                     chapterIds == null -> null
                     else -> album.copy(chapters = album.chapters.filterNot { it.chapterId in chapterIds })
                         .takeIf { it.chapters.isNotEmpty() }
                 }
             }
         }
-        val removeAlbum = album(albumId) == null
+        val removeAlbum = album(albumId, sourceId) == null
         scope.launch(io) {
             job?.join()
-            val albumDir = albumDir(albumId)
+            val albumDir = albumDir(sourceId, albumId)
             if (removeAlbum) {
                 albumDir.deleteTree()
             } else {
@@ -144,12 +150,12 @@ class DownloadRepository(
         }
     }
 
-    override suspend fun offlineChapter(chapterId: String): ReaderChapter? {
+    override suspend fun offlineChapter(chapterId: String, sourceId: SourceId): ReaderChapter? {
         val album = state.value.firstOrNull { album ->
-            album.chapter(chapterId)?.status == DownloadStatus.Done
+            album.sourceId == sourceId && album.chapter(chapterId)?.status == DownloadStatus.Done
         } ?: return null
         return withContext(io) {
-            val dir = chapterDir(album.albumId, chapterId)
+            val dir = chapterDir(album.sourceId, album.albumId, chapterId)
             val pages = runCatching {
                 JsonFormat.decodeFromString(PagesSerializer, dir.child(ManifestName).readTextOrNull().orEmpty())
             }.getOrNull() ?: return@withContext null
@@ -159,20 +165,28 @@ class DownloadRepository(
                 chapterId = chapterId,
                 pages = pages.mapIndexed { position, page ->
                     val file = files[position]
-                    ReaderPage(index = position, url = "file://" + file.toString(), plan = page.plan(), headers = emptyMap())
+                    ReaderPage(
+                        index = position,
+                        url = "file://" + file.toString(),
+                        plan = page.plan(),
+                        headers = emptyMap(),
+                        sourceId = album.sourceId,
+                        albumId = album.albumId,
+                    )
                 },
+                sourceId = album.sourceId,
             )
         }
     }
 
-    suspend fun exportEntries(albumId: String): List<ExportEntry> = withContext(io) {
-        val album = album(albumId) ?: return@withContext emptyList()
+    suspend fun exportEntries(albumId: String, sourceId: SourceId = SourceId.Copy): List<ExportEntry> = withContext(io) {
+        val album = album(albumId, sourceId) ?: return@withContext emptyList()
         val albumFolder = exportName(album.title.ifBlank { "JM$albumId" })
         album.chapters
             .filter { it.status == DownloadStatus.Done }
             .sortedBy { it.number }
             .flatMap { chapter ->
-                val dir = chapterDir(albumId, chapter.chapterId)
+                val dir = chapterDir(sourceId, albumId, chapter.chapterId)
                 val pages = runCatching {
                     JsonFormat.decodeFromString(PagesSerializer, dir.child(ManifestName).readTextOrNull().orEmpty())
                 }.getOrNull().orEmpty()
@@ -185,10 +199,11 @@ class DownloadRepository(
             }
     }
 
-    fun coverFile(albumId: String): Path? = albumDir(albumId).child(CoverName).takeIf { it.isRegularFileFile() }
+    fun coverFile(albumId: String, sourceId: SourceId = SourceId.Copy): Path? =
+        albumDir(sourceId, albumId).child(CoverName).takeIf { it.isRegularFileFile() }
 
     suspend fun albumSizes(): Map<String, Long> = withContext(io) {
-        state.value.associate { album -> album.albumId to albumDir(album.albumId).treeSize() }
+        state.value.associate { album -> album.uid to albumDir(album.sourceId, album.albumId).treeSize() }
     }
 
     suspend fun freeBytes(): Long = withContext(io) {
@@ -196,8 +211,8 @@ class DownloadRepository(
         AppEnvironment.freeDiskBytes(root.toString())
     }
 
-    suspend fun albumBytes(albumId: String): Long = withContext(io) {
-        albumDir(albumId).treeSize()
+    suspend fun albumBytes(albumId: String, sourceId: SourceId = SourceId.Copy): Long = withContext(io) {
+        albumDir(sourceId, albumId).treeSize()
     }
 
     private fun kick() = platformSync(this) {
@@ -213,38 +228,41 @@ class DownloadRepository(
                     null
                 }
             } ?: return
-            val job = scope.launch(io) { download(next.first, next.second) }
-            platformSync(this) { running = RunningChapter(next.first, next.second, job) }
+            val job = scope.launch(io) { download(next.sourceId, next.albumId, next.chapterId) }
+            platformSync(this) { running = RunningChapter(next.sourceId, next.albumId, next.chapterId, job) }
             job.join()
             platformSync(this) { running = null }
-            updateChapter(next.first, next.second, persist = true) {
+            updateChapter(next.sourceId, next.albumId, next.chapterId, persist = true) {
                 if (it.status == DownloadStatus.Running) it.copy(status = DownloadStatus.Queued) else it
             }
         }
     }
 
-    private fun nextQueued(): Pair<String, String>? {
+    private data class NextChapter(val sourceId: SourceId, val albumId: String, val chapterId: String)
+
+    private fun nextQueued(): NextChapter? {
         val album = state.value.sortedBy { it.addedAt }
             .firstOrNull { album -> album.chapters.any { it.status == DownloadStatus.Queued } }
             ?: return null
         val chapter = album.chapters.first { it.status == DownloadStatus.Queued }
-        updateChapter(album.albumId, chapter.chapterId, persist = true) {
+        updateChapter(album.sourceId, album.albumId, chapter.chapterId, persist = true) {
             it.copy(status = DownloadStatus.Running, error = null)
         }
-        return album.albumId to chapter.chapterId
+        return NextChapter(album.sourceId, album.albumId, chapter.chapterId)
     }
 
-    private suspend fun download(albumId: String, chapterId: String) {
+    private suspend fun download(sourceId: SourceId, albumId: String, chapterId: String) {
         try {
+            val source = sourceFor(sourceId) ?: throw DownloadFailure("该图源不可用")
             val pages = when (val outcome = source.chapter(chapterId)) {
-                is Outcome.Ok -> outcome.value.pages
+                is Outcome.Ok -> outcome.value.pages.map { page -> page.copy(sourceId = sourceId, albumId = albumId) }
                 is Outcome.Err -> throw DownloadFailure(outcome.message)
             }
             if (pages.isEmpty()) throw DownloadFailure("")
-            val dir = chapterDir(albumId, chapterId).apply { ensureDirectory() }
+            val dir = chapterDir(sourceId, albumId, chapterId).apply { ensureDirectory() }
             val stored = pages.map { StoredPage.of(pageFileName(it), it.plan) }
             val done = AtomicInt(stored.count { dir.child(it.file).fileSizeOrZero() > 0L })
-            updateChapter(albumId, chapterId) { it.copy(total = pages.size, done = done.get()) }
+            updateChapter(sourceId, albumId, chapterId) { it.copy(total = pages.size, done = done.get()) }
             val permits = Semaphore(pageConcurrency().coerceIn(1, MaxPageConcurrency))
             coroutineScope {
                 pages.zip(stored).map { (page, entry) ->
@@ -253,23 +271,24 @@ class DownloadRepository(
                         if (file.fileSizeOrZero() > 0L) return@async
                         permits.withPermit {
                             if (!networkAllowed.value) throw NetworkPaused()
-                            file.writeBytesAtomic(fetchWithRetry(page.url, page.headers))
+                            file.writeBytesAtomic(fetchWithRetry(sourceId, page.url, page.headers))
                         }
                         val count = done.incrementAndGet()
-                        updateChapter(albumId, chapterId) { it.copy(done = count) }
+                        updateChapter(sourceId, albumId, chapterId) { it.copy(done = count) }
                     }
                 }.awaitAll()
             }
             dir.child(ManifestName).writeText(JsonFormat.encodeToString(PagesSerializer, stored))
-            finish(albumId, chapterId) { it.copy(status = DownloadStatus.Done, done = pages.size, error = null) }
+            finish(sourceId, albumId, chapterId) { it.copy(status = DownloadStatus.Done, done = pages.size, error = null) }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            finish(albumId, chapterId) { it.copy(status = DownloadStatus.Failed, error = error.message.orEmpty()) }
+            finish(sourceId, albumId, chapterId) { it.copy(status = DownloadStatus.Failed, error = error.message.orEmpty()) }
         }
     }
 
-    private suspend fun fetchWithRetry(url: String, headers: Map<String, String>): ByteArray {
+    private suspend fun fetchWithRetry(sourceId: SourceId, url: String, headers: Map<String, String>): ByteArray {
+        val fetcher = fetcherFor(sourceId) ?: throw DownloadFailure("该图源不可用")
         var attempt = 0
         while (true) {
             try {
@@ -284,26 +303,32 @@ class DownloadRepository(
         }
     }
 
-    private suspend fun saveCover(albumId: String, url: String) {
+    private suspend fun saveCover(sourceId: SourceId, albumId: String, url: String) {
         if (url.isBlank()) return
-        val file = albumDir(albumId).child(CoverName)
+        val file = albumDir(sourceId, albumId).child(CoverName)
         if (file.fileSizeOrZero() > 0L) return
         networkAllowed.first { it }
-        val bytes = runCatching { fetcher.fetch(url, coverHeaders) }.getOrNull() ?: return
-        if (album(albumId) == null) return
+        val fetcher = fetcherFor(sourceId) ?: return
+        val headers = if (sourceId == SourceId.Copy) {
+            coverHeaders
+        } else {
+            ImageHttpHeaders.default(refererHost = url.toHttpUrlOrNull()?.host)
+        }
+        val bytes = runCatching { fetcher.fetch(url, headers) }.getOrNull() ?: return
+        if (album(albumId, sourceId) == null) return
         runCatching { file.writeBytesAtomic(bytes) }
     }
 
-    private fun finish(albumId: String, chapterId: String, transform: (ChapterDownload) -> ChapterDownload) {
-        updateChapter(albumId, chapterId, persist = true) {
+    private fun finish(sourceId: SourceId, albumId: String, chapterId: String, transform: (ChapterDownload) -> ChapterDownload) {
+        updateChapter(sourceId, albumId, chapterId, persist = true) {
             if (it.status == DownloadStatus.Running) transform(it) else it
         }
     }
 
-    private fun setStatus(albumId: String, chapterId: String?, from: Set<DownloadStatus>, to: DownloadStatus) {
+    private fun setStatus(sourceId: SourceId, albumId: String, chapterId: String?, from: Set<DownloadStatus>, to: DownloadStatus) {
         edit { albums ->
             albums.map { album ->
-                if (album.albumId != albumId) return@map album
+                if (album.albumId != albumId || album.sourceId != sourceId) return@map album
                 album.copy(
                     chapters = album.chapters.map {
                         if ((chapterId == null || it.chapterId == chapterId) && it.status in from) {
@@ -322,6 +347,7 @@ class DownloadRepository(
     }
 
     private fun updateChapter(
+        sourceId: SourceId,
         albumId: String,
         chapterId: String,
         persist: Boolean = false,
@@ -329,7 +355,7 @@ class DownloadRepository(
     ) {
         edit(persist) { albums ->
             albums.map { album ->
-                if (album.albumId != albumId) return@map album
+                if (album.albumId != albumId || album.sourceId != sourceId) return@map album
                 album.copy(chapters = album.chapters.map { if (it.chapterId == chapterId) transform(it) else it })
             }
         }
@@ -340,11 +366,14 @@ class DownloadRepository(
         if (persist) platformSync(index) { index.write(JsonFormat.encodeToString(AlbumsSerializer, next)) }
     }
 
-    private fun albumDir(albumId: String) = root.child(safeName(albumId))
+    /** CopyManga keeps its historical directory so existing downloads stay readable; other sources live in their own folder. */
+    private fun albumDir(sourceId: SourceId, albumId: String): Path =
+        if (sourceId == SourceId.Copy) root.child(safeName(albumId))
+        else root.child(sourceId.key).child(safeName(albumId))
 
-    private fun chapterDir(albumId: String, chapterId: String) = albumDir(albumId).child(safeName(chapterId))
+    private fun chapterDir(sourceId: SourceId, albumId: String, chapterId: String) = albumDir(sourceId, albumId).child(safeName(chapterId))
 
-    private class RunningChapter(val albumId: String, val chapterId: String, val job: Job)
+    private class RunningChapter(val sourceId: SourceId, val albumId: String, val chapterId: String, val job: Job)
 
     private class DownloadFailure(message: String) : Exception(message)
 

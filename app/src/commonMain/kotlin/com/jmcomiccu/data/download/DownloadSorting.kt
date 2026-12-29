@@ -19,11 +19,11 @@ enum class DownloadSort {
     Title,
 }
 
-/** [albums] in [sort] order; [sizes] holds the bytes of each album by id. */
+/** [albums] in [sort] order; [sizes] holds the bytes of each album by composite uid. */
 fun sortDownloads(albums: List<AlbumDownload>, sort: DownloadSort, sizes: Map<String, Long>): List<AlbumDownload> = when (sort) {
     DownloadSort.Recent -> albums.sortedByDescending { maxOf(it.updatedAt, it.addedAt) }
     DownloadSort.Added -> albums.sortedByDescending { it.addedAt }
-    DownloadSort.Size -> albums.sortedByDescending { sizes[it.albumId] ?: 0L }
+    DownloadSort.Size -> albums.sortedByDescending { sizes[it.uid] ?: 0L }
     DownloadSort.Title -> albums.sortedBy { it.title.lowercase() }
 }
 

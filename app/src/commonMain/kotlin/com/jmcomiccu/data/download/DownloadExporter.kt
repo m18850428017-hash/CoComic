@@ -2,6 +2,7 @@ package com.jmcomiccu.data.download
 
 import androidx.compose.runtime.Immutable
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.platform.restoreScrambledJpeg
 import com.jmcomiccu.platform.AppContext
 import io.kazusa.jmcomic.core.platform.child
@@ -35,7 +36,7 @@ sealed interface ExportTarget {
 
 /** Progress of a running export. */
 @Immutable
-data class ExportProgress(val albumId: String, val done: Int, val total: Int)
+data class ExportProgress(val albumId: String, val sourceId: SourceId, val done: Int, val total: Int)
 
 /** Receives the files of an export. */
 interface ExportWriter {
@@ -166,22 +167,22 @@ class DownloadExporter(
     val results: SharedFlow<Outcome<Int>> = mutableResults.asSharedFlow()
 
     /** Exports the downloaded chapters of [albumId] to [target] unless an export is running. */
-    fun export(albumId: String, target: ExportTarget) {
+    fun export(albumId: String, target: ExportTarget, sourceId: SourceId = SourceId.Copy) {
         if (mutableProgress.value != null) return
-        mutableProgress.value = ExportProgress(albumId, 0, 0)
+        mutableProgress.value = ExportProgress(albumId, sourceId, 0, 0)
         scope.launch {
             val outcome = withContext(Dispatchers.Default) {
                 try {
-                    val entries = downloads.exportEntries(albumId)
+                    val entries = downloads.exportEntries(albumId, sourceId)
                     if (entries.isEmpty()) return@withContext Outcome.Err("")
-                    mutableProgress.value = ExportProgress(albumId, 0, entries.size)
+                    mutableProgress.value = ExportProgress(albumId, sourceId, 0, entries.size)
                     val writer = when (target) {
                         is ExportTarget.Folder -> TreeExportWriter(target.path.toPath())
                         is ExportTarget.Zip -> ZipExportWriter(target.path.toPath())
                     }
                     try {
                         writeExport(entries, writer, ::convert) { done ->
-                            mutableProgress.value = ExportProgress(albumId, done, entries.size)
+                            mutableProgress.value = ExportProgress(albumId, sourceId, done, entries.size)
                         }
                     } finally {
                         writer.close()

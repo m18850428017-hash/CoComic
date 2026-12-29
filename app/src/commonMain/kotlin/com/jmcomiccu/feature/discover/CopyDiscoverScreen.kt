@@ -38,9 +38,12 @@ import com.jmcomiccu.comic.ListPager
 import com.jmcomiccu.comic.ListState
 import com.jmcomiccu.comic.Outcome
 import com.jmcomiccu.comic.Paged
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.feature.account.appContainer
+import com.jmcomiccu.feature.account.appSourceId
+import com.jmcomiccu.feature.comic.SourceSwitcher
 import com.jmcomiccu.feature.comic.CopyComicGridCard
 import com.jmcomiccu.navigation.AppRoute
 import com.zeroui.kit.components.Icon
@@ -139,8 +142,9 @@ private fun BrowsePane(
     bottomPadding: Dp = 0.dp,
 ) {
     val container = appContainer()
-    val viewModel = appViewModel(key = "copybrowse:${if (novelMode) "novel" else "comic"}:$initialOrdering") {
-        CopyBrowseViewModel(container.comics, container.explore, novelMode, initialOrdering)
+    val sourceId = appSourceId()
+    val viewModel = appViewModel(key = "copybrowse:${sourceId.key}:${if (novelMode) "novel" else "comic"}:$initialOrdering") {
+        CopyBrowseViewModel(container.serviceFor(sourceId), container.serviceFor(sourceId), novelMode, initialOrdering)
     }
     val filters by viewModel.filters.collectAsStateWithLifecycle()
     val selectedTop by viewModel.top.collectAsStateWithLifecycle()
@@ -207,13 +211,94 @@ private fun BrowsePane(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                items(list.items, key = { it.id }) { card ->
+                items(list.items, key = { it.uid }) { card ->
                     CopyComicGridCard(
                         card = card,
                         onClick = {
                             if (novelMode) onNavigate(AppRoute.Novel(card.id))
-                            else onNavigate(AppRoute.AlbumDetail(card.id))
+                            else onNavigate(AppRoute.AlbumDetail(card.id, card.sourceId.key))
                         },
+                    )
+                }
+                if (list.loading || list.error != null) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                            if (list.loading) LoadingIndicator()
+                            else TextButton(text = "重试", onClick = viewModel::retry)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** JMComic category/ranking pane with its own category and order tabs. */
+@Composable
+private fun JmBrowsePane(
+    onNavigate: (AppRoute) -> Unit,
+    modifier: Modifier = Modifier,
+    bottomPadding: Dp = 0.dp,
+    initialCategory: String = "",
+) {
+    val container = appContainer()
+    val sourceId = appSourceId()
+    val initial = JmBrowseCategory.entries.firstOrNull { it.name == initialCategory } ?: JmBrowseCategory.All
+    val viewModel = appViewModel(key = "jmbrowse:${sourceId.key}:${initial.name}") {
+        JmBrowseViewModel(container.serviceFor(sourceId), initial)
+    }
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
+    val list by viewModel.list.collectAsStateWithLifecycle()
+    val categories = JmBrowseCategory.entries.map { stringResource(it.labelRes) }
+    val orders = JmBrowseOrder.entries.map { stringResource(it.labelRes) }
+    val gridState = rememberLazyGridState()
+    val shouldLoadMore by remember(gridState, list.items.size) {
+        derivedStateOf {
+            val last = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            list.items.isNotEmpty() && last >= list.items.size - 7
+        }
+    }
+    LaunchedEffect(shouldLoadMore, list.items.size) {
+        if (shouldLoadMore) viewModel.loadMore()
+    }
+    Column(modifier = modifier.fillMaxSize()) {
+        TabRow(
+            tabs = categories,
+            selectedTabIndex = filter.first.ordinal,
+            onTabSelected = { viewModel.select(category = JmBrowseCategory.entries[it]) },
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+        )
+        TabRow(
+            tabs = orders,
+            selectedTabIndex = filter.second.ordinal,
+            onTabSelected = { viewModel.select(order = JmBrowseOrder.entries[it]) },
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+        )
+        when {
+            list.initial && list.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            list.error != null && list.items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                TextButton(text = "重试", onClick = viewModel::retry)
+            }
+            list.items.isEmpty() && !list.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "暂无内容", color = ZeroTheme.colors.contentMuted)
+            }
+            else -> LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                state = gridState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = 8.dp,
+                    bottom = bottomPadding + 12.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                items(list.items, key = { it.uid }) { card ->
+                    CopyComicGridCard(
+                        card = card,
+                        onClick = { onNavigate(AppRoute.AlbumDetail(card.id, card.sourceId.key)) },
                     )
                 }
                 if (list.loading || list.error != null) {
@@ -233,6 +318,7 @@ private fun BrowsePane(
 fun CopyDiscoverScreen(
     titleRes: Int,
     initialOrdering: String = "datetime_updated",
+    initialCategory: String = "",
     bottomPadding: Dp = 0.dp,
     onNavigate: (AppRoute) -> Unit,
     onBack: (() -> Unit)? = null,
@@ -242,6 +328,7 @@ fun CopyDiscoverScreen(
 ) {
     var kind by rememberSaveable { mutableIntStateOf(0) }
     val novelMode = showCategoryKind && kind == 1
+    val sourceId = appSourceId()
 
     ZeroPageFrame(
         title = stringResource(titleRes),
@@ -276,6 +363,7 @@ fun CopyDiscoverScreen(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            SourceSwitcher(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
             if (showCategoryKind) {
                 TabRow(
                     tabs = listOf("漫画", "轻小说"),
@@ -284,13 +372,22 @@ fun CopyDiscoverScreen(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                 )
             }
-            BrowsePane(
-                novelMode = novelMode,
-                initialOrdering = initialOrdering,
-                onNavigate = onNavigate,
-                modifier = Modifier.weight(1f),
-                bottomPadding = padding.calculateBottomPadding(),
-            )
+            if (sourceId == SourceId.Jm && !novelMode) {
+                JmBrowsePane(
+                    onNavigate = onNavigate,
+                    modifier = Modifier.weight(1f),
+                    bottomPadding = padding.calculateBottomPadding(),
+                    initialCategory = initialCategory,
+                )
+            } else {
+                BrowsePane(
+                    novelMode = novelMode,
+                    initialOrdering = if (sourceId == SourceId.Jm) "mr" else initialOrdering,
+                    onNavigate = onNavigate,
+                    modifier = Modifier.weight(1f),
+                    bottomPadding = padding.calculateBottomPadding(),
+                )
+            }
         }
     }
 }

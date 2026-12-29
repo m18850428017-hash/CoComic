@@ -55,6 +55,7 @@ import com.jmcomiccu.comic.ComicCard
 import com.jmcomiccu.comic.ComicPage
 import com.jmcomiccu.comic.ComicPager
 import com.jmcomiccu.comic.ComicSource
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.comic.ExploreSource
 import com.jmcomiccu.comic.HomeSection
 import com.jmcomiccu.comic.Outcome
@@ -64,6 +65,10 @@ import com.jmcomiccu.comic.isEventSection
 import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.core.windowWidth
+import com.jmcomiccu.feature.account.appContainer
+import com.jmcomiccu.feature.account.appSourceId
+import com.jmcomiccu.feature.comic.SourceSwitcher
+import com.jmcomiccu.feature.discover.JmBrowseCategory
 import com.jmcomiccu.feature.main.MainTab
 import com.jmcomiccu.feature.main.ScrollToTopEffect
 import com.jmcomiccu.feature.main.TabScrollRequests
@@ -171,7 +176,12 @@ class CategoryHubViewModel(private val comics: ComicSource, private val explore:
 /** Category tab: shortcuts, the weekly chart, newest albums, album categories and hot tags. */
 @Composable
 fun CategoryScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
-    val hub = appViewModel { CategoryHubViewModel(comics, explore) }
+    val sourceId = appSourceId()
+    val container = appContainer()
+    val hub = appViewModel(key = "category-hub:${sourceId.key}") {
+        val service = container.serviceFor(sourceId)
+        CategoryHubViewModel(service, service)
+    }
     val weekly by hub.weekly.collectAsStateWithLifecycle()
     val latest by hub.latest.collectAsStateWithLifecycle()
     val tags by hub.tags.collectAsStateWithLifecycle()
@@ -216,6 +226,9 @@ fun CategoryScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
                 bottom = innerPadding.calculateBottomPadding() + bottomPadding + 16.dp,
             ),
         ) {
+            item(key = "source") {
+                SourceSwitcher(modifier = Modifier.padding(horizontal = HubEdge, vertical = 4.dp))
+            }
             item(key = "entries") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = HubEdge),
@@ -231,7 +244,7 @@ fun CategoryScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
                     row = weekly,
                     ranked = true,
                     onAll = { onNavigate(AppRoute.Ranking()) },
-                    onOpen = { onNavigate(AppRoute.AlbumDetail(it.id)) },
+                    onOpen = { onNavigate(AppRoute.AlbumDetail(it.id, it.sourceId.key)) },
                     onRetry = hub::loadWeekly,
                 )
             }
@@ -241,22 +254,26 @@ fun CategoryScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
                     row = latest,
                     ranked = false,
                     onAll = { onNavigate(AppRoute.Latest) },
-                    onOpen = { onNavigate(AppRoute.AlbumDetail(it.id)) },
+                    onOpen = { onNavigate(AppRoute.AlbumDetail(it.id, it.sourceId.key)) },
                     onRetry = hub::loadLatest,
                 )
             }
             item(key = "category-title") { SectionTitle(stringResource(R.string.category_section)) }
             item(key = "categories") {
-                val categories = BrowseCategory.entries.filterNot { it == BrowseCategory.All }
+                val categories: List<Pair<Int, String>> = if (sourceId == SourceId.Jm) {
+                    JmBrowseCategory.entries.filterNot { it == JmBrowseCategory.All }.map { it.labelRes to it.name }
+                } else {
+                    BrowseCategory.entries.filterNot { it == BrowseCategory.All }.map { it.labelRes to it.name }
+                }
                 Column(
                     modifier = Modifier.padding(horizontal = HubEdge),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     categories.chunked(categoryColumns).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { category ->
-                                CategoryTile(stringResource(category.labelRes), Modifier.weight(1f)) {
-                                    onNavigate(AppRoute.Ranking(category = category.name))
+                            row.forEach { (labelRes, name) ->
+                                CategoryTile(stringResource(labelRes), Modifier.weight(1f)) {
+                                    onNavigate(AppRoute.Ranking(category = name))
                                 }
                             }
                             repeat(categoryColumns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -269,7 +286,7 @@ fun CategoryScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
                 item(key = "hot") {
                     TagFlow(
                         tags = tags.take(MaxHotTags),
-                        onClick = { onNavigate(AppRoute.Search(it)) },
+                        onClick = { onNavigate(AppRoute.Search(it, sourceId.key)) },
                         modifier = Modifier.padding(horizontal = HubEdge),
                     )
                 }
@@ -476,7 +493,7 @@ fun LatestScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
         title = stringResource(R.string.latest_title),
         state = list,
         onBack = onBack,
-        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id)) },
+        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id, it.sourceId.key)) },
         onRetry = viewModel::retry,
         onLoadMore = viewModel::loadMore,
     )
@@ -493,7 +510,7 @@ fun RandomScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
         title = stringResource(R.string.random_title),
         state = list,
         onBack = onBack,
-        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id)) },
+        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id, it.sourceId.key)) },
         onRetry = viewModel::retry,
         onLoadMore = viewModel::loadMore,
         actions = {
@@ -541,7 +558,7 @@ fun SerialsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
         title = stringResource(R.string.serials_title),
         state = list,
         onBack = onBack,
-        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id)) },
+        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id, it.sourceId.key)) },
         onRetry = viewModel::retry,
         onLoadMore = viewModel::loadMore,
     ) {
@@ -626,7 +643,7 @@ fun WeekScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
         title = stringResource(R.string.week_title),
         state = list,
         onBack = onBack,
-        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id)) },
+        onOpen = { onNavigate(AppRoute.AlbumDetail(it.id, it.sourceId.key)) },
         onRetry = viewModel::retry,
         onLoadMore = viewModel::loadMore,
     ) {
@@ -683,7 +700,7 @@ fun FeaturedScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
                         modifier = Modifier.padding(bottom = 8.dp),
                     ) {
                         items(section.comics, key = { it.id }) { comic ->
-                            ComicRowTile(comic, onClick = { onNavigate(AppRoute.AlbumDetail(comic.id)) })
+                            ComicRowTile(comic, onClick = { onNavigate(AppRoute.AlbumDetail(comic.id, comic.sourceId.key)) })
                         }
                     }
                 }

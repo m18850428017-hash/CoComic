@@ -231,7 +231,7 @@ fun ArticleScreen(articleId: String, onBack: () -> Unit, onNavigate: (AppRoute) 
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             items(info.relatedComics, key = { it.id }) { comic ->
-                                ComicRowTile(comic, onClick = { onNavigate(AppRoute.AlbumDetail(comic.id)) })
+                                ComicRowTile(comic, onClick = { onNavigate(AppRoute.AlbumDetail(comic.id, comic.sourceId.key)) })
                             }
                         }
                     }

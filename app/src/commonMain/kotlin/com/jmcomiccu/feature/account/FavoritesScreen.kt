@@ -156,7 +156,7 @@ fun FavoritesScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
         onBack = onBack,
         snackbarHost = { SnackbarHost(snackbar) },
         actions = {
-            if (account != null) {
+            if (account != null && appContainer().capabilities(appSourceId()).favoriteFolders) {
                 IconButton(onClick = { managing = true }) {
                     Icon(
                         imageVector = MiuixIcons.Symbol.Folder.vector(),
@@ -171,7 +171,10 @@ fun FavoritesScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
             SignInPage(padding, SignInFeature.Favorites)
             return@ZeroPageFrame
         }
-        val viewModel = appViewModel(key = "favorites:${account.id}") { FavoritesViewModel(accountSource, this.account) }
+        val sourceId = appSourceId()
+        val accountRepo = appContainer().accountFor(sourceId)
+        val service = appContainer().serviceFor(sourceId)
+        val viewModel = appViewModel(key = "favorites:${sourceId.key}:${account.id}") { FavoritesViewModel(service, accountRepo) }
         FavoritesContent(viewModel, padding, snackbar, managing, onManageDone = { managing = false }, onNavigate = onNavigate)
     }
 }
@@ -244,7 +247,7 @@ private fun FavoritesContent(
         ) {
             pagedComics(
                 state = items,
-                onOpen = { onNavigate(AppRoute.AlbumDetail(it.id)) },
+                onOpen = { onNavigate(AppRoute.AlbumDetail(it.id, it.sourceId.key)) },
                 onRetry = viewModel::retry,
                 onLongPress = { actionFor = it },
             )

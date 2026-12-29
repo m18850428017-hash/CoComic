@@ -11,6 +11,7 @@ import com.zeroui.kit.theme.ThemeSettings
 import com.zeroui.kit.theme.platformDefaultGlassMode
 import com.zeroui.kit.theme.UiStyle
 import com.jmcomiccu.comic.ContentLanguage
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.data.shelf.ShelfSort
 import com.jmcomiccu.feature.settings.AppearanceExtras
 import com.jmcomiccu.feature.settings.KeyColorFromBackground
@@ -57,6 +58,8 @@ data class AppSettings(
     /** Version the user chose to skip in update prompts. */
     val skippedUpdate: String = "",
     val proxy: NetworkProxySettings = NetworkProxySettings(),
+    /** Last selected network source; defaults to CopyManga and stays CopyManga for existing installs. */
+    val sourceId: SourceId = SourceId.Copy,
 )
 
 /** Returns a copy with default appearance values and every other field unchanged. */

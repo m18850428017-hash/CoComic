@@ -24,6 +24,8 @@ import com.zeroui.kit.navigation.PageTransition
 import com.zeroui.kit.navigation.ZeroNavHost
 import com.zeroui.kit.navigation.page
 import com.zeroui.kit.navigation.pushUnique
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.feature.account.FavoritesScreen
 import com.jmcomiccu.feature.account.appContainer
 import com.jmcomiccu.feature.account.HistoryScreen
@@ -49,7 +51,9 @@ import com.jmcomiccu.feature.settings.GlassIntensityPage
 import com.jmcomiccu.feature.settings.HomeBackgroundPage
 import com.jmcomiccu.feature.settings.LocalAppController
 import com.jmcomiccu.feature.settings.LicensesPage
+import com.jmcomiccu.feature.settings.AccountSettingsScreen
 import com.jmcomiccu.feature.settings.NavTabsPage
+import com.jmcomiccu.feature.settings.SourceSettingsScreen
 import com.jmcomiccu.feature.settings.ThemeSettingsPage
 import com.jmcomiccu.feature.shelf.BookshelfScreen
 import com.jmcomiccu.feature.shelf.ShelfGroupsScreen
@@ -122,7 +126,8 @@ fun AppRoot(agreementAccepted: Boolean, setupPending: Boolean, pageTransition: P
 private fun AppNavGraph(pageTransition: PageTransition) {
     val controller = rememberNavController<AppRoute>(AppRoute.Main)
     val container = appContainer()
-    val checkIn = container.checkIn
+    val sourceId by container.currentSource.collectAsStateWithLifecycle()
+    val checkIn = remember(sourceId) { container.checkInFor(sourceId) }
     val bookshelf = container.bookshelf
     LifecycleStartEffect(checkIn, bookshelf) {
         checkIn.onForeground()
@@ -184,6 +189,8 @@ private fun AppPages(controller: NavController, pageTransition: PageTransition) 
                     onTheme = { controller.pushUnique(AppRoute.Theme) },
                     onAbout = { controller.pushUnique(AppRoute.About) },
                     onBackup = { controller.pushUnique(AppRoute.Backup) },
+                    onSources = { controller.pushUnique(AppRoute.Sources) },
+                    onAccounts = { controller.pushUnique(AppRoute.Accounts) },
                 )
             }
         }
@@ -238,21 +245,31 @@ private fun AppPages(controller: NavController, pageTransition: PageTransition) 
             SettingsPage(controller, R.string.agreement_title) { padding -> AgreementPage(padding) }
         }
         page<AppRoute.Search>(controller) { route ->
+            val sourceId = routeSource(route.sourceId)
             SearchScreen(
                 initialQuery = route.query,
+                sourceId = sourceId,
                 onBack = { controller.pop() },
                 onNavigate = { controller.pushUnique(it) },
             )
         }
         page<AppRoute.AlbumDetail>(controller) { route ->
+            val sourceId = routeSource(route.sourceId)
             DetailScreen(
                 albumId = route.albumId,
+                sourceId = sourceId,
                 onBack = { controller.pop() },
                 onNavigate = { controller.pushUnique(it) },
             )
         }
         page<AppRoute.Reader>(controller) { route ->
-            ReaderScreen(albumId = route.albumId, chapterId = route.chapterId, onBack = { controller.pop() })
+            val sourceId = routeSource(route.sourceId)
+            ReaderScreen(
+                albumId = route.albumId,
+                chapterId = route.chapterId,
+                sourceId = sourceId,
+                onBack = { controller.pop() },
+            )
         }
         page<AppRoute.Together>(controller) {
             val together = appContainer().together
@@ -275,6 +292,12 @@ private fun AppPages(controller: NavController, pageTransition: PageTransition) 
         page<AppRoute.Lines>(controller) {
             LinesScreen(onBack = { controller.pop() })
         }
+        page<AppRoute.Sources>(controller) {
+            SourceSettingsScreen(onBack = { controller.pop() }, onLines = { controller.pushUnique(AppRoute.Lines) })
+        }
+        page<AppRoute.Accounts>(controller) {
+            AccountSettingsScreen(onBack = { controller.pop() })
+        }
         page<AppRoute.Bookshelf>(controller) {
             BookshelfScreen(onNavigate = { controller.pushUnique(it) }, onBack = { controller.pop() })
         }
@@ -282,7 +305,14 @@ private fun AppPages(controller: NavController, pageTransition: PageTransition) 
             ShelfGroupsScreen(onBack = { controller.pop() })
         }
         page<AppRoute.Comments>(controller) { route ->
-            CommentsScreen(albumId = route.albumId, title = route.title, compose = route.compose, onBack = { controller.pop() })
+            val sourceId = routeSource(route.sourceId)
+            CommentsScreen(
+                albumId = route.albumId,
+                title = route.title,
+                compose = route.compose,
+                sourceId = sourceId,
+                onBack = { controller.pop() },
+            )
         }
         page<AppRoute.Register>(controller) {
             RegisterScreen(onBack = { controller.pop() })
@@ -300,18 +330,21 @@ private fun AppPages(controller: NavController, pageTransition: PageTransition) 
             DownloadsScreen(onBack = { controller.pop() }, onNavigate = { controller.pushUnique(it) })
         }
         page<AppRoute.DownloadAlbum>(controller) { route ->
+            val sourceId = routeSource(route.sourceId)
             DownloadAlbumScreen(
                 albumId = route.albumId,
+                sourceId = sourceId,
                 onBack = { controller.pop() },
                 onNavigate = { controller.pushUnique(it) },
             )
         }
         val back: () -> Unit = { controller.pop() }
         val go: (AppRoute) -> Unit = { controller.pushUnique(it) }
-        page<AppRoute.Ranking>(controller) {
+        page<AppRoute.Ranking>(controller) { route ->
             CopyDiscoverScreen(
                 titleRes = R.string.ranking_title,
                 initialOrdering = "popular",
+                initialCategory = route.category,
                 onNavigate = go,
                 onBack = controller::pop,
                 showCategoryKind = false,
@@ -356,4 +389,13 @@ private fun SettingsPage(
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize()) { content(readablePadding(padding, maxWidth)) }
     }
+}
+
+/** Source of a route; a blank value means the currently selected source. */
+@Composable
+private fun routeSource(value: String): SourceId {
+    val container = appContainer()
+    if (value.isNotBlank()) return SourceId.parse(value)
+    val current by container.currentSource.collectAsStateWithLifecycle()
+    return current
 }

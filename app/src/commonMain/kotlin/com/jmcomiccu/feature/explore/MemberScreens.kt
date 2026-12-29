@@ -155,7 +155,7 @@ fun TrackingScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
                     imageUrl = item.card.coverUrl,
                     subtitle = item.card.author,
                     caption = item.updatedAtSeconds?.let { stringResource(R.string.tracking_updated, epochDate(it)) },
-                    onClick = { onNavigate(AppRoute.AlbumDetail(item.card.id)) },
+                    onClick = { onNavigate(AppRoute.AlbumDetail(item.card.id, item.card.sourceId.key)) },
                     onLongClick = { removing = item },
                 )
             }

@@ -997,6 +997,26 @@ object R {
         const val copycu_local_delete_title: Int = 10992
         const val copycu_local_delete_message: Int = 10993
         const val copycu_local_tap_tip: Int = 10994
+        const val source_copy: Int = 10995
+        const val source_jm: Int = 10996
+        const val source_local: Int = 10997
+        const val source_switch_title: Int = 10998
+        const val source_settings: Int = 10999
+        const val source_settings_sub: Int = 11000
+        const val account_settings: Int = 11001
+        const val account_settings_sub: Int = 11002
+        const val source_default: Int = 11003
+        const val source_connection_ok: Int = 11004
+        const val source_connection_failed: Int = 11005
+        const val source_connection_test: Int = 11006
+        const val source_lines: Int = 11007
+        const val source_signed_in: Int = 11008
+        const val source_signed_out: Int = 11009
+        const val source_login: Int = 11010
+        const val source_logout: Int = 11011
+        const val source_logout_message: Int = 11012
+        const val source_badge: Int = 11013
+        const val source_testing: Int = 11014
     }
     object drawable {
         const val contributor_xocio: Int = 30000

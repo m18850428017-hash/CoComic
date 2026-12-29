@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jmcomiccu.R
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.data.download.AlbumDownload
 import com.jmcomiccu.data.download.ChapterDownload
@@ -111,7 +112,9 @@ fun DownloadsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
     }
     val sorted = remember(albums, prefs.sort, sizes) { sortDownloads(albums, prefs.sort, sizes) }
     val finished = remember(albums, records) {
-        albums.filter { album -> isReadToEnd(album, records.firstOrNull { it.albumId == album.albumId }) }
+        albums.filter { album ->
+            isReadToEnd(album, records.firstOrNull { it.albumId == album.albumId && it.sourceId == album.sourceId })
+        }
     }
     var selected by remember { mutableStateOf(emptySet<String>()) }
     val selecting = selected.isNotEmpty()
@@ -119,7 +122,7 @@ fun DownloadsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
     var confirmClean by remember { mutableStateOf(false) }
     var showSort by remember { mutableStateOf(false) }
     PlatformBackHandler(enabled = selecting) { selected = emptySet() }
-    LaunchedEffect(albums) { selected = selected.filterTo(mutableSetOf()) { id -> albums.any { it.albumId == id } } }
+    LaunchedEffect(albums) { selected = selected.filterTo(mutableSetOf()) { id -> albums.any { it.uid == id } } }
     val toggle: (String) -> Unit = { id -> selected = if (id in selected) selected - id else selected + id }
 
     ZeroPageFrame(
@@ -128,13 +131,17 @@ fun DownloadsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
         actions = {
             if (selecting) {
                 TopAction(MiuixIcons.Symbol.SelectAll.vector(), R.string.downloads_select_all) {
-                    selected = if (selected.size == albums.size) emptySet() else albums.map { it.albumId }.toSet()
+                    selected = if (selected.size == albums.size) emptySet() else albums.map { it.uid }.toSet()
                 }
-                val chosen = albums.filter { it.albumId in selected }
+                val chosen = albums.filter { it.uid in selected }
                 if (chosen.any { it.waiting }) {
-                    TopAction(MiuixIcons.Symbol.Pause.vector(), R.string.downloads_pause) { chosen.forEach { downloads.pause(it.albumId) } }
+                    TopAction(MiuixIcons.Symbol.Pause.vector(), R.string.downloads_pause) {
+                        chosen.forEach { downloads.pause(it.albumId, sourceId = it.sourceId) }
+                    }
                 } else if (chosen.any { it.pausedCount > 0 }) {
-                    TopAction(MiuixIcons.Symbol.Play.vector(), R.string.downloads_resume) { chosen.forEach { downloads.resume(it.albumId) } }
+                    TopAction(MiuixIcons.Symbol.Play.vector(), R.string.downloads_resume) {
+                        chosen.forEach { downloads.resume(it.albumId, sourceId = it.sourceId) }
+                    }
                 }
                 TopAction(MiuixIcons.Symbol.Delete.vector(), R.string.downloads_delete) { confirmDelete = true }
             } else {
@@ -193,17 +200,18 @@ fun DownloadsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
                     )
                 }
             }
-            items(sorted, key = { it.albumId }) { album ->
+            items(sorted, key = { it.uid }) { album ->
                 AlbumRow(
                     album = album,
                     downloads = downloads,
-                    bytes = sizes[album.albumId] ?: 0L,
-                    selected = album.albumId in selected,
+                    bytes = sizes[album.uid] ?: 0L,
+                    selected = album.uid in selected,
                     selecting = selecting,
                     onClick = {
-                        if (selecting) toggle(album.albumId) else onNavigate(AppRoute.DownloadAlbum(album.albumId))
+                        if (selecting) toggle(album.uid)
+                        else onNavigate(AppRoute.DownloadAlbum(album.albumId, album.sourceId.key))
                     },
-                    onLongPress = { toggle(album.albumId) },
+                    onLongPress = { toggle(album.uid) },
                 )
             }
         }
@@ -239,7 +247,7 @@ fun DownloadsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
             onDismiss = { confirmDelete = false },
             onConfirm = {
                 confirmDelete = false
-                selected.forEach { downloads.delete(it) }
+                albums.filter { it.uid in selected }.forEach { downloads.delete(it.albumId, sourceId = it.sourceId) }
                 selected = emptySet()
             },
         )
@@ -251,7 +259,7 @@ fun DownloadsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
             onDismiss = { confirmClean = false },
             onConfirm = {
                 confirmClean = false
-                finished.forEach { downloads.delete(it.albumId) }
+                finished.forEach { downloads.delete(it.albumId, sourceId = it.sourceId) }
             },
         )
     }
@@ -398,10 +406,10 @@ private fun AlbumRow(
                     onClick = onClick,
                 )
                 album.waiting -> StateButton(MiuixIcons.Symbol.Pause.vector(), R.string.downloads_pause) {
-                    downloads.pause(album.albumId)
+                    downloads.pause(album.albumId, sourceId = album.sourceId)
                 }
                 album.pausedCount > 0 -> StateButton(MiuixIcons.Symbol.Play.vector(), R.string.downloads_resume) {
-                    downloads.resume(album.albumId)
+                    downloads.resume(album.albumId, sourceId = album.sourceId)
                 }
             }
         }
@@ -410,10 +418,15 @@ private fun AlbumRow(
 
 /** Chapters of one downloaded album. */
 @Composable
-fun DownloadAlbumScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
+fun DownloadAlbumScreen(
+    albumId: String,
+    onBack: () -> Unit,
+    onNavigate: (AppRoute) -> Unit,
+    sourceId: SourceId = SourceId.Copy,
+) {
     val downloads = appContainer().downloads
     val albums by downloads.albums.collectAsStateWithLifecycle()
-    val album = albums.firstOrNull { it.albumId == albumId }
+    val album = albums.firstOrNull { it.albumId == albumId && it.sourceId == sourceId }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var pendingChapter by rememberSaveable { mutableStateOf<String?>(null) }
     var showExport by rememberSaveable { mutableStateOf(false) }
@@ -445,7 +458,7 @@ fun DownloadAlbumScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRou
         } else {
             ExportTarget.Folder(exportsRoot.child(baseName).toString())
         }
-        exporter.export(albumId, target)
+        exporter.export(albumId, target, album?.sourceId ?: sourceId)
     }
 
     LaunchedEffect(album == null) { if (album == null) onBack() }
@@ -489,9 +502,9 @@ fun DownloadAlbumScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRou
                             modifier = Modifier.size(20.dp),
                         )
                     },
-                    onClick = { onNavigate(AppRoute.AlbumDetail(album.albumId)) },
+                    onClick = { onNavigate(AppRoute.AlbumDetail(album.albumId, album.sourceId.key)) },
                 )
-                if (exporting != null && exporting.albumId == album.albumId) {
+                if (exporting != null && exporting.albumId == album.albumId && exporting.sourceId == album.sourceId) {
                     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Text(
                             text = stringResource(R.string.export_running, exporting.done, exporting.total),
@@ -512,9 +525,9 @@ fun DownloadAlbumScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRou
                     ChapterRow(
                         album = album,
                         chapter = chapter,
-                        onRead = { onNavigate(AppRoute.Reader(album.albumId, chapter.chapterId)) },
-                        onPause = { downloads.pause(album.albumId, chapter.chapterId) },
-                        onResume = { downloads.resume(album.albumId, chapter.chapterId) },
+                        onRead = { onNavigate(AppRoute.Reader(album.albumId, chapter.chapterId, album.sourceId.key)) },
+                        onPause = { downloads.pause(album.albumId, chapter.chapterId, album.sourceId) },
+                        onResume = { downloads.resume(album.albumId, chapter.chapterId, album.sourceId) },
                         onDelete = { pendingChapter = chapter.chapterId },
                     )
                 }
@@ -554,7 +567,7 @@ fun DownloadAlbumScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRou
             onDismiss = { confirmDelete = false },
             onConfirm = {
                 confirmDelete = false
-                downloads.delete(album.albumId)
+                downloads.delete(album.albumId, sourceId = album.sourceId)
             },
         )
     }
@@ -566,7 +579,7 @@ fun DownloadAlbumScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRou
             onDismiss = { pendingChapter = null },
             onConfirm = {
                 pendingChapter = null
-                downloads.delete(album.albumId, setOf(chapterId))
+                downloads.delete(album.albumId, setOf(chapterId), album.sourceId)
             },
         )
     }
@@ -618,15 +631,15 @@ private fun StateButton(icon: ImageVector, label: Int, onClick: () -> Unit) {
 
 @Composable
 private fun rememberAlbumBytes(downloads: DownloadRepository, album: AlbumDownload): Long {
-    var bytes by remember(album.albumId) { mutableLongStateOf(0L) }
-    LaunchedEffect(album.albumId, album.doneCount, album.chapters.size) {
-        bytes = downloads.albumBytes(album.albumId)
+    var bytes by remember(album.uid) { mutableLongStateOf(0L) }
+    LaunchedEffect(album.uid, album.doneCount, album.chapters.size) {
+        bytes = downloads.albumBytes(album.albumId, album.sourceId)
     }
     return bytes
 }
 
 private fun coverUrl(downloads: DownloadRepository, album: AlbumDownload): String =
-    downloads.coverFile(album.albumId)?.let { "file://" + it.toString() } ?: album.coverUrl
+    downloads.coverFile(album.albumId, album.sourceId)?.let { "file://" + it.toString() } ?: album.coverUrl
 
 @Composable
 private fun albumSummary(album: AlbumDownload, bytes: Long): String {

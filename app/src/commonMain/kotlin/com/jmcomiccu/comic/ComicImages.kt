@@ -21,16 +21,19 @@ import coil3.request.Options
 import coil3.size.Dimension
 import coil3.size.Size
 import coil3.size.pxOrElse
+import com.jmcomiccu.core.AppGraph
 import com.jmcomiccu.data.DetailedLog
 import com.jmcomiccu.data.ImageQuality
 import com.jmcomiccu.platform.AppContext
 import com.jmcomiccu.platform.IOException
 import com.jmcomiccu.platform.decodeOriginalCoilBitmap
 import com.jmcomiccu.platform.decodeScrambledCoilBitmap
+import io.kazusa.jmcomic.core.download.ImageHttpHeaders
 import io.kazusa.jmcomic.core.image.ImagePlan
 import io.kazusa.jmcomic.core.protocol.JmxProtocolConstants
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okio.Buffer
@@ -48,16 +51,30 @@ val CoverHeaderMap: Map<String, String> = mapOf(
 
 private val CoverHeaders: NetworkHeaders = CoverHeaderMap.toNetworkHeaders()
 
+/** True when [url] points at an image host of the JMComic source. */
+internal fun isJmImageUrl(url: String): Boolean {
+    val host = url.toHttpUrlOrNull()?.host ?: return false
+    return runCatching { AppGraph.container.jmCore.imageHostRegistry.knows(host) }.getOrDefault(false)
+}
+
 /** Image request of an album cover; [placeholderUrl] names a cached cover shown while it loads. */
-fun coverRequest(context: AppContext, url: String, placeholderUrl: String? = null): ImageRequest =
-    ImageRequest.Builder(coilPlatformContext)
+fun coverRequest(context: AppContext, url: String, placeholderUrl: String? = null): ImageRequest {
+    val jm = isJmImageUrl(url)
+    val headers = if (jm) {
+        val host = url.toHttpUrlOrNull()?.host
+        ImageHttpHeaders.default(refererHost = host).toNetworkHeaders()
+    } else {
+        CoverHeaders
+    }
+    return ImageRequest.Builder(coilPlatformContext)
         .data(url)
-        .httpHeaders(CoverHeaders)
+        .httpHeaders(headers)
         .memoryCacheKey("cover:$url")
         .placeholderMemoryCacheKey("cover:${placeholderUrl ?: url}")
         .diskCacheKey(url)
         .crossfade(true)
         .build()
+}
 
 /**
  * Image request of a reader page.
@@ -82,7 +99,7 @@ fun readerPageRequest(
         .crossfade(false)
         .memoryCacheKey(readerMemoryKey(page, if (original) -1 else width, retryKey))
         .placeholderMemoryCacheKey(placeholder?.let { readerMemoryKey(page, it, retryKey) })
-        .diskCacheKey("${page.plan.cacheKey}:v2")
+        .diskCacheKey("${page.sourceId.key}:${page.plan.cacheKey}:v2")
         .size(
             if (original) Size(Dimension.Undefined, Dimension.Undefined)
             else Size(width, Dimension.Undefined)
@@ -175,7 +192,7 @@ class LocalFileFetcher(private val path: String) : Fetcher {
 
 /** Fetches http(s) images through the shared core client with image-host routing/failover. */
 class NetworkImageFetcher(
-    private val clientProvider: () -> OkHttpClient,
+    private val clientProvider: (String) -> OkHttpClient,
     private val url: String,
     private val headers: NetworkHeaders,
 ) : Fetcher {
@@ -186,7 +203,7 @@ class NetworkImageFetcher(
                 if (index == 0) builder.header(name, value) else builder.addHeader(name, value)
             }
         }
-        val response = clientProvider().newCall(builder.build()).execute()
+        val response = clientProvider(url).newCall(builder.build()).execute()
         response.use {
             if (!it.isSuccessful) throw IOException("HTTP ${it.code}")
             val bytes = it.body.bytes()
@@ -201,7 +218,7 @@ class NetworkImageFetcher(
         }
     }
 
-    class Factory(private val clientProvider: () -> OkHttpClient) : Fetcher.Factory<Uri> {
+    class Factory(private val clientProvider: (String) -> OkHttpClient) : Fetcher.Factory<Uri> {
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
             val scheme = data.scheme?.lowercase()
             if (scheme != "http" && scheme != "https") return null
@@ -211,4 +228,4 @@ class NetworkImageFetcher(
 }
 
 private fun readerMemoryKey(page: ReaderPage, widthPx: Int, retryKey: Int): String =
-    "${page.plan.cacheKey}:reader:${page.plan.segmentCount}:$widthPx:$retryKey"
+    "${page.sourceId.key}:${page.plan.cacheKey}:reader:${page.plan.segmentCount}:$widthPx:$retryKey"

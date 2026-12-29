@@ -8,6 +8,7 @@ import com.jmcomiccu.comic.ComicCheck
 import com.jmcomiccu.data.DetailedLog
 import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.data.TextStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -43,8 +44,13 @@ data class ShelfAlbum(
     val seenChapterCount: Int = 0,
     /** Time new chapters were last found. */
     val updatedAt: Long = 0L,
+    /** Source that owns the album; older records without it belong to CopyManga. */
+    val sourceId: SourceId = SourceId.Copy,
 ) {
     val newChapters: Int get() = (chapterCount - seenChapterCount).coerceAtLeast(0)
+
+    /** Composite key across sources. */
+    val uid: String get() = sourceId.albumKey(albumId)
 }
 
 /** Bookshelf albums and the user-defined group order. */
@@ -57,7 +63,11 @@ data class Bookshelf(
 ) {
     val updateCount: Int get() = albums.count { it.newChapters > 0 }
 
-    fun album(albumId: String): ShelfAlbum? = albums.firstOrNull { it.albumId == albumId }
+    fun album(albumId: String, sourceId: SourceId = SourceId.Copy): ShelfAlbum? =
+        albums.firstOrNull { it.albumId == albumId && it.sourceId == sourceId }
+
+    /** Album by its composite [uid]. */
+    fun albumByUid(uid: String): ShelfAlbum? = albums.firstOrNull { it.uid == uid }
 
     /** Albums of [group], or all albums when [group] is null; albums with new chapters first. */
     fun albumsIn(group: String?): List<ShelfAlbum> = albums
@@ -75,9 +85,9 @@ data class ShelfCheck(
     val failed: Int = 0,
 )
 
-/** Local bookshelf with groups; checks the albums for new chapters through [source]. */
+/** Aggregated bookshelf with groups; checks each album through the service of its own source. */
 class BookshelfRepository(
-    private val source: ComicSource,
+    private val source: (SourceId) -> ComicSource?,
     private val store: TextStore,
     private val scope: CoroutineScope,
     private val clock: () -> Long = { com.jmcomiccu.platform.platformCurrentTimeMillis() },
@@ -91,15 +101,21 @@ class BookshelfRepository(
     val shelf: StateFlow<Bookshelf> = state.asStateFlow()
     val check: StateFlow<ShelfCheck> = progress.asStateFlow()
 
-    fun contains(albumId: String): Boolean = state.value.album(albumId) != null
+    fun contains(albumId: String, sourceId: SourceId = SourceId.Copy): Boolean = state.value.album(albumId, sourceId) != null
 
     /** Adds [detail] to [group]; an album already on the shelf moves to [group]. */
     fun add(detail: ComicDetail, group: String = "") {
         val now = clock()
         val target = group.takeIf { it in state.value.groups }.orEmpty()
         edit { shelf ->
-            val existing = shelf.album(detail.id)
-            val album = (existing ?: ShelfAlbum(albumId = detail.id, title = detail.title, coverUrl = detail.coverUrl, addedAt = now))
+            val existing = shelf.album(detail.id, detail.sourceId)
+            val album = (existing ?: ShelfAlbum(
+                albumId = detail.id,
+                title = detail.title,
+                coverUrl = detail.coverUrl,
+                addedAt = now,
+                sourceId = detail.sourceId,
+            ))
                 .copy(
                     title = detail.title,
                     coverUrl = detail.coverUrl,
@@ -107,39 +123,42 @@ class BookshelfRepository(
                     group = target,
                     chapterCount = detail.chapters.size,
                     seenChapterCount = detail.chapters.size,
+                    sourceId = detail.sourceId,
                 )
-            shelf.copy(albums = listOf(album) + shelf.albums.filterNot { it.albumId == detail.id })
+            shelf.copy(albums = listOf(album) + shelf.albums.filterNot { it.uid == album.uid })
         }
     }
 
-    fun remove(albumId: String) = edit { shelf -> shelf.copy(albums = shelf.albums.filterNot { it.albumId == albumId }) }
-
-    fun move(albumId: String, group: String) = edit { shelf ->
-        val target = group.takeIf { it in shelf.groups }.orEmpty()
-        shelf.copy(albums = shelf.albums.map { if (it.albumId == albumId) it.copy(group = target) else it })
+    fun remove(albumId: String, sourceId: SourceId = SourceId.Copy) = edit { shelf ->
+        shelf.copy(albums = shelf.albums.filterNot { it.albumId == albumId && it.sourceId == sourceId })
     }
 
-    /** Removes every album of [albumIds]. */
-    fun removeAll(albumIds: Set<String>) = edit { shelf -> shelf.copy(albums = shelf.albums.filterNot { it.albumId in albumIds }) }
-
-    /** Moves every album of [albumIds] to [group]. */
-    fun moveAll(albumIds: Set<String>, group: String) = edit { shelf ->
+    fun move(albumId: String, sourceId: SourceId, group: String) = edit { shelf ->
         val target = group.takeIf { it in shelf.groups }.orEmpty()
-        shelf.copy(albums = shelf.albums.map { if (it.albumId in albumIds) it.copy(group = target) else it })
+        shelf.copy(albums = shelf.albums.map { if (it.albumId == albumId && it.sourceId == sourceId) it.copy(group = target) else it })
     }
 
-    /** Marks the new chapters of [albumIds] as seen. */
-    fun markSeen(albumIds: Set<String>) = edit { shelf ->
-        shelf.copy(albums = shelf.albums.map { if (it.albumId in albumIds) it.copy(seenChapterCount = it.chapterCount) else it })
+    /** Removes every album of [uids]. */
+    fun removeAll(uids: Set<String>) = edit { shelf -> shelf.copy(albums = shelf.albums.filterNot { it.uid in uids }) }
+
+    /** Moves every album of [uids] to [group]. */
+    fun moveAll(uids: Set<String>, group: String) = edit { shelf ->
+        val target = group.takeIf { it in shelf.groups }.orEmpty()
+        shelf.copy(albums = shelf.albums.map { if (it.uid in uids) it.copy(group = target) else it })
+    }
+
+    /** Marks the new chapters of [uids] as seen. */
+    fun markSeen(uids: Set<String>) = edit { shelf ->
+        shelf.copy(albums = shelf.albums.map { if (it.uid in uids) it.copy(seenChapterCount = it.chapterCount) else it })
     }
 
     /** Records an opened album: its details are refreshed and its new chapters count as seen. */
     fun seen(detail: ComicDetail) {
-        if (!contains(detail.id)) return
+        if (!contains(detail.id, detail.sourceId)) return
         edit { shelf ->
             shelf.copy(
                 albums = shelf.albums.map {
-                    if (it.albumId != detail.id) return@map it
+                    if (it.albumId != detail.id || it.sourceId != detail.sourceId) return@map it
                     it.copy(
                         title = detail.title,
                         coverUrl = detail.coverUrl,
@@ -209,10 +228,10 @@ class BookshelfRepository(
         var added = 0
         edit { shelf ->
             val groups = (shelf.groups + incoming.groups.map { it.trim() }.filter { it.isNotEmpty() }).distinct()
-            val known = shelf.albums.map { it.albumId }.toSet()
+            val known = shelf.albums.map { it.uid }.toSet()
             val fresh = incoming.albums
-                .filter { it.albumId.isNotBlank() && it.albumId !in known }
-                .distinctBy { it.albumId }
+                .filter { it.albumId.isNotBlank() && it.uid !in known }
+                .distinctBy { it.uid }
                 .map { it.copy(group = it.group.takeIf { group -> group in groups }.orEmpty()) }
             added = fresh.size
             shelf.copy(albums = shelf.albums + fresh, groups = groups)
@@ -245,16 +264,17 @@ class BookshelfRepository(
                 async {
                     permits.withPermit {
                         val outcome = try {
-                            source.checkUpdate(album.albumId)
+                            val service = source(album.sourceId)
+                            if (service == null) Outcome.Err("该图源不可用") else service.checkUpdate(album.albumId)
                         } catch (error: CancellationException) {
                             throw error
                         } catch (error: Exception) {
                             Outcome.Err(error.message.orEmpty())
                         }
                         when (outcome) {
-                            is Outcome.Ok -> record(album.albumId, outcome.value)
+                            is Outcome.Ok -> record(album.uid, outcome.value)
                             is Outcome.Err -> {
-                                DetailedLog.log("SHELF", "check failed id=${album.albumId}: ${outcome.message}")
+                                DetailedLog.log("SHELF", "check failed source=${album.sourceId.key} id=${album.albumId}: ${outcome.message}")
                                 progress.update { it.copy(failed = it.failed + 1) }
                             }
                         }
@@ -268,13 +288,13 @@ class BookshelfRepository(
         progress.update { it.copy(running = false) }
     }
 
-    private fun record(albumId: String, check: ComicCheck) {
+    private fun record(uid: String, check: ComicCheck) {
         val count = check.chapterCount
         var found = false
         edit { shelf ->
             shelf.copy(
                 albums = shelf.albums.map {
-                    if (it.albumId != albumId) return@map it
+                    if (it.uid != uid) return@map it
                     found = count > it.chapterCount && it.chapterCount > 0
                     it.copy(
                         title = check.title,
@@ -330,14 +350,14 @@ enum class ShelfSort {
     Title,
 }
 
-/** [albums] in [sort] order; [lastRead] holds the last reading time of each album by id. */
+/** [albums] in [sort] order; [lastRead] holds the last reading time of each album by composite uid. */
 fun sortShelf(albums: List<ShelfAlbum>, sort: ShelfSort, lastRead: Map<String, Long>): List<ShelfAlbum> = when (sort) {
     ShelfSort.Updates -> albums.sortedWith(
         compareByDescending<ShelfAlbum> { it.newChapters > 0 }.thenByDescending { maxOf(it.updatedAt, it.addedAt) },
     )
     ShelfSort.Added -> albums.sortedByDescending { it.addedAt }
     ShelfSort.Read -> albums.sortedWith(
-        compareByDescending<ShelfAlbum> { lastRead[it.albumId] ?: 0L }.thenByDescending { it.addedAt },
+        compareByDescending<ShelfAlbum> { lastRead[it.uid] ?: 0L }.thenByDescending { it.addedAt },
     )
     ShelfSort.Title -> albums.sortedBy { it.title.lowercase() }
 }

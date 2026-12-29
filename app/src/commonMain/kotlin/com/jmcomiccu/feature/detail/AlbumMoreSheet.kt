@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.jmcomiccu.R
 import com.jmcomiccu.comic.OfficialArchive
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.feature.account.appContainer
 import com.zeroui.kit.components.ConfirmDialog
 import com.zeroui.kit.components.ListRow
@@ -32,14 +33,17 @@ internal fun AlbumMoreSheet(
     onLoginRequired: () -> Unit,
     onTogether: () -> Unit,
     onMessage: (String) -> Unit,
+    sourceId: SourceId = SourceId.Copy,
 ) {
     val container = appContainer()
+    val service = container.serviceFor(sourceId)
+    val account = container.accountFor(sourceId)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var busy by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(false) }
     var archive by remember { mutableStateOf<OfficialArchive?>(null) }
-    val signedIn = container.account.account.collectAsStateWithLifecycle().value != null
+    val signedIn = account.account.collectAsStateWithLifecycle().value != null
     val openFailed = stringResource(R.string.archive_open_failed)
     ManagedBottomSheet(onDismiss = onDismiss, title = title) {
         ListSection(title = stringResource(R.string.detail_more)) {
@@ -68,7 +72,7 @@ internal fun AlbumMoreSheet(
                     } else {
                         busy = true
                         scope.launch {
-                            val outcome = container.member.toggleTracking(albumId)
+                            val outcome = service.toggleTracking(albumId)
                             busy = false
                             close { onMessage(if (outcome is Outcome.Ok) outcome.value else (outcome as Outcome.Err).message) }
                         }
@@ -85,7 +89,7 @@ internal fun AlbumMoreSheet(
                     } else {
                         busy = true
                         scope.launch {
-                            when (val outcome = container.member.officialArchive(albumId)) {
+                            when (val outcome = service.officialArchive(albumId)) {
                                 is Outcome.Ok -> archive = outcome.value
                                 is Outcome.Err -> close { onMessage(outcome.message) }
                             }

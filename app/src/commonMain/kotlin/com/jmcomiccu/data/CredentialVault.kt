@@ -23,9 +23,12 @@ interface CredentialVault {
  * [CredentialVault] encrypted with AES-GCM under a random app-private key kept in the
  * preferences domain. The credentials themselves never leave encrypted storage.
  */
-class KeystoreCredentialVault(private val store: TextStore) : CredentialVault {
+class KeystoreCredentialVault(
+    private val store: TextStore,
+    keyPreferencesName: String = "credential_key",
+) : CredentialVault {
     private val codec = Base64TextCodec()
-    private val keyPrefs = appContext.preferences("credential_key")
+    private val keyPrefs = appContext.preferences(keyPreferencesName)
 
     @OptIn(ExperimentalEncodingApi::class)
     private fun cipher(): AesGcmByteCipher {

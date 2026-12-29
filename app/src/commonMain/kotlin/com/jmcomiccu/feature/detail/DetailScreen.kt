@@ -54,6 +54,7 @@ import com.jmcomiccu.R
 import com.jmcomiccu.comic.ComicChapter
 import com.jmcomiccu.comic.ComicDetail
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.core.ExpandedWidth
 import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
@@ -125,25 +126,32 @@ private val SidePaneMaxWidth = 460.dp
 
 /** Album detail: header, description, tags, chapters and related albums. */
 @Composable
-fun DetailScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
-    val viewModel = appViewModel(key = "detail:$albumId") {
-        DetailViewModel(comics, accountSource, account, history, albumId, taste)
+fun DetailScreen(
+    albumId: String,
+    onBack: () -> Unit,
+    onNavigate: (AppRoute) -> Unit,
+    sourceId: SourceId = SourceId.Copy,
+) {
+    val container = appContainer()
+    val service = container.serviceFor(sourceId)
+    val accountRepo = container.accountFor(sourceId)
+    val viewModel = appViewModel(key = "detail:${sourceId.key}:$albumId") {
+        DetailViewModel(service, service, accountRepo, history, albumId, taste, sourceId = sourceId)
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     var showLogin by rememberSaveable { mutableStateOf(false) }
-    if (showLogin) LoginDialog(onDismiss = { showLogin = false })
+    if (showLogin) LoginDialog(onDismiss = { showLogin = false }, sourceId = sourceId)
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val addedText = stringResource(R.string.detail_favorite_added)
     val removedText = stringResource(R.string.detail_favorite_removed)
     val likedText = stringResource(R.string.detail_liked)
     val failedText = stringResource(R.string.load_failed)
-    val container = appContainer()
     val downloads = container.downloads
     val bookshelf = container.bookshelf
     val shelf by bookshelf.shelf.collectAsStateWithLifecycle()
-    val onShelf = shelf.album(albumId) != null
+    val onShelf = shelf.album(albumId, sourceId) != null
     var pickGroup by rememberSaveable { mutableStateOf(false) }
     val shelfAddedText = stringResource(R.string.shelf_added)
     val shelfRemovedText = stringResource(R.string.shelf_removed)
@@ -154,7 +162,7 @@ fun DetailScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> 
         scope.launch { snackbar.showSnackbar(shelfAddedText) }
     }
     val downloadList by downloads.albums.collectAsStateWithLifecycle()
-    val download = downloadList.firstOrNull { it.albumId == albumId }
+    val download = downloadList.firstOrNull { it.albumId == albumId && it.sourceId == sourceId }
     var showDownload by rememberSaveable { mutableStateOf(false) }
     var tagAction by rememberSaveable { mutableStateOf<String?>(null) }
     val tagAddedText = stringResource(R.string.tags_added)
@@ -201,7 +209,7 @@ fun DetailScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> 
                         onClick = {
                             when {
                                 onShelf -> {
-                                    bookshelf.remove(albumId)
+                                    bookshelf.remove(albumId, sourceId)
                                     scope.launch { snackbar.showSnackbar(shelfRemovedText) }
                                 }
                                 shelf.groups.isEmpty() -> addToShelf(loaded, "")
@@ -227,6 +235,7 @@ fun DetailScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> 
                     progress = progress,
                     padding = padding,
                     onNavigate = onNavigate,
+                    sourceId = sourceId,
                     onFavorite = viewModel::toggleFavorite,
                     onLike = viewModel::like,
                     download = download,
@@ -234,7 +243,7 @@ fun DetailScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> 
                         when {
                             detail.chapters.size > 1 -> showDownload = true
                             download == null -> startDownload(detail, detail.chapters)
-                            else -> onNavigate(AppRoute.DownloadAlbum(albumId))
+                            else -> onNavigate(AppRoute.DownloadAlbum(albumId, sourceId.key))
                         }
                     },
                     onTagLongPress = { tagAction = it },
@@ -264,17 +273,17 @@ fun DetailScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> 
             ListSection(title = stringResource(R.string.shelf_actions)) {
                 ListRow(
                     title = stringResource(R.string.tags_search),
-                    onClick = { close { onNavigate(AppRoute.Search(tag)) } },
+                    onClick = { close { onNavigate(AppRoute.Search(tag, sourceId.key)) } },
                 )
                 ListRow(
                     title = stringResource(R.string.tags_favorite),
                     onClick = {
                         close {
-                            if (container.account.account.value == null) {
+                            if (accountRepo.account.value == null) {
                                 showLogin = true
                             } else {
                                 scope.launch {
-                                    val message = when (val outcome = container.accountSource.updateTagFavorites(listOf(tag), add = true)) {
+                                    val message = when (val outcome = service.updateTagFavorites(listOf(tag), add = true)) {
                                         is Outcome.Ok -> tagAddedText
                                         is Outcome.Err -> outcome.message.ifBlank { failedText }
                                     }
@@ -296,6 +305,7 @@ fun DetailScreen(albumId: String, onBack: () -> Unit, onNavigate: (AppRoute) -> 
             onLoginRequired = { showLogin = true },
             onTogether = { showTogether = true },
             onMessage = { message -> scope.launch { snackbar.showSnackbar(message.ifBlank { failedText }) } },
+            sourceId = sourceId,
         )
     }
     if (showTogether && detail != null) {
@@ -326,6 +336,7 @@ private fun DetailContent(
     progress: ReadingRecord?,
     padding: PaddingValues,
     onNavigate: (AppRoute) -> Unit,
+    sourceId: SourceId,
     onFavorite: () -> Unit,
     onLike: () -> Unit,
     download: AlbumDownload?,
@@ -344,8 +355,8 @@ private fun DetailContent(
     var showAllChapters by rememberSaveable { mutableStateOf(false) }
     var descending by rememberSaveable { mutableStateOf(false) }
     var pickFrom by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
-    val search: (String) -> Unit = { onNavigate(AppRoute.Search(it)) }
-    val read: (ComicChapter) -> Unit = { onNavigate(AppRoute.Reader(detail.id, it.id)) }
+    val search: (String) -> Unit = { onNavigate(AppRoute.Search(it, sourceId.key)) }
+    val read: (ComicChapter) -> Unit = { onNavigate(AppRoute.Reader(detail.id, it.id, detail.sourceId.key)) }
     val resumeChapter = progress?.let { record -> detail.chapters.firstOrNull { it.id == record.chapterId } }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -420,7 +431,7 @@ private fun DetailContent(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(detail.related, key = { it.id }) { comic ->
-                            ComicRowTile(comic, onClick = { onNavigate(AppRoute.AlbumDetail(comic.id)) })
+                            ComicRowTile(comic, onClick = { onNavigate(AppRoute.AlbumDetail(comic.id, comic.sourceId.key)) })
                         }
                     }
                 }
@@ -642,8 +653,17 @@ private fun DetailHeader(
                 }
                 if (stats.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        InfoPill(
+                            text = stringResource(if (detail.sourceId == SourceId.Jm) R.string.source_jm else R.string.source_copy),
+                            emphasized = false,
+                        )
                         stats.forEach { InfoPill(it) }
                     }
+                } else {
+                    InfoPill(
+                        text = stringResource(if (detail.sourceId == SourceId.Jm) R.string.source_jm else R.string.source_copy),
+                        emphasized = false,
+                    )
                 }
         }
         if (detail.tags.isNotEmpty()) {
@@ -737,7 +757,8 @@ private fun DetailActions(
         chapterIds.all { download.chapter(it)?.status == DownloadStatus.Done }
     val resuming = progress != null && resumeChapter != null
     val readingLog by appContainer().readingTime.log.collectAsStateWithLifecycle()
-    val readMillis = readingLog.albums[detail.id]?.millis ?: 0L
+    val statsKey = if (detail.sourceId == SourceId.Copy) detail.id else detail.uid
+    val readMillis = readingLog.albums[statsKey]?.millis ?: 0L
     DetailCard {
         val hint = when {
             progress != null && resumeChapter != null && detail.chapters.size > 1 ->

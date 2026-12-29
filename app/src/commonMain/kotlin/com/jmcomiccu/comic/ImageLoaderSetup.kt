@@ -29,7 +29,11 @@ fun buildImageLoader(container: AppContainer, cacheDir: Path): ImageLoader =
         }
         .components {
             add(LocalFileFetcher.Factory())
-            add(NetworkImageFetcher.Factory { container.copyClient.httpClient })
+            add(
+                NetworkImageFetcher.Factory { url ->
+                    if (isJmImageUrl(url)) container.jmCore.imageHttpClient else container.copyClient.httpClient
+                },
+            )
         }
         .build()
 

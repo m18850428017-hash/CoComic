@@ -104,6 +104,7 @@ import coil3.compose.rememberAsyncImagePainter
 import com.jmcomiccu.R
 import com.jmcomiccu.comic.ComicChapter
 import com.jmcomiccu.comic.ReaderPage
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.comic.readerPageRequest
 import com.jmcomiccu.core.appViewModel
 import com.jmcomiccu.core.vector
@@ -187,9 +188,21 @@ internal const val TapScrollMillis = 220
 /** Reader for one chapter in a vertical strip or one screen per page; a tap shows or hides the floating panels, and in the strip a tap near the top or bottom scrolls it. */
 @OptIn(ExperimentalPageCurlApi::class)
 @Composable
-fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
+fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit, sourceId: SourceId = SourceId.Copy) {
     val appContainer = appContainer()
-    val viewModel = appViewModel(key = "reader:$albumId:$chapterId") { ReaderViewModel(comics, history, downloads, albumId, chapterId, taste, readingTime, localComics = appContainer.localComics) }
+    val viewModel = appViewModel(key = "reader:${sourceId.key}:$albumId:$chapterId") {
+        ReaderViewModel(
+            comics = appContainer.serviceFor(sourceId),
+            history = history,
+            offline = downloads,
+            albumId = albumId,
+            chapterId = chapterId,
+            taste = taste,
+            readingTime = readingTime,
+            localComics = appContainer.localComics,
+            sourceId = sourceId,
+        )
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val controller = LocalAppController.current
     val prefs = controller.observe { it.reader }

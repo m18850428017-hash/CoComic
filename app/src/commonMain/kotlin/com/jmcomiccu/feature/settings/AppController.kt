@@ -14,6 +14,7 @@ import com.zeroui.kit.theme.GlassMode
 import com.zeroui.kit.theme.MotionMode
 import com.zeroui.kit.theme.UiStyle
 import com.jmcomiccu.comic.ContentLanguage
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.data.AppSettings
 import com.jmcomiccu.data.AppearanceCode
 import com.jmcomiccu.data.CurrentAgreementVersion
@@ -96,6 +97,7 @@ class AppController(
     fun setDownloadPrefs(value: DownloadPrefs) = update { it.copy(download = value) }
     fun setShelfSort(value: ShelfSort) = update { it.copy(shelfSort = value) }
     fun setSkippedUpdate(value: String) = update { it.copy(skippedUpdate = value) }
+    fun setSourceId(value: SourceId) = update { it.copy(sourceId = value) }
 
     fun setProxyEnabled(value: Boolean) = update { it.copy(proxy = it.proxy.copy(enabled = value)) }
     fun addProxy(profile: ProxyProfile) = update {

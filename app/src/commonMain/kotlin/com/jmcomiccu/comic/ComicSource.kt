@@ -25,6 +25,7 @@ interface ComicSource {
                 title = result.value.title,
                 coverUrl = result.value.coverUrl,
                 chapterCount = result.value.chapters.size,
+                sourceId = result.value.sourceId,
             )
         )
         is Outcome.Err -> result

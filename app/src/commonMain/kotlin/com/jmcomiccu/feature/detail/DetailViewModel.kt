@@ -7,6 +7,7 @@ import com.jmcomiccu.comic.AccountSource
 import com.jmcomiccu.comic.ComicDetail
 import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.data.AccountRepository
 import com.jmcomiccu.data.ReadingHistoryRepository
 import com.jmcomiccu.data.feed.AlbumFeatures
@@ -55,6 +56,7 @@ class DetailViewModel(
     private val albumId: String,
     private val taste: TasteRepository? = null,
     private val clock: () -> Long = { com.jmcomiccu.platform.platformCurrentTimeMillis() },
+    private val sourceId: SourceId = SourceId.Copy,
 ) : ViewModel() {
     private val state = MutableStateFlow(DetailUiState())
     private val events = Channel<DetailEvent>(Channel.BUFFERED)
@@ -66,8 +68,8 @@ class DetailViewModel(
 
     /** Reading position of this album on this device. */
     val progress: StateFlow<ReadingRecord?> = history.records
-        .map { records -> records.firstOrNull { it.albumId == albumId } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, history.progress(albumId))
+        .map { records -> records.firstOrNull { it.albumId == albumId && it.sourceId == sourceId } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, history.progress(albumId, sourceId))
 
     val messages: Flow<DetailEvent> = events.receiveAsFlow()
 

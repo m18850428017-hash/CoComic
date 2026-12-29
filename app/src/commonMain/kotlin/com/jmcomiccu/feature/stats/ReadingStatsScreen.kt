@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jmcomiccu.R
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.data.stats.AlbumShare
 import com.jmcomiccu.data.stats.Badge
@@ -146,7 +147,12 @@ fun ReadingStatsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
                     ranking = ranking,
                     range = range,
                     total = summary.millis,
-                    onOpen = { onNavigate(AppRoute.AlbumDetail(it.albumId)) },
+                    onOpen = {
+                        val raw = it.albumId
+                        val jm = raw.startsWith("jm:")
+                        val albumId = if (jm) raw.removePrefix("jm:") else raw
+                        onNavigate(AppRoute.AlbumDetail(albumId, if (jm) SourceId.Jm.key else SourceId.Copy.key))
+                    },
                     onForget = { forgetting = it },
                 )
             }

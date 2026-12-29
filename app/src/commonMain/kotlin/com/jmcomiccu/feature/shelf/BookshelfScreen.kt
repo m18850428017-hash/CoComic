@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jmcomiccu.R
+import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.feature.main.MainTab
 import com.jmcomiccu.feature.main.ScrollToTopEffect
@@ -149,9 +150,9 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
         current == 1 -> ""
         else -> shelf.groups.getOrNull(current - 2)
     }
-    val lastRead = remember(records) { records.associate { it.albumId to it.updatedAt } }
+    val lastRead = remember(records) { records.associate { it.uid to it.updatedAt } }
     val albums = remember(shelf, group, sort, lastRead) { sortShelf(shelf.albumsIn(group), sort, lastRead) }
-    LaunchedEffect(shelf) { selected = selected.filterTo(mutableSetOf()) { shelf.album(it) != null } }
+    LaunchedEffect(shelf) { selected = selected.filterTo(mutableSetOf()) { shelf.albumByUid(it) != null } }
 
     ZeroPageFrame(
         title = if (selecting) stringResource(R.string.downloads_selected, selected.size) else stringResource(R.string.shelf_title),
@@ -162,9 +163,9 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
         actions = {
             if (selecting) {
                 ShelfAction(MiuixIcons.Symbol.SelectAll.vector(), R.string.downloads_select_all) {
-                    selected = if (albums.all { it.albumId in selected }) emptySet() else albums.map { it.albumId }.toSet()
+                    selected = if (albums.all { it.uid in selected }) emptySet() else albums.map { it.uid }.toSet()
                 }
-                if (shelf.albums.any { it.albumId in selected && it.newChapters > 0 }) {
+                if (shelf.albums.any { it.uid in selected && it.newChapters > 0 }) {
                     ShelfAction(MiuixIcons.Symbol.MarkAsRead.vector(), R.string.shelf_mark_seen) {
                         bookshelf.markSeen(selected)
                         selected = emptySet()
@@ -235,7 +236,7 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
                         val cover = localComicsRepo.coverFile(comic)
                         Column(
                             modifier = Modifier.fillMaxWidth().combinedClickable(
-                                onClick = { onNavigate(AppRoute.Reader(comic.albumId, comic.chapterId)) },
+                                onClick = { onNavigate(AppRoute.Reader(comic.albumId, comic.chapterId, SourceId.Local.key)) },
                                 onLongClick = { deleteLocal = comic },
                             ),
                         ) {
@@ -357,13 +358,16 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                items(albums, key = { it.albumId }) { album ->
+                items(albums, key = { it.uid }) { album ->
                     ShelfTile(
                         album = album,
-                        selected = album.albumId in selected,
+                        selected = album.uid in selected,
                         selecting = selecting,
-                        onClick = { if (selecting) toggle(album.albumId) else onNavigate(AppRoute.AlbumDetail(album.albumId)) },
-                        onLongPress = { toggle(album.albumId) },
+                        onClick = {
+                            if (selecting) toggle(album.uid)
+                            else onNavigate(AppRoute.AlbumDetail(album.albumId, album.sourceId.key))
+                        },
+                        onLongPress = { toggle(album.uid) },
                     )
                 }
             }
@@ -403,7 +407,7 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
     if (moving) {
         ShelfGroupSheet(
             groups = shelf.groups,
-            current = selected.map { shelf.album(it)?.group }.distinct().singleOrNull(),
+            current = selected.map { shelf.albumByUid(it)?.group }.distinct().singleOrNull(),
             onDismiss = { moving = false },
             onPick = {
                 bookshelf.moveAll(selected, it)
