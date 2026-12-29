@@ -62,37 +62,37 @@ Please align Skiko dependencies to the same version. If possible, avoid direct S
 > Task :core:downloadKotlinNativeDistribution
 Kotlin/Native bundle directory /home/runner/.konan/kotlin-native-prebuilt-linux-x86_64-2.4.21 is not empty. Native bundle files will be overwritten.
 
-> Task :kit:downloadKotlinNativeDistribution
 > Task :platform:downloadKotlinNativeDistribution
+> Task :app:downloadKotlinNativeDistribution
+> Task :kit:downloadKotlinNativeDistribution
 > Task :app:convertXmlValueResourcesForAppleMain NO-SOURCE
 > Task :app:convertXmlValueResourcesForCommonMain NO-SOURCE
-> Task :app:downloadKotlinNativeDistribution
+> Task :app:copyNonXmlValueResourcesForAppleMain NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForCommonMain NO-SOURCE
+> Task :app:convertXmlValueResourcesForIosArm64Main NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForCommonMain NO-SOURCE
 > Task :app:generateResourceAccessorsForCommonMain SKIPPED
-> Task :app:copyNonXmlValueResourcesForAppleMain NO-SOURCE
-> Task :app:convertXmlValueResourcesForIosArm64Main NO-SOURCE
-> Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForAppleMain NO-SOURCE
 > Task :app:generateResourceAccessorsForAppleMain SKIPPED
+> Task :app:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
 > Task :app:generateResourceAccessorsForIosArm64Main SKIPPED
+> Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
+> Task :app:convertXmlValueResourcesForNativeMain NO-SOURCE
+> Task :app:copyNonXmlValueResourcesForNativeMain NO-SOURCE
+> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:generateComposeResClass SKIPPED
 > Task :app:generateExpectResourceCollectorsForCommonMain SKIPPED
-> Task :app:convertXmlValueResourcesForNativeMain NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForIosMain NO-SOURCE
-> Task :app:generateResourceAccessorsForIosMain SKIPPED
-> Task :app:copyNonXmlValueResourcesForNativeMain NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForNativeMain NO-SOURCE
 > Task :app:generateResourceAccessorsForNativeMain SKIPPED
+> Task :app:generateResourceAccessorsForIosMain SKIPPED
 > Task :app:generateActualResourceCollectorsForIosArm64Main SKIPPED
-> Task :kit:exportCrossCompilationMetadataForIosArm64ApiElements
 > Task :core:exportCrossCompilationMetadataForIosArm64ApiElements
+> Task :kit:exportCrossCompilationMetadataForIosArm64ApiElements
 > Task :platform:compileKotlinIosArm64 FROM-CACHE
-> Task :kit:compileKotlinIosArm64 FROM-CACHE
 > Task :core:compileKotlinIosArm64 FROM-CACHE
+> Task :kit:compileKotlinIosArm64 FROM-CACHE
 > Task :app:compileKotlinIosArm64
 w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/CopyMangaRepository.kt:66:50 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
 w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/CopyMangaRepository.kt:239:58 Unnecessary safe call on a non-null receiver of type 'String'.
@@ -117,7 +117,7 @@ w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu
 w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/data/PlatformFormat.ios.kt:50:79 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
 w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/platform/ImagePlatform.ios.kt:156:36 This declaration needs opt-in. Its usage should be marked with '@kotlinx.cinterop.BetaInteropApi' or '@OptIn(kotlinx.cinterop.BetaInteropApi::class)'
 w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/platform/ImagePlatform.ios.kt:170:97 Elvis operator (?:) always returns the left operand of non-nullable type 'UIImage'.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798556478209.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798556640022.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/CoComic/CoComic/build/reports/problems/problems-report.html
 
@@ -127,6 +127,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 50s
+BUILD SUCCESSFUL in 1m 9s
 17 actionable tasks: 14 executed, 3 from cache
 Configuration cache entry stored.
