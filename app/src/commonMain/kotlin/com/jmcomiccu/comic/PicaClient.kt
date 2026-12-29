@@ -6,6 +6,7 @@ import com.jmcomiccu.platform.RuntimeProxyScope
 import com.jmcomiccu.platform.TimeUnit
 import com.jmcomiccu.platform.platformCurrentTimeMillis
 import com.jmcomiccu.platform.platformSync
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -30,7 +31,7 @@ class PicaClient(private val prefs: KeyValuePrefs) {
     private val lock = Any()
 
     @Volatile
-    private var tokenValue: String? = prefs.getString(KEY_TOKEN)?.takeIf { it.isNotBlank() }
+    private var tokenValue: String? = prefs.getString(KeyToken)?.takeIf { it.isNotBlank() }
 
     private val imageHosts = mutableSetOf<String>()
 
@@ -49,15 +50,18 @@ class PicaClient(private val prefs: KeyValuePrefs) {
         .proxyScope(RuntimeProxyScope.ZSite)
         .build()
 
-    private companion object {
-        const val ApiBase = "https://picaapi.picacomic.com"
-        const val ApiKey = "C69BAF41DA5ABD1FFEDC6D2FEA56B"
-        const val SignatureSecret = "~d}\$Q7\$eIni=V)9\\RK/P.RM4;9[7|@/CA}b~OW!3?EV`:<>M7pddUBL5n|0/*Cn"
-        const val AppVersion = "2.2.1.3.3.4"
-        const val AppBuildVersion = "45"
-        const val ApiVersion = "v1.4.1"
-        const val KeyToken = "token"
-        const val KeyImageHosts = "image_hosts"
+    companion object {
+        private const val ApiBase = "https://picaapi.picacomic.com"
+        private const val ApiKey = "C69BAF41DA5ABD1FFEDC6D2FEA56B"
+        private const val SignatureSecret = "~d}\$Q7\$eIni=V)9\\RK/P.RM4;9[7|@/CA}b~OW!3?EV`:<>M7pddUBL5n|0/*Cn"
+        private const val AppVersion = "2.2.1.3.3.4"
+        private const val AppBuildVersion = "45"
+        private const val ApiVersion = "v1.4.1"
+        private const val KeyToken = "token"
+        private const val KeyImageHosts = "image_hosts"
+
+        internal fun jsonBody(vararg pairs: Pair<String, String?>): String =
+            JsonObject(pairs.mapNotNull { (k, v) -> v?.let { k to JsonPrimitive(it) } }.toMap()).toString()
     }
 
     init {
@@ -196,8 +200,4 @@ class PicaClient(private val prefs: KeyValuePrefs) {
 
     private fun redact(path: String): String = path
 
-    companion object {
-        internal fun jsonBody(vararg pairs: Pair<String, String?>): String =
-            JsonObject(pairs.mapNotNull { (k, v) -> v?.let { k to JsonPrimitive(it) } }.toMap()).toString()
-    }
 }

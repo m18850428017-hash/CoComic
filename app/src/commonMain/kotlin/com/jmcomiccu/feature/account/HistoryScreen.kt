@@ -102,9 +102,9 @@ fun HistoryScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
     val container = appContainer()
     val records by container.history.records.collectAsStateWithLifecycle()
     val account = appAccount()
+    var tab by rememberSaveable { mutableStateOf(0) }
     val showCloud = container.capabilities(appSourceId()).cloudHistory
     val effectiveTab = if (showCloud) tab else 0
-    var tab by rememberSaveable { mutableStateOf(0) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     var pendingRemoval by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
