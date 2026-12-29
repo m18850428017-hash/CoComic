@@ -162,8 +162,8 @@ actual fun extractPdfJpegs(bytes: ByteArray, maxWidth: Int): List<ByteArray>? = 
         val page = document.pageAtIndex(index.toULong()) ?: continue
         val bounds = page.boundsForBox(platform.PDFKit.kPDFDisplayBoxMediaBox)
         val size = bounds.useContents {
-            val w = width
-            val h = height
+            val w = size.width
+            val h = size.height
             val scale = if (maxWidth > 0 && w > maxWidth) maxWidth / w else 1.0
             CGSizeMake(w * scale, h * scale)
         }
