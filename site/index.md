@@ -22,7 +22,7 @@ features:
   - title: 舒适的阅读器
     details: 上下滚动、左右翻页、横屏双页；连续阅读、跨章预加载、四种翻页动画、原图级清晰度与 120Hz 适配。
   - title: 书架与下载
-    details: 漫画书架 / 轻小说书架、章节更新检查、离线下载与本地管理。
+    details: 漫画书架 / 轻小说书架 / 本地漫画，支持导入图片、文件夹、ZIP、CBZ、EPUB、PDF 本地漫画，章节更新检查、离线下载与本地管理。
   - title: CopyManga 线路维护
     details: 内置线路池、自动切换、远程 domains.json 更新与手动线路选择。
   - title: 高级材质

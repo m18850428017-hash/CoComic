@@ -22,16 +22,16 @@ CoComic 与拷贝漫画及其运营方、权利方没有隶属、合作、授权
 
 | 平台 | 安装包 | 说明 |
 | --- | --- | --- |
-| iOS | Releases 中的未签名 IPA | 当前版本 `0.4.1 (6)`，需要自行签名后安装（TrollStore / 证书签名工具等） |
-| Android | Releases 中的 APK | 当前版本 `0.4.0 (8)`，固定签名支持覆盖更新，要求 Android 8.0+ |
+| iOS | Releases 中的未签名 IPA | 当前版本 `1.0.0 (8)`，需要自行签名后安装（TrollStore / 证书签名工具等） |
+| Android | Releases 中的 APK | 当前版本 `1.0.0 (10)`，固定签名支持覆盖更新，要求 Android 8.0+ |
 
-> 当前新构建均已使用 **CoComic** 名称、新图标与 CoComic 文件名（iOS 0.4.1 / Android 0.4.0）；旧的 copycu-latest iOS 0.4.0 与 android-latest 旧包仍保留旧 CopyCu 品牌。
+> 当前版本为 **CoComic 1.0.0**（iOS `1.0.0 (8)` / Android `1.0.0 (10)`），使用 CoComic 名称与新图标。
 
 ## 功能
 
 - **主页**：三列漫画推荐网格，快速进入作品详情。
 - **分类**：漫画 / 轻小说切换，支持分类筛选与排行榜入口，搜索与设置快捷入口。
-- **书架**：漫画书架 / 轻小说书架切换，支持书架管理与章节更新检查。
+- **书架**：漫画书架 / 轻小说书架 / 本地漫画；支持导入本地漫画（图片、文件夹、ZIP、CBZ、EPUB、PDF），本地书架管理、长按删除与本地阅读进度。
 - **我的**：账号、收藏夹、阅读历史、阅读时长、离线下载与本地设置。
 - **详情**：封面、作者、标签、简介、章节目录、收藏 / 喜欢 / 下载 / 加入书架。
 - **阅读器**：
@@ -44,7 +44,7 @@ CoComic 与拷贝漫画及其运营方、权利方没有隶属、合作、授权
 - **轻小说**：分类浏览、列表与轻小说阅读器，支持本地轻小说书架。
 - **CopyManga 线路维护**：内置线路池、自动切换、远程 `domains.json` 更新与手动线路选择。
 - **外观**：Liquid Glass、Miuix 模糊、HyperOS 4 多材质，自定义背景与页面材质。
-- **其他**：简体中文 / English / Русский 界面、详细日志导出、离线下载与数据备份。
+- **其他**：设置 → 关于中的源仓库 / 源代码指向当前项目；简体中文 / English / Русский 界面、详细日志导出、离线下载与数据备份。
 
 ## 项目结构
 
@@ -103,6 +103,7 @@ CoComic 是在以下开源项目与基础 UI 上完成的，特别感谢：
 - [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix)：Miuix 设计系统。
 - [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)：Liquid Glass 控件、Backdrop 与手势动画。
 - [Kyant0/Shapes](https://github.com/Kyant0/Shapes)：形状库。
+- [Zeyad-37/pagecurl-cmp](https://github.com/Zeyad-37/pagecurl-cmp) / [oleksandrbalan/pagecurl](https://github.com/oleksandrbalan/pagecurl)：仿真翻页卷页实现（Apache-2.0）。
 - [jordond/MaterialKolor](https://github.com/jordond/MaterialKolor)：动态取色。
 - [mikepenz/AboutLibraries](https://github.com/mikepenz/AboutLibraries)：开源许可证展示。
 - Jetpack Compose、Compose Multiplatform、AndroidX、Kotlin Multiplatform、Skiko。

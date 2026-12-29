@@ -311,6 +311,15 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
             listState.scrollToItem(start)
         }
     }
+    LaunchedEffect(isCurl, paged) {
+        if (!paged) return@LaunchedEffect
+        val spot = viewModel.spot.value ?: return@LaunchedEffect
+        val sectionIndex = sections.indexOfFirst { it.chapterId == spot.chapterId }
+        if (sectionIndex < 0) return@LaunchedEffect
+        val global = sections.take(sectionIndex).sumOf { it.pages.size } + spot.page
+        val spread = spreadIndexOf(spreads, global)
+        if (isCurl) curlState.snapTo(spread) else pagerState.scrollToPage(spread)
+    }
     LaunchedEffect(streamPages, paged) {
         if (streamPages.isEmpty()) return@LaunchedEffect
         snapshotFlow { currentPage }.collect { global ->
@@ -338,7 +347,7 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
         albumId = albumId,
         chapterId = currentChapterId,
         chapters = state.chapters,
-        pageCount = pageCount,
+        pageCount = currentSectionPageCount,
         strip = listState.takeUnless { paged },
         currentPage = { currentPage },
         spots = viewModel.spot,

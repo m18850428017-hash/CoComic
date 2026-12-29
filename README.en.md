@@ -22,16 +22,16 @@ Get the latest builds from [Releases](https://github.com/m18850428017-hash/CoCom
 
 | Platform | Package | Notes |
 | --- | --- | --- |
-| iOS | unsigned IPA in Releases | Current version `0.4.1 (6)`; self-sign before installing |
-| Android | APK in Releases | Current version `0.4.0 (8)`; fixed release key for in-place updates, Android 8.0+ |
+| iOS | unsigned IPA in Releases | Current version `1.0.0 (8)`; self-sign before installing |
+| Android | APK in Releases | Current version `1.0.0 (10)`; fixed release key for in-place updates, Android 8.0+ |
 
-> Current new builds use the **CoComic** name, new icon and CoComic filenames (iOS 0.4.1 / Android 0.4.0). The old copycu-latest iOS 0.4.0 and android-latest packages still keep the old CopyCu branding.
+> Current version is **CoComic 1.0.0** (iOS `1.0.0 (8)` / Android `1.0.0 (10)`) with the CoComic name and icon.
 
 ## Features
 
 - **Home**: three-column recommendation grid.
 - **Discover**: comics / light novels switch, category filters, ranking entry, search and settings.
-- **Shelf**: comic shelf / light novel shelf, shelf management and chapter update checks.
+- **Shelf**: comic shelf / light novel shelf / local comics; import local comics (images, folders, ZIP, CBZ, EPUB, PDF), manage them with long-press delete and read locally with saved progress.
 - **Mine**: account, favorites, reading history, reading time, downloads and local settings.
 - **Detail**: cover, authors, tags, description, chapters, favorite / like / download / shelf actions.
 - **Reader**:
@@ -85,6 +85,7 @@ CoComic builds on the following open-source projects and base UI work. Special t
 - [compose-miuix-ui/miuix](https://github.com/compose-miuix-ui/miuix): Miuix design system.
 - [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): liquid glass controls, Backdrop and gesture animations.
 - [Kyant0/Shapes](https://github.com/Kyant0/Shapes): shape library.
+- [Zeyad-37/pagecurl-cmp](https://github.com/Zeyad-37/pagecurl-cmp) / [oleksandrbalan/pagecurl](https://github.com/oleksandrbalan/pagecurl): page-curl simulation (Apache-2.0).
 - [jordond/MaterialKolor](https://github.com/jordond/MaterialKolor): dynamic color.
 - [mikepenz/AboutLibraries](https://github.com/mikepenz/AboutLibraries): open-source license UI.
 - Jetpack Compose, Compose Multiplatform, AndroidX, Kotlin Multiplatform, Skiko.

@@ -445,6 +445,7 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
                             result.failed.isNotEmpty() -> com.zeroui.kit.formatTemplate(importedFailed, arrayOf(result.failed.first()))
                             else -> importedEmpty
                         }
+                        if (result.added > 0) shelfKind = 2
                         context.toast(message)
                     }
                 }

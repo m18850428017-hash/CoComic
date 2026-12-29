@@ -13,6 +13,7 @@ CoComic 以 GPL-3.0 发布，其中包含以下第三方代码与依赖，它们
 | `kit/src/commonMain/kotlin/com/zeroui/kit/glass` 中的液态玻璃控件与手势动画 | AndroidLiquidGlass 示例（[Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)） | Apache-2.0 |
 | `kit/`、`app/` 的基础 UI（界面、组件、阅读器、设置等） | [Nagikun0/JMComicCu](https://github.com/Nagikun0/JMComicCu) 的基础 UI，在此基础上适配为 CopyCu / CoComic | GPL-3.0 |
 | 界面 / 阅读器 / 设置 / 代理基础 | 由 ComicCu（CopyCu 前身）的 GPL-3.0 代码基础独立演化 | GPL-3.0 |
+| `app/src/*Main/kotlin/com/zeyadgasser/pagecurl/` | [Zeyad-37/pagecurl-cmp](https://github.com/Zeyad-37/pagecurl-cmp)（fork 自 [oleksandrbalan/pagecurl](https://github.com/oleksandrbalan/pagecurl)）的 Compose Multiplatform 卷页翻页实现 | Apache-2.0 |
 
 上述 Apache-2.0 代码调整了包名、内部依赖和参数。
 

@@ -22,7 +22,7 @@ features:
   - title: Comfortable reader
     details: Vertical scroll, horizontal paging and landscape spreads; continuous reading, cross-chapter preloading, four page-turn animations, original-quality images and 120Hz support.
   - title: Shelf and downloads
-    details: Comic and light-novel shelves, chapter update checks, offline downloads and local management.
+    details: Comic / light-novel / local shelves, import local comics (images, folders, ZIP, CBZ, EPUB, PDF), chapter update checks, offline downloads and local management.
   - title: CopyManga host maintenance
     details: Built-in host pool, automatic switching, remote domains.json updates and manual host selection.
   - title: Advanced materials
