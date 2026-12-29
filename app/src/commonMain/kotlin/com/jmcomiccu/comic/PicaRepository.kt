@@ -142,7 +142,8 @@ class PicaRepository(
 
     private fun parseArrayPage(root: JsonObject): ComicPage {
         val data = root.obj("data")
-        return ComicPage(parseCards(data?.arr("comics")), null)
+        val cards = parseCards(data?.arr("comics"))
+        return ComicPage(cards, cards.size)
     }
 
     private fun picaSort(order: String?): String = when (order?.trim()?.lowercase()) {

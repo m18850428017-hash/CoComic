@@ -10,7 +10,7 @@
 
 > This project is intended for adults. If you are under 18, do not download, build, install or use it.
 
-**CoComic** is an unofficial multi-source comic client for **iOS and Android**, supporting CopyManga (copy5000 / mangacopy) and JMComic, built with Kotlin Multiplatform and Compose Multiplatform. Its interface, components, reader and settings are based on the base UI of [Nagikun0/JMComicCu](https://github.com/Nagikun0/JMComicCu) and use the ZeroUI / Miuix design system, supporting Liquid Glass, Miuix blur and HyperOS 4 materials with high-refresh-rate, smooth reading.
+**CoComic** is an unofficial multi-source comic client for **iOS and Android**, supporting CopyManga (copy5000 / mangacopy), JMComic and PicACG, built with Kotlin Multiplatform and Compose Multiplatform. Its interface, components, reader and settings are based on the base UI of [Nagikun0/JMComicCu](https://github.com/Nagikun0/JMComicCu) and use the ZeroUI / Miuix design system, supporting Liquid Glass, Miuix blur and HyperOS 4 materials with high-refresh-rate, smooth reading.
 
 CoComic is not affiliated with, endorsed by or authorized by CopyManga or its operators or rights holders. The repository does not provide or store any comics; everything shown comes from third-party services that the user chooses to access.
 

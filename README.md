@@ -10,7 +10,7 @@
 
 > 本项目面向成年用户；未满 18 周岁请勿下载、编译、安装或使用。
 
-**CoComic** 是一个面向 **iOS 与 Android** 的多源漫画第三方客户端，支持拷贝漫画（copy5000 / mangacopy）与 JMComic，使用 Kotlin Multiplatform + Compose Multiplatform 构建。界面、组件、阅读器与设置基于 [Nagikun0/JMComicCu](https://github.com/Nagikun0/JMComicCu) 的基础 UI 演化，并采用 ZeroUI 的 Miuix 视觉体系，支持 **Liquid Glass / Miuix 模糊 / HyperOS 4** 等高级材质，保留高刷新率与流畅阅读体验。
+**CoComic** 是一个面向 **iOS 与 Android** 的多源漫画第三方客户端，支持拷贝漫画（copy5000 / mangacopy）、JMComic 与哔咔漫画（PicACG），使用 Kotlin Multiplatform + Compose Multiplatform 构建。界面、组件、阅读器与设置基于 [Nagikun0/JMComicCu](https://github.com/Nagikun0/JMComicCu) 的基础 UI 演化，并采用 ZeroUI 的 Miuix 视觉体系，支持 **Liquid Glass / Miuix 模糊 / HyperOS 4** 等高级材质，保留高刷新率与流畅阅读体验。
 
 CoComic 与拷贝漫画及其运营方、权利方没有隶属、合作、授权或官方认可关系。仓库不提供、不存储任何漫画内容，应用显示的数据来自用户主动访问的第三方服务。
 
@@ -29,10 +29,10 @@ CoComic 与拷贝漫画及其运营方、权利方没有隶属、合作、授权
 
 ## 功能
 
-- **多源图源**：默认图源为拷贝漫画，可在首页 / 分类顶部快速切换拷贝漫画与 JMComic，并记住上次选择；设置 → 图源管理支持默认图源、连接测试、线路与账号管理。
+- **多源图源**：默认图源为拷贝漫画，可在首页 / 分类顶部快速切换拷贝漫画、JMComic 与哔咔漫画，并记住上次选择；设置 → 图源管理支持默认图源、连接测试、线路与账号管理。
 - **主页**：三列漫画推荐网格，快速进入作品详情。
 - **分类**：漫画 / 轻小说切换，支持分类筛选与排行榜入口，搜索与设置快捷入口。
-- **书架**：多源聚合书架（拷贝漫画、JMComic）+ 轻小说书架 / 本地漫画；按来源检查更新、打开详情与阅读；支持导入本地漫画（图片、文件夹、ZIP、CBZ、EPUB、PDF）与本地阅读进度。
+- **书架**：多源聚合书架（拷贝漫画、JMComic、哔咔漫画）+ 轻小说书架 / 本地漫画；按来源检查更新、打开详情与阅读；支持导入本地漫画（图片、文件夹、ZIP、CBZ、EPUB、PDF）与本地阅读进度。
 - **我的**：账号、收藏夹、阅读历史、阅读时长、离线下载与本地设置；账号与收藏跟随当前图源，各图源登录态独立保存。
 - **详情**：封面、作者、标签、简介、章节目录、收藏 / 喜欢 / 下载 / 加入书架，并显示来源角标。
 - **阅读器**：

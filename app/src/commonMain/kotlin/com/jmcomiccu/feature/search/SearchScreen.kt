@@ -38,6 +38,8 @@ import com.jmcomiccu.core.vector
 import com.jmcomiccu.comic.ComicCard
 import com.jmcomiccu.comic.SourceId
 import com.jmcomiccu.feature.comic.ComicCover
+import com.jmcomiccu.feature.comic.SourceLoginRequired
+import com.jmcomiccu.feature.comic.sourceNeedsLogin
 import com.jmcomiccu.feature.comic.ListLoading
 import com.jmcomiccu.feature.comic.GridEdge
 import com.jmcomiccu.feature.comic.StateMessage
@@ -72,6 +74,14 @@ fun SearchScreen(
     sourceId: SourceId = SourceId.Copy,
 ) {
     val container = appContainer()
+    if (sourceNeedsLogin(sourceId)) {
+        ZeroPageFrame(title = stringResource(R.string.search), onBack = onBack) { padding ->
+            Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                SourceLoginRequired(sourceId, Modifier.fillMaxSize())
+            }
+        }
+        return
+    }
     val service = container.serviceFor(sourceId)
     val viewModel = appViewModel(key = "search:${sourceId.key}:$initialQuery") {
         SearchViewModel(service, service, initialQuery)
