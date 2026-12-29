@@ -327,8 +327,8 @@ fun CopyDiscoverScreen(
     showSettingsAction: Boolean = true,
 ) {
     var kind by rememberSaveable { mutableIntStateOf(0) }
-    val novelMode = showCategoryKind && kind == 1
     val sourceId = appSourceId()
+    val novelMode = showCategoryKind && kind == 1 && sourceId != SourceId.Pica
 
     ZeroPageFrame(
         title = stringResource(titleRes),
@@ -364,7 +364,7 @@ fun CopyDiscoverScreen(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             SourceSwitcher(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-            if (showCategoryKind) {
+            if (showCategoryKind && sourceId != SourceId.Pica) {
                 TabRow(
                     tabs = listOf("漫画", "轻小说"),
                     selectedTabIndex = kind,
@@ -372,7 +372,13 @@ fun CopyDiscoverScreen(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                 )
             }
-            if (sourceId == SourceId.Jm && !novelMode) {
+            if (sourceId == SourceId.Pica) {
+                PicaBrowsePane(
+                    onNavigate = onNavigate,
+                    modifier = Modifier.weight(1f),
+                    bottomPadding = padding.calculateBottomPadding(),
+                )
+            } else if (sourceId == SourceId.Jm && !novelMode) {
                 JmBrowsePane(
                     onNavigate = onNavigate,
                     modifier = Modifier.weight(1f),

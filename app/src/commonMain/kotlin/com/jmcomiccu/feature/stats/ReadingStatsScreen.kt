@@ -149,9 +149,12 @@ fun ReadingStatsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
                     total = summary.millis,
                     onOpen = {
                         val raw = it.albumId
-                        val jm = raw.startsWith("jm:")
-                        val albumId = if (jm) raw.removePrefix("jm:") else raw
-                        onNavigate(AppRoute.AlbumDetail(albumId, if (jm) SourceId.Jm.key else SourceId.Copy.key))
+                        val (source, albumId) = when {
+                            raw.startsWith("jm:") -> SourceId.Jm to raw.removePrefix("jm:")
+                            raw.startsWith("pica:") -> SourceId.Pica to raw.removePrefix("pica:")
+                            else -> SourceId.Copy to raw
+                        }
+                        onNavigate(AppRoute.AlbumDetail(albumId, source.key))
                     },
                     onForget = { forgetting = it },
                 )

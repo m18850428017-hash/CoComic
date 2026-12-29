@@ -31,7 +31,11 @@ fun buildImageLoader(container: AppContainer, cacheDir: Path): ImageLoader =
             add(LocalFileFetcher.Factory())
             add(
                 NetworkImageFetcher.Factory { url ->
-                    if (isJmImageUrl(url)) container.jmCore.imageHttpClient else container.copyClient.httpClient
+                    when {
+                        isJmImageUrl(url) -> container.jmCore.imageHttpClient
+                        isPicaImageUrl(url) -> container.picaClient.httpClient
+                        else -> container.copyClient.httpClient
+                    }
                 },
             )
         }

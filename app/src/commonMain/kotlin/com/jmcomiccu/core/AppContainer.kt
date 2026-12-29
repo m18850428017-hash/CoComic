@@ -16,6 +16,8 @@ import com.jmcomiccu.comic.CoverHeaderMap
 import com.jmcomiccu.comic.ExploreSource
 import com.jmcomiccu.comic.LineSource
 import com.jmcomiccu.comic.MemberSource
+import com.jmcomiccu.comic.PicaClient
+import com.jmcomiccu.comic.PicaRepository
 import com.jmcomiccu.comic.SourceCapabilities
 import com.jmcomiccu.comic.SourceEntry
 import com.jmcomiccu.comic.SourceId
@@ -96,6 +98,11 @@ class AppContainer(context: AppContext) {
         BlockedWords(SharedPreferencesTextStore(appContext, UserPreferences, "blocked_words"))
     }
 
+    /** PicACG client with its own token preferences and HTTP client. */
+    val picaClient: PicaClient by lazy {
+        PicaClient(appContext.preferences("pica_state"))
+    }
+
     /** JMComic core with its own preferences, cookies, API cache and image pipeline. */
     val jmCore by lazy {
         createComicCore(appContext, { settings.settings.value.contentLanguage })
@@ -118,11 +125,20 @@ class AppContainer(context: AppContext) {
         }
     }
 
+    private val picaService: ComicService by lazy {
+        picaClient.reauthenticate = { accountFor(SourceId.Pica).refreshSession() }
+        PicaRepository(
+            client = picaClient,
+            blockedWords = { blockedWords.words.value },
+        )
+    }
+
     val registry: SourceRegistry by lazy {
         SourceRegistry(
             listOf(
                 SourceEntry(SourceId.Copy, copyService, CopyCapabilities),
                 SourceEntry(SourceId.Jm, jmService, JmCapabilities),
+                SourceEntry(SourceId.Pica, picaService, PicaCapabilities),
             ),
         )
     }
@@ -183,9 +199,19 @@ class AppContainer(context: AppContext) {
         )
     }
 
+    private val picaAccount: AccountRepository by lazy {
+        AccountRepository(
+            source = serviceFor(SourceId.Pica),
+            store = userStore("account_pica"),
+            vault = credentialVault("credentials_pica", "credential_key_pica"),
+            refreshedAt = userStore("session_refreshed_at_pica"),
+        )
+    }
+
     /** Account repository of [id]; credentials and sessions are stored separately per source. */
     fun accountFor(id: SourceId): AccountRepository = when (id) {
         SourceId.Jm -> jmAccount
+        SourceId.Pica -> picaAccount
         else -> copyAccount
     }
 
@@ -218,9 +244,20 @@ class AppContainer(context: AppContext) {
         )
     }
 
+    private val picaCheckIn: CheckInRepository by lazy {
+        CheckInRepository(
+            source = serviceFor(SourceId.Pica),
+            account = picaAccount,
+            autoEnabled = settings.settings.map { it.autoCheckIn },
+            autoStore = userStore("auto_check_in_pica"),
+            scope = scope,
+        )
+    }
+
     /** Check-in repository of [id]. */
     fun checkInFor(id: SourceId): CheckInRepository = when (id) {
         SourceId.Jm -> jmCheckIn
+        SourceId.Pica -> picaCheckIn
         else -> copyCheckIn
     }
 
@@ -233,6 +270,7 @@ class AppContainer(context: AppContext) {
             fetcherFor = { id ->
                 when (id) {
                     SourceId.Jm -> HttpPageFetcher { jmCore.imageHttpClient }
+                    SourceId.Pica -> HttpPageFetcher { picaClient.httpClient }
                     else -> HttpPageFetcher { copyClient.httpClient }
                 }
             },
@@ -312,6 +350,21 @@ private val JmCapabilities = SourceCapabilities(
     copyFilters = false,
     articles = true,
     creators = true,
+)
+
+private val PicaCapabilities = SourceCapabilities(
+    favoriteFolders = false,
+    comments = true,
+    checkIn = false,
+    notifications = false,
+    tracking = false,
+    officialArchive = false,
+    copyFilters = false,
+    novels = false,
+    articles = false,
+    creators = false,
+    loginRequired = true,
+    cloudHistory = false,
 )
 
 /** Store of the bookshelf, also read by the home screen widget. */

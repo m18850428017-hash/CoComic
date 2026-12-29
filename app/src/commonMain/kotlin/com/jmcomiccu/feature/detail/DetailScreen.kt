@@ -68,6 +68,7 @@ import com.jmcomiccu.feature.account.LoginDialog
 import com.jmcomiccu.feature.comic.DetailBodySkeleton
 import com.jmcomiccu.feature.comic.DetailSkeleton
 import com.jmcomiccu.feature.comic.ComicCover
+import com.jmcomiccu.feature.comic.sourceDisplayName
 import com.jmcomiccu.feature.comic.ComicRowTile
 import com.jmcomiccu.feature.comic.HeroFlight
 import com.jmcomiccu.feature.comic.HeroPage
@@ -654,14 +655,14 @@ private fun DetailHeader(
                 if (stats.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         InfoPill(
-                            text = stringResource(if (detail.sourceId == SourceId.Jm) R.string.source_jm else R.string.source_copy),
+                            text = sourceDisplayName(detail.sourceId),
                             emphasized = false,
                         )
                         stats.forEach { InfoPill(it) }
                     }
                 } else {
                     InfoPill(
-                        text = stringResource(if (detail.sourceId == SourceId.Jm) R.string.source_jm else R.string.source_copy),
+                        text = sourceDisplayName(detail.sourceId),
                         emphasized = false,
                     )
                 }

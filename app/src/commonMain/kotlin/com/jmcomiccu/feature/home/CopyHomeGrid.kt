@@ -22,8 +22,10 @@ import androidx.compose.ui.unit.dp
 import com.jmcomiccu.comic.ComicCard
 import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.feature.account.appAccount
 import com.jmcomiccu.feature.account.appContainer
 import com.jmcomiccu.feature.comic.CopyComicGridCard
+import com.jmcomiccu.feature.comic.SourceLoginRequired
 import com.jmcomiccu.navigation.AppRoute
 import com.zeroui.kit.components.LoadingIndicator
 import com.zeroui.kit.components.Text
@@ -39,6 +41,8 @@ fun CopyHomeGrid(
 ) {
     val container = appContainer()
     val sourceId by container.currentSource.collectAsStateWithLifecycle()
+    val account = appAccount(sourceId)
+    val needsLogin = container.capabilities(sourceId).loginRequired && account == null
     val comics = remember(sourceId) { container.serviceFor(sourceId) }
     var cards by remember { mutableStateOf<List<ComicCard>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -46,7 +50,13 @@ fun CopyHomeGrid(
     var refreshKey by remember { mutableIntStateOf(0) }
     val gridState = rememberLazyGridState()
 
-    LaunchedEffect(sourceId, refreshKey) {
+    LaunchedEffect(sourceId, refreshKey, needsLogin) {
+        if (needsLogin) {
+            loading = false
+            error = null
+            cards = emptyList()
+            return@LaunchedEffect
+        }
         loading = true
         error = null
         cards = emptyList()
@@ -70,6 +80,7 @@ fun CopyHomeGrid(
 
     Box(modifier = Modifier.fillMaxSize()) {
         when {
+            needsLogin -> SourceLoginRequired(sourceId, Modifier.fillMaxSize())
             loading && cards.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
             error != null && cards.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 TextButton(text = "重试", onClick = { refreshKey++ })

@@ -57,16 +57,29 @@ internal fun isJmImageUrl(url: String): Boolean {
     return runCatching { AppGraph.container.jmCore.imageHostRegistry.knows(host) }.getOrDefault(false)
 }
 
+/** True when [url] points at an image host seen in PicACG API responses. */
+internal fun isPicaImageUrl(url: String): Boolean {
+    val host = url.toHttpUrlOrNull()?.host ?: return false
+    return runCatching { AppGraph.container.picaClient.isKnownImageHost(host) }.getOrDefault(false)
+}
+
 /** Image request of an album cover; [placeholderUrl] names a cached cover shown while it loads. */
 fun coverRequest(context: AppContext, url: String, placeholderUrl: String? = null): ImageRequest {
     val jm = isJmImageUrl(url)
-    val headers = if (jm) {
-        val host = url.toHttpUrlOrNull()?.host
-        ImageHttpHeaders.default(refererHost = host).toNetworkHeaders()
-    } else {
-        CoverHeaders
+    val pica = !jm && isPicaImageUrl(url)
+    val headers = when {
+        jm -> {
+            val host = url.toHttpUrlOrNull()?.host
+            ImageHttpHeaders.default(refererHost = host).toNetworkHeaders()
+        }
+        pica -> mapOf("User-Agent" to PicaWebUserAgent).toNetworkHeaders()
+        else -> CoverHeaders
     }
-    val prefix = if (jm) "jm:" else ""
+    val prefix = when {
+        jm -> "jm:"
+        pica -> "pica:"
+        else -> ""
+    }
     return ImageRequest.Builder(coilPlatformContext)
         .data(url)
         .httpHeaders(headers)

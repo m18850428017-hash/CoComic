@@ -17,6 +17,10 @@ data class SourceCapabilities(
     val novels: Boolean = true,
     val articles: Boolean = true,
     val creators: Boolean = true,
+    /** True when the source rejects browsing without a signed-in session. */
+    val loginRequired: Boolean = false,
+    /** True when the source keeps a watch history on the server. */
+    val cloudHistory: Boolean = true,
 )
 
 /** One registered source with its service and declared capabilities. */

@@ -102,6 +102,8 @@ fun HistoryScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
     val container = appContainer()
     val records by container.history.records.collectAsStateWithLifecycle()
     val account = appAccount()
+    val showCloud = container.capabilities(appSourceId()).cloudHistory
+    val effectiveTab = if (showCloud) tab else 0
     var tab by rememberSaveable { mutableStateOf(0) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     var pendingRemoval by rememberSaveable { mutableStateOf<String?>(null) }
@@ -112,7 +114,7 @@ fun HistoryScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
         onBack = onBack,
         snackbarHost = { SnackbarHost(snackbar) },
         actions = {
-            if (tab == 0 && records.isNotEmpty()) {
+            if (effectiveTab == 0 && records.isNotEmpty()) {
                 IconButton(onClick = { confirmClear = true }) {
                     Icon(
                         imageVector = MiuixIcons.Symbol.Delete.vector(),
@@ -125,16 +127,18 @@ fun HistoryScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
     ) { padding ->
         if (tab == 1 && account == null) SignInPage(padding, SignInFeature.History)
         Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-            TabRow(
-                tabs = listOf(stringResource(R.string.history_local), stringResource(R.string.history_cloud)),
-                selectedTabIndex = tab,
-                onTabSelected = { tab = it },
-                modifier = Modifier.padding(vertical = 4.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp),
-            )
+            if (showCloud) {
+                TabRow(
+                    tabs = listOf(stringResource(R.string.history_local), stringResource(R.string.history_cloud)),
+                    selectedTabIndex = tab,
+                    onTabSelected = { tab = it },
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                )
+            }
             val bottom = padding.calculateBottomPadding() + 12.dp
             when {
-                tab == 0 -> LocalHistory(
+                effectiveTab == 0 -> LocalHistory(
                     records = records,
                     bottom = bottom,
                     onOpen = { record ->

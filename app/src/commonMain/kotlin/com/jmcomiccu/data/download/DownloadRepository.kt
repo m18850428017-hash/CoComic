@@ -4,6 +4,7 @@ import com.jmcomiccu.comic.ComicChapter
 import com.jmcomiccu.comic.ComicDetail
 import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.Outcome
+import com.jmcomiccu.comic.PicaWebUserAgent
 import com.jmcomiccu.comic.ReaderChapter
 import com.jmcomiccu.comic.ReaderPage
 import com.jmcomiccu.comic.SourceId
@@ -315,10 +316,10 @@ class DownloadRepository(
         if (file.fileSizeOrZero() > 0L) return
         networkAllowed.first { it }
         val fetcher = fetcherFor(sourceId) ?: return
-        val headers = if (sourceId == SourceId.Copy) {
-            coverHeaders
-        } else {
-            ImageHttpHeaders.default(refererHost = url.toHttpUrlOrNull()?.host)
+        val headers = when (sourceId) {
+            SourceId.Copy -> coverHeaders
+            SourceId.Pica -> mapOf("User-Agent" to PicaWebUserAgent)
+            else -> ImageHttpHeaders.default(refererHost = url.toHttpUrlOrNull()?.host)
         }
         val bytes = runCatching { fetcher.fetch(url, headers) }.getOrNull() ?: return
         if (album(albumId, sourceId) == null) return

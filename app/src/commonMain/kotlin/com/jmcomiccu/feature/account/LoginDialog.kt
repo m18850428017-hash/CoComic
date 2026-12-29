@@ -104,7 +104,7 @@ private fun SignInDialog(sourceId: SourceId, onDismiss: () -> Unit, onRegister: 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TextField(
                 state = username,
-                label = stringResource(R.string.login_username),
+                label = stringResource(if (sourceId == SourceId.Pica) R.string.register_email else R.string.login_username),
                 useLabelAsPlaceholder = true,
                 enabled = !busy,
                 lineLimits = TextFieldLineLimits.SingleLine,
@@ -144,9 +144,11 @@ private fun SignInDialog(sourceId: SourceId, onDismiss: () -> Unit, onRegister: 
                     modifier = Modifier.padding(start = 4.dp),
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                LinkText(stringResource(R.string.register_title), enabled = !busy) { close(onRegister) }
-                LinkText(stringResource(R.string.forgot_title), enabled = !busy) { close(onForgot) }
+            if (sourceId != SourceId.Pica) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    LinkText(stringResource(R.string.register_title), enabled = !busy) { close(onRegister) }
+                    LinkText(stringResource(R.string.forgot_title), enabled = !busy) { close(onForgot) }
+                }
             }
             DialogButtons(
                 confirmText = stringResource(if (busy) R.string.login_busy else R.string.login_submit),

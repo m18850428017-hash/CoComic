@@ -12,6 +12,9 @@ enum class SourceId(val key: String) {
     @SerialName("jm")
     Jm("jm"),
 
+    @SerialName("pica")
+    Pica("pica"),
+
     @SerialName("local")
     Local("local");
 
@@ -22,7 +25,7 @@ enum class SourceId(val key: String) {
 
     companion object {
         /** Network sources offered by the source switcher, in default order. */
-        val network: List<SourceId> = listOf(Copy, Jm)
+        val network: List<SourceId> = listOf(Copy, Jm, Pica)
 
         fun fromKey(key: String?): SourceId? = entries.firstOrNull { it.key == key }
 

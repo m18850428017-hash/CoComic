@@ -1017,6 +1017,13 @@ object R {
         const val source_logout_message: Int = 11012
         const val source_badge: Int = 11013
         const val source_testing: Int = 11014
+        const val source_pica: Int = 11015
+        const val pica_login_required: Int = 11016
+        const val pica_old_to_new: Int = 11017
+        const val pica_most_named: Int = 11018
+        const val pica_rank_day: Int = 11019
+        const val pica_rank_week: Int = 11020
+        const val pica_rank_month: Int = 11021
     }
     object drawable {
         const val contributor_xocio: Int = 30000

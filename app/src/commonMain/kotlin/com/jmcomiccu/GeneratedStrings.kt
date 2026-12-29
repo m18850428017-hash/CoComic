@@ -1019,6 +1019,13 @@ internal object GeneratedStringsApp {
         "Signs out only this source; other sources stay signed in",
         "Source: %1\$s",
         "Testing…",
+        "PicACG",
+        "Sign in to your PicACG account to browse and read",
+        "Oldest first",
+        "Most named",
+        "24 hours",
+        "7 days",
+        "30 days",
     )
     val ZH: Array<String?> = arrayOf(
         "关于",
@@ -2036,6 +2043,13 @@ internal object GeneratedStringsApp {
         "仅退出当前图源的账号，不影响其他图源",
         "图源：%1\$s",
         "测试中…",
+        "哔咔漫画",
+        "请先登录哔咔漫画账号后浏览和阅读",
+        "旧到新",
+        "最多指名",
+        "24 小时",
+        "7 天",
+        "30 天",
     )
     val RU: Array<String?> = arrayOf(
         "О приложении",
@@ -3053,5 +3067,12 @@ internal object GeneratedStringsApp {
         "Выход только из этого источника, другие остаются",
         "Источник: %1\$s",
         "Проверка…",
+        "PicACG",
+        "Войдите в аккаунт PicACG, чтобы просматривать и читать",
+        "Сначала старые",
+        "Чаще всего указывают",
+        "24 часа",
+        "7 дней",
+        "30 дней",
     )
 }

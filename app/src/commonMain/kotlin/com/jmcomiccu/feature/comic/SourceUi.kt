@@ -2,7 +2,10 @@ package com.jmcomiccu.feature.comic
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +23,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jmcomiccu.R
 import com.jmcomiccu.core.vector
 import com.jmcomiccu.comic.SourceId
+import com.jmcomiccu.feature.account.LoginDialog
+import com.jmcomiccu.feature.account.appAccount
 import com.jmcomiccu.feature.account.appContainer
 import com.zeroui.kit.compat.stringResource
 import com.zeroui.kit.components.Icon
@@ -27,6 +32,7 @@ import com.zeroui.kit.components.ListRow
 import com.zeroui.kit.components.ListSection
 import com.zeroui.kit.components.ManagedBottomSheet
 import com.zeroui.kit.components.Text
+import com.zeroui.kit.components.TextButton
 import com.zeroui.kit.theme.ZeroTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Ok
@@ -36,6 +42,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Ok
 fun sourceDisplayName(sourceId: SourceId): String = stringResource(
     when (sourceId) {
         SourceId.Jm -> R.string.source_jm
+        SourceId.Pica -> R.string.source_pica
         SourceId.Local -> R.string.source_local
         SourceId.Copy -> R.string.source_copy
     },
@@ -84,4 +91,43 @@ fun SourceSwitcher(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** Centered prompt shown when the selected source requires an account before browsing. */
+@Composable
+fun SourceLoginRequired(sourceId: SourceId, modifier: Modifier = Modifier) {
+    var showLogin by remember { mutableStateOf(false) }
+    Column(
+        modifier = modifier.fillMaxSize().padding(horizontal = 32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = sourceDisplayName(sourceId),
+            color = ZeroTheme.colors.content,
+            fontSize = 20.sp,
+            maxLines = 1,
+        )
+        Text(
+            text = stringResource(R.string.pica_login_required),
+            color = ZeroTheme.colors.contentMuted,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(top = 10.dp, bottom = 18.dp),
+        )
+        TextButton(
+            text = stringResource(R.string.source_login),
+            onClick = { showLogin = true },
+        )
+    }
+    if (showLogin) {
+        LoginDialog(onDismiss = { showLogin = false }, sourceId = sourceId)
+    }
+}
+
+/** True when the source needs a signed-in account before it can fetch content. */
+@Composable
+fun sourceNeedsLogin(sourceId: SourceId): Boolean {
+    val container = appContainer()
+    if (!container.capabilities(sourceId).loginRequired) return false
+    return appAccount(sourceId) == null
 }
