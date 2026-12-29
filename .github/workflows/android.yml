@@ -1,4 +1,4 @@
-# CoComic Android 1.2.0-beta2 build
+# CoComic Android 1.2.0-beta2 build (PicACG login fix)
 name: Build Android APK
 
 on:
