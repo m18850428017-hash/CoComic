@@ -66,12 +66,13 @@ fun coverRequest(context: AppContext, url: String, placeholderUrl: String? = nul
     } else {
         CoverHeaders
     }
+    val prefix = if (jm) "jm:" else ""
     return ImageRequest.Builder(coilPlatformContext)
         .data(url)
         .httpHeaders(headers)
-        .memoryCacheKey("cover:$url")
-        .placeholderMemoryCacheKey("cover:${placeholderUrl ?: url}")
-        .diskCacheKey(url)
+        .memoryCacheKey("cover:$prefix$url")
+        .placeholderMemoryCacheKey("cover:$prefix${placeholderUrl ?: url}")
+        .diskCacheKey("$prefix$url")
         .crossfade(true)
         .build()
 }
