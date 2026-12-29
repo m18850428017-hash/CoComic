@@ -8,9 +8,9 @@ Reason: simulator tests require macOS
 Solution: To suppress this warning, add 'kotlin.native.ignoreDisabledTargets=true' to gradle.properties.
 
 
-> Task :platform:kmpPartiallyResolvedDependenciesChecker
 > Task :core:kmpPartiallyResolvedDependenciesChecker
 > Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :platform:kmpPartiallyResolvedDependenciesChecker
 > Task :platform:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :kit:checkIosArm64MainComposeLibrariesCompatibility
 > Task :kit:kmpPartiallyResolvedDependenciesChecker
@@ -62,32 +62,32 @@ Please align Skiko dependencies to the same version. If possible, avoid direct S
 > Task :platform:downloadKotlinNativeDistribution
 Kotlin/Native bundle directory /home/runner/.konan/kotlin-native-prebuilt-linux-x86_64-2.4.21 is not empty. Native bundle files will be overwritten.
 
-> Task :kit:downloadKotlinNativeDistribution
 > Task :app:downloadKotlinNativeDistribution
+> Task :kit:downloadKotlinNativeDistribution
 > Task :core:downloadKotlinNativeDistribution
-> Task :app:convertXmlValueResourcesForCommonMain NO-SOURCE
 > Task :app:convertXmlValueResourcesForAppleMain NO-SOURCE
+> Task :app:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :app:copyNonXmlValueResourcesForAppleMain NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForCommonMain NO-SOURCE
 > Task :app:convertXmlValueResourcesForIosArm64Main NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForAppleMain NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForAppleMain NO-SOURCE
 > Task :app:generateResourceAccessorsForAppleMain SKIPPED
 > Task :app:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForCommonMain NO-SOURCE
 > Task :app:generateResourceAccessorsForCommonMain SKIPPED
-> Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
 > Task :app:generateResourceAccessorsForIosArm64Main SKIPPED
+> Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:generateComposeResClass SKIPPED
 > Task :app:generateExpectResourceCollectorsForCommonMain SKIPPED
-> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:convertXmlValueResourcesForNativeMain NO-SOURCE
+> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForNativeMain NO-SOURCE
-> Task :app:prepareComposeResourcesTaskForNativeMain NO-SOURCE
-> Task :core:exportCrossCompilationMetadataForIosArm64ApiElements
 > Task :app:prepareComposeResourcesTaskForIosMain NO-SOURCE
 > Task :app:generateResourceAccessorsForIosMain SKIPPED
+> Task :app:prepareComposeResourcesTaskForNativeMain NO-SOURCE
 > Task :app:generateResourceAccessorsForNativeMain SKIPPED
+> Task :core:exportCrossCompilationMetadataForIosArm64ApiElements
 > Task :app:generateActualResourceCollectorsForIosArm64Main SKIPPED
 > Task :kit:exportCrossCompilationMetadataForIosArm64ApiElements
 
@@ -121,7 +121,7 @@ w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomi
 w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/CopyMangaRepository.kt:742:49 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
 w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/CopyMangaRepository.kt:785:51 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
 w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/ImageLoaderSetup.kt:46:26 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.DelicateCoilApi' or '@OptIn(coil3.annotation.DelicateCoilApi::class)'
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/PicaRepository.kt:412:9 Expression is unused.
+w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/PicaRepository.kt:413:9 Expression is unused.
 w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/data/AppServices.kt:83:63 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
 w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/data/DetailedLog.kt:24:39 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
 w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/data/stats/ReadingTimeRepository.kt:26:51 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
@@ -135,7 +135,7 @@ w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu
 w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/data/PlatformFormat.ios.kt:50:79 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
 w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/platform/ImagePlatform.ios.kt:156:36 This declaration needs opt-in. Its usage should be marked with '@kotlinx.cinterop.BetaInteropApi' or '@OptIn(kotlinx.cinterop.BetaInteropApi::class)'
 w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/platform/ImagePlatform.ios.kt:170:97 Elvis operator (?:) always returns the left operand of non-nullable type 'UIImage'.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798551188258.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798551334487.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/CoComic/CoComic/build/reports/problems/problems-report.html
 
@@ -145,6 +145,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 53s
+BUILD SUCCESSFUL in 1m 8s
 17 actionable tasks: 17 executed
 Configuration cache entry stored.
