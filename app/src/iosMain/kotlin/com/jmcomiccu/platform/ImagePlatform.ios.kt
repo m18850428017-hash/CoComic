@@ -1,6 +1,10 @@
 package com.jmcomiccu.platform
 
 import androidx.compose.ui.graphics.ImageBitmap
+import platform.Foundation.*
+import platform.PDFKit.*
+import platform.CoreGraphics.CGSizeMake
+import platform.UIKit.UIImageJPEGRepresentation
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents

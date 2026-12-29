@@ -7,6 +7,9 @@ import coil3.PlatformContext
 /** Decodes image bytes; [maxSide] > 0 scales the image down to fit that side. */
 expect fun decodeImageBitmap(bytes: ByteArray, maxSide: Int = 0): ImageBitmap?
 
+/** Renders every page of a PDF into JPEG bytes; null when the PDF cannot be decoded. */
+expect fun extractPdfJpegs(bytes: ByteArray, maxWidth: Int = 1600): List<ByteArray>?
+
 /** Encodes an [ImageBitmap] to PNG or JPEG bytes. */
 expect fun encodeImageBitmap(image: ImageBitmap, png: Boolean, quality: Int = 92): ByteArray?
 

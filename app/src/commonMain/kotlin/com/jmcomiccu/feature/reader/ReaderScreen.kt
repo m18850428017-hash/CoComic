@@ -188,7 +188,8 @@ internal const val TapScrollMillis = 220
 @OptIn(ExperimentalPageCurlApi::class)
 @Composable
 fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
-    val viewModel = appViewModel(key = "reader:$albumId:$chapterId") { ReaderViewModel(comics, history, downloads, albumId, chapterId, taste, readingTime, localComics = appContainer().localComics) }
+    val appContainer = appContainer()
+    val viewModel = appViewModel(key = "reader:$albumId:$chapterId") { ReaderViewModel(comics, history, downloads, albumId, chapterId, taste, readingTime, localComics = appContainer.localComics) }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val controller = LocalAppController.current
     val prefs = controller.observe { it.reader }
@@ -196,7 +197,7 @@ fun ReaderScreen(albumId: String, chapterId: String, onBack: () -> Unit) {
     var showChapters by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var auto by remember { mutableStateOf(false) }
-    val together = appContainer().together
+    val together = appContainer.together
     var showTogether by rememberSaveable { mutableStateOf(false) }
     val openTogether = { showTogether = true }
     val room = together.room.collectAsStateWithLifecycle().value?.takeIf { it.book?.albumId == albumId }
