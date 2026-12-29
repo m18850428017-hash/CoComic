@@ -1,0 +1,77 @@
+# CoComic Android 1.1.0 build
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK"
+          if [ -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+            "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" >/dev/null 2>&1 || true
+          fi
+          ls "$SDK/platforms" || true
+
+      - name: Generate fixed release keystore
+        run: |
+          if [ ! -f androidApp/copycu-release.jks ]; then
+            keytool -genkeypair -v -keystore androidApp/copycu-release.jks -storepass copycu123456 -keypass copycu123456 -alias copycu -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=CopyCu,O=CopyCu,C=CN"
+            git config user.name github-actions[bot]
+            git config user.email github-actions[bot]@users.noreply.github.com
+            git add -f androidApp/copycu-release.jks
+            git commit -m "Add Android release keystore" || true
+            git push || true
+          fi
+          ls -l androidApp/copycu-release.jks
+
+      - name: Build release APK
+        run: |
+          set -o pipefail
+          bash ./gradlew :androidApp:assembleRelease --console=plain 2>&1 | tee /tmp/android-build.log
+
+      - name: Package and publish
+        run: |
+          set -euo pipefail
+          APK="$(find androidApp/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          test -f "$APK"
+          cp "$APK" CoComic-android-1.1.0.apk
+          ls -lh CoComic-android-1.1.0.apk
+          if [[ "${{ contains(github.event.head_commit.message, '[release]') }}" == "true" ]]; then
+            gh release view cocomic-android-latest >/dev/null 2>&1 || gh release create cocomic-android-latest --title "CoComic Android latest" --notes "CoComic Android APK (1.1.0)" --target main
+            gh release upload cocomic-android-latest CoComic-android-1.1.0.apk --clobber
+          fi
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CoComic-android-apk
+          path: CoComic-android-1.1.0.apk
+          if-no-files-found: error
