@@ -22,13 +22,16 @@ Get the latest builds from [Releases](https://github.com/m18850428017-hash/CoCom
 
 | Platform | Package | Notes |
 | --- | --- | --- |
-| iOS | unsigned IPA in Releases | Current version `1.0.0 (8)`; self-sign before installing |
-| Android | APK in Releases | Current version `1.0.0 (10)`; fixed release key for in-place updates, Android 8.0+ |
+| iOS | unsigned IPA in Releases | Current version `1.2.0 (13)`; self-sign before installing |
+| Android | APK in Releases | Current version `1.2.0 (15)`; fixed release key for in-place updates, Android 8.0+ |
 
-> Current version is **CoComic 1.0.0** (iOS `1.0.0 (8)` / Android `1.0.0 (10)`) with the CoComic name and icon.
+> Current version is **CoComic 1.2.0** (iOS `1.2.0 (13)` / Android `1.2.0 (15)`), supporting CopyManga, JMComic, PicACG, Baozimh, Wnacg, Hipmh, Rouman and local comics.
 
 ## Features
 
+- **Sources**: CopyManga, JMComic, PicACG (login required), Baozimh, Wnacg, Hipmh, Rouman, plus local comics; per-source isolation.
+- **Search**: current-source search and aggregate search across all built-in network sources (Simplified/Traditional titles matched as the same), with source badges.
+- **Related comic**: link the same title in another source from the detail page; jump to the linked source, optionally replace the shelf entry and sync reading progress, fallback when the current source fails.
 - **Home**: three-column recommendation grid.
 - **Discover**: comics / light novels switch, category filters, ranking entry, search and settings.
 - **Shelf**: comic shelf / light novel shelf / local comics; import local comics (images, folders, ZIP, CBZ, EPUB, PDF), manage them with long-press delete and read locally with saved progress.
@@ -44,7 +47,7 @@ Get the latest builds from [Releases](https://github.com/m18850428017-hash/CoCom
 - **Light novels**: browse, read and keep a local novel shelf.
 - **Source isolation**: CopyManga and JMComic keep independent hosts / domains, lines, cookies, accounts, caches and favorites.
 - **Appearance**: Liquid Glass, Miuix blur, HyperOS 4, custom backgrounds and materials.
-- **Other**: 简体中文 / English / Русский, detailed log export, offline downloads and backup.
+- **Other**: 简体中文 / English, detailed log export, offline downloads and backup.
 
 ## Project layout
 

@@ -160,7 +160,7 @@ fun ComicTile(
                 color = ZeroTheme.colors.accent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp, horizontal = 2.dp),
+                modifier = Modifier.padding(horizontal = 2.dp).padding(top = 2.dp),
             )
         }
     }

@@ -136,9 +136,9 @@ fun SearchScreen(
         }
     }
     LaunchedEffect(Unit) { if (initialQuery.isBlank()) focus.requestFocus() }
-    LoadMoreEffect(gridState) {
+    LoadMoreEffect(gridState, onLoadMore = {
         if (mode == 1) aggregateViewModel.loadMore() else viewModel.loadMore()
-    }
+    })
 
     ZeroPageFrame(
         title = stringResource(R.string.search),
