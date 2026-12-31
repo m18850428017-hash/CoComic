@@ -27,6 +27,27 @@ enum class SourceId(val key: String) {
     @SerialName("rouman")
     Rouman("rouman"),
 
+    @SerialName("kmoe")
+    Kmoe("kmoe"),
+
+    @SerialName("kmh")
+    Kmh("kmh"),
+
+    @SerialName("mangacc")
+    Mangacc("mangacc"),
+
+    @SerialName("mmero")
+    Mmero("mmero"),
+
+    @SerialName("gmh")
+    Gmh("gmh"),
+
+    @SerialName("manga18")
+    Manga18("manga18"),
+
+    @SerialName("aedex")
+    Aedex("aedex"),
+
     @SerialName("local")
     Local("local");
 
@@ -37,7 +58,10 @@ enum class SourceId(val key: String) {
 
     companion object {
         /** Network sources offered by the source switcher, in default order. */
-        val network: List<SourceId> = listOf(Copy, Jm, Pica, Baozimh, Wnacg, Hipmh, Rouman)
+        val network: List<SourceId> = listOf(Copy, Jm, Pica, Baozimh, Wnacg, Hipmh, Rouman, Kmoe, Kmh, Mangacc, Mmero, Gmh, Manga18, Aedex)
+
+        /** Scraper sources without account features. */
+        val scraper: List<SourceId> = listOf(Baozimh, Wnacg, Hipmh, Rouman, Kmoe, Kmh, Mangacc, Mmero, Gmh, Manga18, Aedex)
 
         fun fromKey(key: String?): SourceId? = entries.firstOrNull { it.key == key }
 

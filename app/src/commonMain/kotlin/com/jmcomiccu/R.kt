@@ -1050,6 +1050,13 @@ object R {
         const val related_comic_shelf_missing: Int = 11045
         const val related_comic_replaced_success: Int = 11046
         const val related_comic_fallback: Int = 11047
+        const val source_kmoe: Int = 11048
+        const val source_kmh: Int = 11049
+        const val source_mangacc: Int = 11050
+        const val source_mmero: Int = 11051
+        const val source_gmh: Int = 11052
+        const val source_manga18: Int = 11053
+        const val source_aedex: Int = 11054
     }
     object drawable {
         const val contributor_xocio: Int = 30000

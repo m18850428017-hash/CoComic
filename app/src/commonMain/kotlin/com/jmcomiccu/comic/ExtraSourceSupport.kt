@@ -62,6 +62,13 @@ internal object ExtraImageHosts {
             "User-Agent" to ExtraBrowserUa,
             "Referer" to refererOf(sourceId, "https://rouman5.com/"),
         )
+        SourceId.Kmoe -> mapOf("User-Agent" to ExtraBrowserUa, "Referer" to refererOf(sourceId, "https://koz.moe/"))
+        SourceId.Kmh -> mapOf("User-Agent" to ExtraBrowserUa, "Referer" to refererOf(sourceId, "https://kmh001.com/"))
+        SourceId.Mangacc -> mapOf("User-Agent" to ExtraBrowserUa, "Referer" to refererOf(sourceId, "https://manga.cc.cd/"))
+        SourceId.Mmero -> mapOf("User-Agent" to ExtraBrowserUa, "Referer" to refererOf(sourceId, "https://mmjuice.xyz/"))
+        SourceId.Gmh -> mapOf("User-Agent" to ExtraBrowserUa, "Referer" to refererOf(sourceId, "https://m.g-mh.org/"))
+        SourceId.Manga18 -> mapOf("User-Agent" to ExtraBrowserUa, "Referer" to refererOf(sourceId, "https://manga18.club/"))
+        SourceId.Aedex -> mapOf("User-Agent" to ExtraBrowserUa, "Referer" to refererOf(sourceId, "https://aedexnox.com/"))
         else -> emptyMap()
     }
 

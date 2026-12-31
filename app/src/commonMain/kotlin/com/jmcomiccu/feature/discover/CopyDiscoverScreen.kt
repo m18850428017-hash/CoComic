@@ -33,7 +33,14 @@ import com.jmcomiccu.comic.ComicCard
 import com.jmcomiccu.comic.ComicSource
 import com.jmcomiccu.comic.CopyMangaFilters
 import com.jmcomiccu.comic.ExploreSource
+import com.jmcomiccu.comic.AedexBrowseTabs
 import com.jmcomiccu.comic.BaozimhBrowseTabs
+import com.jmcomiccu.comic.GmhBrowseTabs
+import com.jmcomiccu.comic.KmhBrowseTabs
+import com.jmcomiccu.comic.KmoeBrowseTabs
+import com.jmcomiccu.comic.Manga18BrowseTabs
+import com.jmcomiccu.comic.MangaccBrowseTabs
+import com.jmcomiccu.comic.MmeroBrowseTabs
 import com.jmcomiccu.comic.HipmhBrowseTabs
 import com.jmcomiccu.comic.RoumanBrowseTabs
 import com.jmcomiccu.comic.WnacgBrowseTabs
@@ -332,7 +339,7 @@ fun CopyDiscoverScreen(
 ) {
     var kind by rememberSaveable { mutableIntStateOf(0) }
     val sourceId = appSourceId()
-    val scraperSource = sourceId == SourceId.Baozimh || sourceId == SourceId.Wnacg || sourceId == SourceId.Hipmh || sourceId == SourceId.Rouman
+    val scraperSource = sourceId in SourceId.scraper
     val novelMode = showCategoryKind && kind == 1 && sourceId != SourceId.Pica && !scraperSource
 
     ZeroPageFrame(
@@ -389,7 +396,14 @@ fun CopyDiscoverScreen(
                         SourceId.Baozimh -> BaozimhBrowseTabs
                         SourceId.Wnacg -> WnacgBrowseTabs
                         SourceId.Hipmh -> HipmhBrowseTabs
-                        else -> RoumanBrowseTabs
+                        SourceId.Rouman -> RoumanBrowseTabs
+                        SourceId.Kmoe -> KmoeBrowseTabs
+                        SourceId.Kmh -> KmhBrowseTabs
+                        SourceId.Mangacc -> MangaccBrowseTabs
+                        SourceId.Mmero -> MmeroBrowseTabs
+                        SourceId.Gmh -> GmhBrowseTabs
+                        SourceId.Manga18 -> Manga18BrowseTabs
+                        else -> AedexBrowseTabs
                     },
                     onNavigate = onNavigate,
                     modifier = Modifier.weight(1f),

@@ -8,6 +8,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jmcomiccu.BuildConfig
 import com.jmcomiccu.comic.AccountSource
 import com.jmcomiccu.comic.BaozimhRepository
+import com.jmcomiccu.comic.AedexRepository
+import com.jmcomiccu.comic.KmhRepository
+import com.jmcomiccu.comic.KmoeRepository
+import com.jmcomiccu.comic.MangaccRepository
+import com.jmcomiccu.comic.Manga18Repository
+import com.jmcomiccu.comic.MmeroRepository
 import com.jmcomiccu.comic.HipmhRepository
 import com.jmcomiccu.comic.RoumanRepository
 import com.jmcomiccu.comic.WnacgRepository
@@ -155,6 +161,41 @@ class AppContainer(context: AppContext) {
         RoumanRepository(blockedWords = { blockedWords.words.value })
     }
 
+    private val kmoeService: ComicService by lazy {
+        KmoeRepository(blockedWords = { blockedWords.words.value })
+    }
+
+    private val kmhService: ComicService by lazy {
+        KmhRepository(blockedWords = { blockedWords.words.value })
+    }
+
+    private val mangaccService: ComicService by lazy {
+        MangaccRepository(blockedWords = { blockedWords.words.value })
+    }
+
+    private val mmeroService: ComicService by lazy {
+        MmeroRepository(blockedWords = { blockedWords.words.value })
+    }
+
+    private val gmhService: ComicService by lazy {
+        BaozimhRepository(
+            blockedWords = { blockedWords.words.value },
+            sourceId = SourceId.Gmh,
+            baseUrl = "https://m.g-mh.org",
+            baseHosts = listOf("https://m.g-mh.org", "https://g-mh.org"),
+            apiHosts = listOf("https://v2.apikk.top/api/v2", "https://api-get-v3.mgsearcher.com/api/v2"),
+            imageHost = "https://c-nd3-1.6wm.top",
+        )
+    }
+
+    private val manga18Service: ComicService by lazy {
+        Manga18Repository(blockedWords = { blockedWords.words.value })
+    }
+
+    private val aedexService: ComicService by lazy {
+        AedexRepository(blockedWords = { blockedWords.words.value })
+    }
+
     val registry: SourceRegistry by lazy {
         SourceRegistry(
             listOf(
@@ -165,6 +206,13 @@ class AppContainer(context: AppContext) {
                 SourceEntry(SourceId.Wnacg, wnacgService, ScraperCapabilities),
                 SourceEntry(SourceId.Hipmh, hipmhService, ScraperCapabilities),
                 SourceEntry(SourceId.Rouman, roumanService, ScraperCapabilities),
+                SourceEntry(SourceId.Kmoe, kmoeService, ScraperCapabilities),
+                SourceEntry(SourceId.Kmh, kmhService, ScraperCapabilities),
+                SourceEntry(SourceId.Mangacc, mangaccService, ScraperCapabilities),
+                SourceEntry(SourceId.Mmero, mmeroService, ScraperCapabilities),
+                SourceEntry(SourceId.Gmh, gmhService, ScraperCapabilities),
+                SourceEntry(SourceId.Manga18, manga18Service, ScraperCapabilities),
+                SourceEntry(SourceId.Aedex, aedexService, ScraperCapabilities),
             ),
         )
     }
@@ -235,7 +283,7 @@ class AppContainer(context: AppContext) {
     }
 
     private val scraperAccounts: Map<SourceId, AccountRepository> by lazy {
-        listOf(SourceId.Baozimh, SourceId.Wnacg, SourceId.Hipmh, SourceId.Rouman).associateWith { id ->
+        SourceId.scraper.associateWith { id ->
             val name = id.key
             AccountRepository(
                 source = serviceFor(id),
@@ -250,7 +298,7 @@ class AppContainer(context: AppContext) {
     fun accountFor(id: SourceId): AccountRepository = when (id) {
         SourceId.Jm -> jmAccount
         SourceId.Pica -> picaAccount
-        SourceId.Baozimh, SourceId.Wnacg, SourceId.Hipmh, SourceId.Rouman -> scraperAccounts.getValue(id)
+        in SourceId.scraper -> scraperAccounts.getValue(id)
         else -> copyAccount
     }
 
@@ -294,7 +342,7 @@ class AppContainer(context: AppContext) {
     }
 
     private val scraperCheckIns: Map<SourceId, CheckInRepository> by lazy {
-        listOf(SourceId.Baozimh, SourceId.Wnacg, SourceId.Hipmh, SourceId.Rouman).associateWith { id ->
+        SourceId.scraper.associateWith { id ->
             CheckInRepository(
                 source = serviceFor(id),
                 account = accountFor(id),
@@ -309,7 +357,7 @@ class AppContainer(context: AppContext) {
     fun checkInFor(id: SourceId): CheckInRepository = when (id) {
         SourceId.Jm -> jmCheckIn
         SourceId.Pica -> picaCheckIn
-        SourceId.Baozimh, SourceId.Wnacg, SourceId.Hipmh, SourceId.Rouman -> scraperCheckIns.getValue(id)
+        in SourceId.scraper -> scraperCheckIns.getValue(id)
         else -> copyCheckIn
     }
 
@@ -323,7 +371,7 @@ class AppContainer(context: AppContext) {
                 when (id) {
                     SourceId.Jm -> HttpPageFetcher { jmCore.imageHttpClient }
                     SourceId.Pica -> HttpPageFetcher { picaClient.httpClient }
-                    SourceId.Baozimh, SourceId.Wnacg, SourceId.Hipmh, SourceId.Rouman -> HttpPageFetcher { ScraperImageHttp }
+                    in SourceId.scraper -> HttpPageFetcher { ScraperImageHttp }
                     else -> HttpPageFetcher { copyClient.httpClient }
                 }
             },

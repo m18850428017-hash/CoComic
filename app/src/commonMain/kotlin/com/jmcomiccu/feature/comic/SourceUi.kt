@@ -47,6 +47,13 @@ fun sourceDisplayName(sourceId: SourceId): String = stringResource(
         SourceId.Wnacg -> R.string.source_wnacg
         SourceId.Hipmh -> R.string.source_hipmh
         SourceId.Rouman -> R.string.source_rouman
+        SourceId.Kmoe -> R.string.source_kmoe
+        SourceId.Kmh -> R.string.source_kmh
+        SourceId.Mangacc -> R.string.source_mangacc
+        SourceId.Mmero -> R.string.source_mmero
+        SourceId.Gmh -> R.string.source_gmh
+        SourceId.Manga18 -> R.string.source_manga18
+        SourceId.Aedex -> R.string.source_aedex
         SourceId.Local -> R.string.source_local
         SourceId.Copy -> R.string.source_copy
     },

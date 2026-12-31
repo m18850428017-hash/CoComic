@@ -26,17 +26,26 @@ val BaozimhBrowseTabs: List<Pair<String, String>> = listOf(
     "悬疑" to "/manga-tag/xuanyi",
 )
 
-/** 包子漫画 (baozimh.org, GoDa network). */
+/** G站漫画 browse tabs (GoDa network G-mh front end). */
+val GmhBrowseTabs: List<Pair<String, String>> = listOf(
+    "全部" to "/manga",
+    "韩漫" to "/manga-genre/kr",
+    "国漫" to "/manga-genre/cn",
+    "日漫" to "/manga-genre/jp",
+    "热门" to "/hots",
+    "最新" to "/newss",
+    "日榜" to "/dayup",
+)
+
+/** GoDa-network sources: 包子漫画 (baozimh.org) and G社漫画 (m.g-mh.org). */
 class BaozimhRepository(
     private val blockedWords: () -> List<String> = { emptyList() },
+    val sourceId: SourceId = SourceId.Baozimh,
+    private val baseUrl: String = "https://baozimh.org",
+    private val baseHosts: List<String> = listOf("https://baozimh.org", "https://bzmh.org"),
+    private val apiHosts: List<String> = listOf("https://v2.apikk.top/api/v2", "https://api-get-v3.mgsearcher.com/api/v2"),
+    private val imageHost: String = "https://c-nd3-1.6wm.top",
 ) : ScraperComicService() {
-    val sourceId: SourceId = SourceId.Baozimh
-
-    private val baseUrl = "https://baozimh.org"
-    private val baseHosts = listOf("https://baozimh.org", "https://bzmh.org")
-    private val apiBase = "https://v2.apikk.top/api/v2"
-    private val apiHosts = listOf("https://v2.apikk.top/api/v2", "https://api-get-v3.mgsearcher.com/api/v2")
-    private val imageHost = "https://c-nd3-1.6wm.top"
     private val http get() = ScraperHttp
     private val detailCache = TimedLruCache<String, ComicDetail>(32, 5 * 60_000L)
     private val homeCache = TimedLruCache<String, List<HomeSection>>(2, 2 * 60_000L)
@@ -54,8 +63,8 @@ class BaozimhRepository(
     )
 
     init {
-        ExtraImageHosts.remember(SourceId.Baozimh, imageHost)
-        ExtraImageHosts.rememberReferer(SourceId.Baozimh, baseUrl)
+        ExtraImageHosts.remember(sourceId, imageHost)
+        ExtraImageHosts.rememberReferer(sourceId, baseUrl)
     }
 
     private suspend fun getPage(path: String): String {
@@ -105,8 +114,8 @@ class BaozimhRepository(
             val title = htmlText(titleRegex.find(inner)?.groupValues?.get(1))
                 .ifBlank { htmlAttr(img, "alt").orEmpty().trim() }
                 .ifBlank { slug }
-            ExtraImageHosts.remember(SourceId.Baozimh, cover)
-            ComicCard(id = slug, title = title, author = "", coverUrl = cover, sourceId = SourceId.Baozimh)
+            ExtraImageHosts.remember(sourceId, cover)
+            ComicCard(id = slug, title = title, author = "", coverUrl = cover, sourceId = sourceId)
         }.distinctBy { it.id }.filterNot(::blocked).toList()
     }
 
@@ -164,10 +173,16 @@ class BaozimhRepository(
         val coverImg = Regex("""(?is)<img\b[^>]*class="[^"]*object-cover[^"]*"[^>]*>""").find(html)?.value
             ?: Regex("""(?is)<img\b[^>]*class="[^"]*card[^"]*"[^>]*>""").find(html)?.value
         val rawCover = coverImg?.let { htmlAttr(it, "src") }.orEmpty()
-        val cover = if (rawCover.startsWith("//")) "https:$rawCover" else rawCover
+        val metaCover = Regex("""(?is)<meta[^>]+(?:property|name)="og:image"[^>]+content="([^"]+)"|(?is)<meta[^>]+content="([^"]+)"[^>]+(?:property|name)="og:image""").find(html)
+            ?.groupValues?.drop(1)?.firstOrNull { it.isNotBlank() }.orEmpty()
+        val rawCoverValue = rawCover.ifBlank { metaCover }
+        val cover = if (rawCoverValue.startsWith("//")) "https:$rawCoverValue" else rawCoverValue
         val description = Regex("""(?is)<p\b[^>]*class="[^"]*text-medium[^"]*"[^>]*>(.*?)</p>""").find(html)
-            ?.let { htmlText(it.groupValues[1]) }.orEmpty()
-        ExtraImageHosts.remember(SourceId.Baozimh, cover)
+            ?.let { htmlText(it.groupValues[1]) }
+            ?.ifBlank { null }
+            ?: Regex("""(?is)<meta[^>]+name="description"[^>]+content="([^"]+)"|(?is)<meta[^>]+content="([^"]+)"[^>]+name="description""").find(html)
+                ?.groupValues?.drop(1)?.firstOrNull { it.isNotBlank() }.orEmpty()
+        ExtraImageHosts.remember(sourceId, cover)
 
         val chapters = mutableListOf<ComicChapter>()
         val apiBody = getApi("/manga/get?mid=$mid&mode=all&t=${com.jmcomiccu.platform.platformCurrentTimeMillis()}")
@@ -199,7 +214,7 @@ class BaozimhRepository(
             related = related,
             favorite = false,
             liked = false,
-            sourceId = SourceId.Baozimh,
+            sourceId = sourceId,
         )
         detailCache.put(slug, detail)
         detail
@@ -222,7 +237,7 @@ class BaozimhRepository(
         }
         val line = imagesObj.int("line") ?: 3
         val host = if (line == 2) "https://c-nd2-1.6wm.top" else imageHost
-        ExtraImageHosts.remember(SourceId.Baozimh, host)
+        ExtraImageHosts.remember(sourceId, host)
         val urls = paths.mapNotNull { path ->
             val p = path.trim()
             when {
@@ -232,18 +247,18 @@ class BaozimhRepository(
             }
         }.distinct()
         if (urls.isEmpty()) throw Exception("该章节没有可显示的页面")
-        val headers = ExtraImageHosts.headersFor(SourceId.Baozimh)
+        val headers = ExtraImageHosts.headersFor(sourceId)
         val pages = urls.mapIndexed { index, url ->
-            ReaderPage(index, url, extraIdentityPlan(url), headers, SourceId.Baozimh)
+            ReaderPage(index, url, extraIdentityPlan(url), headers, sourceId)
         }
-        ReaderChapter(chapterId, pages, SourceId.Baozimh).also { chapterCache.put(chapterId, it) }
+        ReaderChapter(chapterId, pages, sourceId).also { chapterCache.put(chapterId, it) }
     }
 
     override suspend fun hotTags(): Outcome<List<String>> = Outcome.Ok(emptyList())
 
     override suspend fun lines(): Outcome<LineState> = runCatchingSource {
         getPage("/")
-        simpleLines("baozimh.org", { 0L })
+        simpleLines(baseUrl.substringAfter("://").substringBefore("/"), { 0L })
     }
 
     override suspend fun probeApiHosts(): List<LineProbe> =

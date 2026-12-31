@@ -1052,6 +1052,13 @@ internal object GeneratedStringsApp {
         "Not on shelf",
         "Shelf replaced and progress synced",
         "Current source failed, trying linked source",
+        "Kmoe",
+        "K Manga",
+        "Mangacc",
+        "Mmero",
+        "G-mh",
+        "Manga18",
+        "Aedex",
     )
     val ZH: Array<String?> = arrayOf(
         "关于",
@@ -2102,5 +2109,12 @@ internal object GeneratedStringsApp {
         "当前漫画不在书架中",
         "已替换书架并同步阅读进度",
         "当前源加载失败，正在尝试绑定源",
+        "Kmoe",
+        "K漫画",
+        "看不完的漫画",
+        "摸摸漫画",
+        "G社漫画",
+        "Manga18",
+        "Aedex",
     )
 }
