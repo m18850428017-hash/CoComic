@@ -1,4 +1,4 @@
-# CoComic Android 1.3.0-beta3 rebuild (Aedex mangaId fix)
+# CoComic Android 1.3.0-beta3 rebuild (Aedex web reader)
 name: Build Android APK
 
 on:
