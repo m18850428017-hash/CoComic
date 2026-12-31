@@ -1,4 +1,4 @@
-# CI CoComic iOS 1.3.0-beta1 build
+# CI CoComic iOS 1.3.0-beta2 build
 name: Build iOS IPA
 
 on:
