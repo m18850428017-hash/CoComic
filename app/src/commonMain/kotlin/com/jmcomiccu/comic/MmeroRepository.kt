@@ -104,7 +104,7 @@ class MmeroRepository(
             val cover = "https://cover.2thewash.com/comic/$id/cover.jpg"
             ExtraImageHosts.remember(SourceId.Mmero, cover)
             ComicCard(id = id, title = title, author = "", coverUrl = cover, sourceId = SourceId.Mmero)
-        }.distinctBy { it.id }.filterNot(::blocked)
+        }.distinctBy { it.id }.filterNot(::blocked).toList()
         return cards
     }
 

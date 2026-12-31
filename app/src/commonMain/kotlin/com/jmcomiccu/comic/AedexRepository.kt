@@ -62,7 +62,7 @@ class AedexRepository(
             if (text.startsWith("Capítulo", ignoreCase = true) && text.length < 30) return@mapNotNull null
             ExtraImageHosts.remember(SourceId.Aedex, cover)
             ComicCard(id = id, title = parsedTitle, author = "", coverUrl = cover, sourceId = SourceId.Aedex)
-        }.distinctBy { it.id }.filterNot(::blocked)
+        }.distinctBy { it.id }.filterNot(::blocked).toList()
     }
 
     override suspend fun homeSections(): Outcome<List<HomeSection>> = runCatchingSource {
@@ -88,7 +88,7 @@ class AedexRepository(
             val cover = absoluteAsset(item.str("thumbnail").orEmpty())
             ExtraImageHosts.remember(SourceId.Aedex, cover)
             ComicCard(id = id, title = item.str("title").orEmpty().ifBlank { id }, author = "", coverUrl = cover, sourceId = SourceId.Aedex)
-        }.distinctBy { it.id }.filterNot(::blocked)
+        }.distinctBy { it.id }.filterNot(::blocked).toList()
         ComicPage(cards, null)
     }
 

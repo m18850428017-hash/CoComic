@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
         appendLine("CoComic Android crash report")
         appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
         appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-        appendLine("App: 1.2.0")
+        appendLine("App: 1.3.0-beta1")
         appendLine()
         appendLine(throwable.stackTraceToString())
     }

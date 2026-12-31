@@ -53,7 +53,7 @@ class Manga18Repository(
             val title = htmlAttr("<a $attrs>", "title").orEmpty().ifBlank { htmlAttr(img, "alt").orEmpty() }.ifBlank { htmlText(inner) }.ifBlank { slug }
             ExtraImageHosts.remember(SourceId.Manga18, cover)
             ComicCard(id = slug, title = title, author = "", coverUrl = cover, sourceId = SourceId.Manga18)
-        }.distinctBy { it.id }.filterNot(::blocked)
+        }.distinctBy { it.id }.filterNot(::blocked).toList()
     }
 
     override suspend fun homeSections(): Outcome<List<HomeSection>> = runCatchingSource {
