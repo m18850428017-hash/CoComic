@@ -123,7 +123,17 @@ class MmeroRepository(
         val q = query.trim()
         if (q.isEmpty()) return@runCatchingSource ComicPage(emptyList(), 0)
         val path = "/search?q=${percentEncodeValue(q)}" + if (page > 1) "&page=$page" else ""
-        ComicPage(parseCards(fetch(path, "mmero-search")), null)
+        val fromSearch = runCatching { parseCards(fetch(path, "mmero-search")) }.getOrNull()
+        if (!fromSearch.isNullOrEmpty()) return@runCatchingSource ComicPage(fromSearch, null)
+        // Search route can be challenged by the edge; fall back to filtering the public listing.
+        val normalized = q.lowercase()
+        val filtered = mutableListOf<ComicCard>()
+        for (listingPage in 1..minOf(page, 3)) {
+            val html = runCatching { fetch("/comics?page=$listingPage", "mmero-search-list") }.getOrNull() ?: continue
+            filtered.addAll(parseCards(html).filter { it.title.lowercase().contains(normalized) || normalized.contains(it.title.lowercase()) })
+            if (filtered.isNotEmpty()) break
+        }
+        ComicPage(filtered.distinctBy { it.id }, null)
     }
 
     override suspend fun detail(albumId: String): Outcome<ComicDetail> = runCatchingSource {
@@ -148,6 +158,7 @@ class MmeroRepository(
             val text = htmlText(match.groupValues[2])
             if (!seen.add(match.groupValues[1])) return@forEach
             if (text.length > 80) return@forEach
+            if (text.contains("开始阅读") || text.contains("继续阅读") || text.contains("在线阅读")) return@forEach
             chapters.add(number to ComicChapter(id = "$id/$number", number = number, name = text.ifBlank { "第${number}话" }))
         }
         if (chapters.isEmpty()) {
@@ -189,6 +200,12 @@ class MmeroRepository(
         val albumId = parts[0]
         val number = parts[1]
         val html = fetch("/comics/$albumId/$number", "mmero-chapter")
+        val pageCount = Regex("""本话共\s*(\d+)\s*页""").find(html)?.groupValues?.get(1)?.toIntOrNull()
+        if (pageCount != null && pageCount in 1..400) {
+            val urls = (1..pageCount).map { "https://c2.2thewash.com/comic/$albumId/$number/$it.jpg" }
+            val pages = newSourcePages(urls, SourceId.Mmero)
+            return@runCatchingSource ReaderChapter(chapterId, pages, SourceId.Mmero).also { chapterCache.put(chapterId, it) }
+        }
         val rawUrls = mutableListOf<String>()
         val pattern = Regex("""https?://[^"'\\\s<>]+\.(?:jpg|jpeg|png|webp|gif)(?:\?[^"'\\\s<>]*)?""", RegexOption.IGNORE_CASE)
         pattern.findAll(html).forEach { match ->

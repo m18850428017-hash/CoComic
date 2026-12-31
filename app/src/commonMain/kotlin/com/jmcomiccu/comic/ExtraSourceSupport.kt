@@ -19,6 +19,7 @@ import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 
 internal fun isExtraImageUrl(url: String): Boolean = ExtraImageHosts.sourceFor(url) != null
 
@@ -362,7 +363,37 @@ internal val ScraperImageHttp: OkHttpClient by lazy {
                     try {
                         val next = if (candidate == original) request else request.newBuilder().url(candidate).build()
                         val response = chain.proceed(next)
-                        if (response.isSuccessful) return response
+                        if (response.isSuccessful) {
+                            if (candidate.contains("c2.2thewash.com")) {
+                                val raw = response.use { it.body?.bytes() ?: ByteArray(0) }
+                                val decoded = runCatching { decodeBase64Bytes(raw.decodeToString().trim()) }.getOrNull()
+                                if (decoded != null && decoded.isNotEmpty()) {
+                                    return Response.Builder()
+                                        .request(next)
+                                        .protocol(response.protocol)
+                                        .code(response.code)
+                                        .message(response.message)
+                                        .headers(
+                                            response.headers.newBuilder()
+                                                .removeAll("Content-Encoding")
+                                                .removeAll("Content-Length")
+                                                .removeAll("Content-Type")
+                                                .add("Content-Type", "image/jpeg")
+                                                .build(),
+                                        )
+                                        .body(decoded.toResponseBody("image/jpeg".toMediaType()))
+                                        .build()
+                                }
+                                return Response.Builder()
+                                    .request(next)
+                                    .protocol(response.protocol)
+                                    .code(502)
+                                    .message("Mmero image decode failed")
+                                    .body(ByteArray(0).toResponseBody("application/octet-stream".toMediaType()))
+                                    .build()
+                            }
+                            return response
+                        }
                         if (index == candidates.lastIndex) return response
                         response.close()
                         lastError = Exception("图片请求失败（${response.code}）")
