@@ -155,10 +155,14 @@ internal class SimpleHttpClient(
         }
     }
 
-    private fun execute(builder: Request.Builder, applyDefaultUserAgent: Boolean = true): SimpleResponse {
-        val cookie = cookieHeader()
+    private fun execute(
+        builder: Request.Builder,
+        applyDefaultUserAgent: Boolean = true,
+        applyStoredCookie: Boolean = true,
+    ): SimpleResponse {
+        val cookie = if (applyStoredCookie) cookieHeader() else null
         if (applyDefaultUserAgent) builder.header("User-Agent", userAgent)
-        if (cookie != null) builder.header("Cookie", cookie)
+        if (!cookie.isNullOrBlank()) builder.header("Cookie", cookie)
         val request = builder.build()
         return try {
             client.newCall(request).execute().use { response: Response ->
@@ -178,10 +182,15 @@ internal class SimpleHttpClient(
         val builder = Request.Builder().url(url).get()
         headers.forEach { (k, v) -> builder.header(k, v) }
         val hasCustomUserAgent = headers.keys.any { it.equals("User-Agent", ignoreCase = true) }
+        val hasCustomCookie = headers.keys.any { it.equals("Cookie", ignoreCase = true) }
         val started = platformCurrentTimeMillis()
         DetailedLog.log("HTTP", "REQ [$tag] GET $url")
         return try {
-            val response = execute(builder, applyDefaultUserAgent = !hasCustomUserAgent)
+            val response = execute(
+                builder,
+                applyDefaultUserAgent = !hasCustomUserAgent,
+                applyStoredCookie = !hasCustomCookie,
+            )
             val elapsed = platformCurrentTimeMillis() - started
             DetailedLog.log(
                 "HTTP",

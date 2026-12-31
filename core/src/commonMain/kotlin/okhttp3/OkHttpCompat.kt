@@ -652,10 +652,13 @@ private suspend fun performNetwork(client: OkHttpClient, request: Request): Resp
     val httpResponse: HttpResponse = try {
         client.ktor.request(request.url.toString()) {
             method = HttpMethod(request.method)
+            val explicitCookie = request.headers.lastOrNull { it.first.equals("Cookie", ignoreCase = true) }?.second
             request.headers.forEach { (name, value) ->
                 if (!name.equals("Cookie", ignoreCase = true)) header(name, value)
             }
-            if (cookies.isNotEmpty()) {
+            if (!explicitCookie.isNullOrBlank()) {
+                header("Cookie", explicitCookie)
+            } else if (cookies.isNotEmpty()) {
                 header("Cookie", cookies.joinToString("; ") { "${it.name}=${it.value}" })
             }
             request.body?.let { body ->

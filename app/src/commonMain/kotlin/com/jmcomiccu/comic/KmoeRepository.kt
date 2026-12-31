@@ -91,9 +91,9 @@ class KmoeRepository(
     override suspend fun detail(albumId: String): Outcome<ComicDetail> = runCatchingSource {
         val id = albumId.substringAfterLast('/').removeSuffix(".htm")
         detailCache.get(id)?.let { return@runCatchingSource it }
-        val res = http.getResilient("$base/m/c/$id.htm", headers = headers, tag = "kmoe-detail", attempts = 4)
-        if (!res.ok) throw Exception("详情请求失败（${res.status}）")
-        val html = res.body
+        val detailRes = http.getResilient("$base/m/c/$id.htm", headers = headers, tag = "kmoe-detail", attempts = 4)
+        if (!detailRes.ok) throw Exception("详情请求失败（${detailRes.status}）")
+        val html = detailRes.body
         val titleTag = htmlText(Regex("""(?is)<title>(.*?)</title>""").find(html)?.groupValues?.get(1))
         val beforeBracket = titleTag.substringBefore(" [").trim()
         val title = beforeBracket.substringBefore(" : ").trim().ifBlank { id }
@@ -109,7 +109,15 @@ class KmoeRepository(
         val chapters = mutableListOf<ComicChapter>()
         val dataHash = Regex("""book_data\.php\?h=([0-9A-Za-z]+)""").find(html)?.groupValues?.get(1)
         if (!dataHash.isNullOrBlank()) {
-            val dataHeaders = headers + ("Referer" to "$base/m/c/$id.htm")
+            val cookiePairs = detailRes.setCookies.mapNotNull { raw ->
+                val first = raw.substringBefore(';').trim()
+                val name = first.substringBefore('=', "").trim()
+                val value = first.substringAfter('=', "").trim()
+                if (name.isNotEmpty() && value.isNotEmpty()) "$name=$value" else null
+            }.distinctBy { it.substringBefore('=') }
+            val dataHeaders = headers +
+                ("Referer" to "$base/m/c/$id.htm") +
+                if (cookiePairs.isNotEmpty()) mapOf("Cookie" to cookiePairs.joinToString("; ")) else emptyMap()
             val dataRes = http.getResilient(
                 primaryUrl = "$base/book_data.php?h=$dataHash",
                 headers = dataHeaders,

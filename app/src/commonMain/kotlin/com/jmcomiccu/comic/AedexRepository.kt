@@ -107,7 +107,7 @@ class AedexRepository(
             ?.groupValues?.drop(1)?.firstOrNull { it.isNotBlank() }.orEmpty()
         val authors = Regex(""""autor(?:es)?"\s*:\s*"([^"]+)"""").find(rsc)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
         val tags = Regex(""""nombre":"([^"]+)"""").findAll(rsc).map { it.groupValues[1] }.distinct().filterNot { it.length > 30 }.take(10).toList()
-        val mangaId = Regex(""""mangaId":(\d+)"""").find(html)?.groupValues?.get(1).orEmpty()
+        val mangaId = Regex(""""mangaId":(\d+)"""").find(rsc)?.groupValues?.get(1).orEmpty()
         val packed = Regex("""[A-Za-z0-9+/=]{5000,}""").find(html)?.value
         val chapters = mutableListOf<Pair<Int, ComicChapter>>()
         if (packed != null && mangaId.isNotBlank()) {
