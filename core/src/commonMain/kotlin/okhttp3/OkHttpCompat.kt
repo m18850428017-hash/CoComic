@@ -418,6 +418,24 @@ class Response internal constructor(
     inline fun <R> use(block: (Response) -> R): R = try { block(this) } finally { close() }
 }
 
+/** Returns a copy of this response with a replaced body, used by image interceptors that decode transformed responses. */
+fun Response.withBodyBytes(bytes: ByteArray, contentType: String? = null): Response {
+    val updated = headers.filterNot {
+        it.first.equals("Content-Encoding", true) ||
+            it.first.equals("Content-Length", true) ||
+            it.first.equals("Content-Type", true)
+    }.toMutableList()
+    if (contentType != null) updated += "Content-Type" to contentType
+    updated += "Content-Length" to bytes.size.toString()
+    return Response(
+        request = request,
+        code = code,
+        headerList = updated,
+        body = ResponseBody(bytes, contentType?.let { MediaType.parse(it) }, bytes.size.toLong()),
+        message = message,
+    )
+}
+
 // ---------------------------------------------------------------------------
 // Interceptors / call
 // ---------------------------------------------------------------------------
