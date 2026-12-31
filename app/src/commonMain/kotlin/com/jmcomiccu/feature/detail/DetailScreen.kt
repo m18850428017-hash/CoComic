@@ -401,7 +401,14 @@ private fun DetailContent(
     var descending by rememberSaveable { mutableStateOf(false) }
     var pickFrom by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
     val search: (String) -> Unit = { onNavigate(AppRoute.Search(it, sourceId.key)) }
-    val read: (ComicChapter) -> Unit = { onNavigate(AppRoute.Reader(detail.id, it.id, detail.sourceId.key)) }
+    val read: (ComicChapter) -> Unit = { chapter ->
+        if (detail.sourceId == SourceId.Aedex) {
+            val chapterSlug = chapter.id.substringAfter('|', chapter.id)
+            onNavigate(AppRoute.WebReader("https://aedexnox.com/comic/${detail.id}/$chapterSlug", detail.title))
+        } else {
+            onNavigate(AppRoute.Reader(detail.id, chapter.id, detail.sourceId.key))
+        }
+    }
     val resumeChapter = progress?.let { record -> detail.chapters.firstOrNull { it.id == record.chapterId } }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {

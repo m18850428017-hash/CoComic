@@ -159,5 +159,8 @@ sealed interface AppRoute : NavKey {
     data class Reader(val albumId: String, val chapterId: String, val sourceId: String = "") : AppRoute
 
     @Serializable
+    data class WebReader(val url: String, val title: String = "") : AppRoute
+
+    @Serializable
     data object Together : AppRoute
 }

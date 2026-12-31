@@ -14,7 +14,7 @@ android {
         applicationId = "com.copycu"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
+        versionCode = 20
         versionName = "1.3.0-beta3"
     }
 

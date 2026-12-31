@@ -42,6 +42,7 @@ import com.jmcomiccu.feature.downloads.DownloadsScreen
 import com.jmcomiccu.feature.lines.LinesScreen
 import com.jmcomiccu.feature.main.MainScreen
 import com.jmcomiccu.feature.reader.ReaderScreen
+import com.jmcomiccu.feature.web.WebReaderScreen
 import com.jmcomiccu.feature.search.SearchScreen
 import com.jmcomiccu.feature.settings.AboutPage
 import com.jmcomiccu.feature.settings.AppSettingsPage
@@ -268,6 +269,13 @@ private fun AppPages(controller: NavController, pageTransition: PageTransition) 
                 albumId = route.albumId,
                 chapterId = route.chapterId,
                 sourceId = sourceId,
+                onBack = { controller.pop() },
+            )
+        }
+        page<AppRoute.WebReader>(controller) { route ->
+            WebReaderScreen(
+                url = route.url,
+                title = route.title,
                 onBack = { controller.pop() },
             )
         }
