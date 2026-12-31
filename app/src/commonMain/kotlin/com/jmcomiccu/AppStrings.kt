@@ -12,7 +12,6 @@ object AppStrings {
         val values = when (language) {
             AppLanguage.En -> table.EN
             AppLanguage.Zh -> table.ZH
-            AppLanguage.Ru -> table.RU
         }
         val template = values.getOrNull(offset) ?: table.EN.getOrNull(offset) ?: return null
         return formatTemplate(template, args)

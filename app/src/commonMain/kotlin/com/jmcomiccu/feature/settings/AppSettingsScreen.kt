@@ -146,9 +146,8 @@ fun AppSettingsPage(
                         stringResource(R.string.lang_system),
                         stringResource(R.string.lang_zh),
                         stringResource(R.string.lang_en),
-                        stringResource(R.string.lang_ru),
                     ),
-                    selectedIndex = controller.settings.language.coerceIn(0, 3),
+                    selectedIndex = controller.settings.language.coerceIn(0, 2),
                     onSelectedIndexChange = { index ->
                         if (index != controller.settings.language) {
                             controller.setLanguage(index)

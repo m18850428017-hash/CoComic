@@ -15,22 +15,18 @@ actual fun relativeTimeSpan(time: Long, now: Long, minResolution: Long): String 
     return when {
         minutes < 1 -> when (language) {
             AppLanguage.Zh -> "刚刚"
-            AppLanguage.Ru -> "только что"
             else -> "just now"
         }
         minutes < 60 -> when (language) {
             AppLanguage.Zh -> "$minutes 分钟前"
-            AppLanguage.Ru -> "$minutes мин назад"
             else -> if (minutes == 1L) "1 minute ago" else "$minutes minutes ago"
         }
         hours < 24 -> when (language) {
             AppLanguage.Zh -> "$hours 小时前"
-            AppLanguage.Ru -> "$hours ч назад"
             else -> if (hours == 1L) "1 hour ago" else "$hours hours ago"
         }
         days < 7 -> when (language) {
             AppLanguage.Zh -> "$days 天前"
-            AppLanguage.Ru -> "$days дн назад"
             else -> if (days == 1L) "1 day ago" else "$days days ago"
         }
         else -> formatLocalDate(time)

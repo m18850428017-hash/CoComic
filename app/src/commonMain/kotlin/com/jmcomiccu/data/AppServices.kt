@@ -18,12 +18,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import okio.Path
 
-/** Applies the language setting: 0 system, 1 Simplified Chinese, 2 English, 3 Russian. */
+/** Applies the language setting: 0 system, 1 Simplified Chinese, 2 English. */
 object LocaleHelper {
     fun localeFor(language: Int): String? = when (language) {
         1 -> "zh"
         2 -> "en"
-        3 -> "ru"
         else -> null
     }
 
@@ -32,7 +31,6 @@ object LocaleHelper {
         val tag = localeFor(language) ?: AppEnvironment.systemLanguageTag
         LanguageState.current = when {
             tag.startsWith("zh", ignoreCase = true) -> AppLanguage.Zh
-            tag.startsWith("ru", ignoreCase = true) -> AppLanguage.Ru
             else -> AppLanguage.En
         }
     }

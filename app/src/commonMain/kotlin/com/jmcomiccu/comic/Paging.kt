@@ -64,7 +64,7 @@ class ComicPager(
             is Outcome.Err -> before.copy(loading = false, refreshing = false, error = outcome.message)
             is Outcome.Ok -> {
                 val base = if (replace) emptyList() else before.items
-                val merged = (base + outcome.value.comics).distinctBy { it.id }
+                val merged = (base + outcome.value.comics).distinctBy { it.uid }
                 val total = outcome.value.total ?: before.total
                 PagedState(
                     items = merged,

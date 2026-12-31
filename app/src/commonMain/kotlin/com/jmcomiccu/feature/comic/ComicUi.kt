@@ -108,6 +108,7 @@ fun ComicTile(
     modifier: Modifier = Modifier,
     onLongPress: (() -> Unit)? = null,
     hero: Boolean = false,
+    sourceLabel: String? = null,
 ) {
     val coverHero = LocalCoverHero.current
     val reduced = LocalReducedMotion.current
@@ -150,6 +151,16 @@ fun ComicTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 2.dp),
+            )
+        }
+        if (sourceLabel != null) {
+            Text(
+                text = sourceLabel,
+                style = ZeroTheme.typography.caption,
+                color = ZeroTheme.colors.accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp, horizontal = 2.dp),
             )
         }
     }
@@ -275,14 +286,21 @@ fun LazyGridScope.pagedComics(
     onOpen: (ComicCard) -> Unit,
     onRetry: () -> Unit,
     onLongPress: ((ComicCard) -> Unit)? = null,
+    showSource: Boolean = false,
 ) {
     if (state.items.isEmpty() && state.loading && state.error == null) {
         comicGridSkeleton()
         return
     }
-    items(state.items, key = { it.id }) { comic ->
+    items(state.items, key = { it.uid }) { comic ->
         Box(Modifier.animateItem()) {
-            ComicTile(comic, onClick = { onOpen(comic) }, onLongPress = onLongPress?.let { { it(comic) } }, hero = true)
+            ComicTile(
+                comic = comic,
+                onClick = { onOpen(comic) },
+                onLongPress = onLongPress?.let { { it(comic) } },
+                hero = true,
+                sourceLabel = if (showSource) sourceDisplayName(comic.sourceId) else null,
+            )
         }
     }
     item(key = if (state.items.isEmpty()) "footer:empty" else "footer", span = { GridItemSpan(maxLineSpan) }) {

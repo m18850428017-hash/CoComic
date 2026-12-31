@@ -9,7 +9,7 @@ import org.w3c.dom.Element
 
 class StringResourcesTest {
     private val moduleRoots = listOf(File("src/main/res"), File("../kit/src/main/res"))
-    private val locales = listOf("values-zh", "values-ru")
+    private val locales = listOf("values-zh")
     private val placeholder = Regex("%\\d+\\$[a-zA-Z]")
 
     private fun strings(file: File): Map<String, String> {

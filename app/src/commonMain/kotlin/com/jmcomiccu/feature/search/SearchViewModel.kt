@@ -3,6 +3,17 @@ package com.jmcomiccu.feature.search
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.jmcomiccu.core.AppContainer
+import com.jmcomiccu.comic.ComicPage
+import com.jmcomiccu.comic.ComicService
+import com.jmcomiccu.comic.SourceId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import com.jmcomiccu.R
 import com.jmcomiccu.comic.ComicCard
 import com.jmcomiccu.comic.ComicPager
@@ -43,6 +54,73 @@ data class SearchChart(
     val loading: Boolean = true,
     val error: String? = null,
 )
+
+/** Paged aggregate search across every built-in network source; one source failing does not block the rest. */
+class AggregateSearchViewModel(
+    private val container: AppContainer,
+) : ViewModel() {
+    private val request = MutableStateFlow(SearchRequest())
+    private val mutablePartialFailed = MutableStateFlow(false)
+    private val pager = ComicPager(viewModelScope) { page ->
+        val query = request.value.query
+        if (query.isBlank()) return@ComicPager Outcome.Ok(ComicPage(emptyList(), null))
+        val eligible = SourceId.network.mapNotNull { id ->
+            val entry = container.registry.entry(id) ?: return@mapNotNull null
+            if (entry.capabilities.loginRequired && container.accountFor(id).account.value == null) return@mapNotNull null
+            val source = entry.service as? ComicSource ?: return@mapNotNull null
+            id to source
+        }
+        if (eligible.isEmpty()) return@ComicPager Outcome.Err("没有可用图源")
+        val order = request.value.order.value
+        val outcomes = coroutineScope {
+            eligible.map { (id, source) ->
+                async {
+                    id to try {
+                        source.search(query = query, order = order, page = page)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        Outcome.Err(error.message.orEmpty())
+                    }
+                }
+            }.awaitAll()
+        }
+        val cards = mutableListOf<ComicCard>()
+        val failed = mutableListOf<String>()
+        var anySuccess = false
+        for ((id, outcome) in outcomes) {
+            when (outcome) {
+                is Outcome.Ok -> {
+                    anySuccess = true
+                    cards.addAll(outcome.value.comics.map { if (it.sourceId == id) it else it.copy(sourceId = id) })
+                }
+                is Outcome.Err -> failed.add(id.key)
+            }
+        }
+        mutablePartialFailed.value = failed.isNotEmpty() && anySuccess
+        if (!anySuccess) Outcome.Err("搜索失败") else Outcome.Ok(ComicPage(cards, null))
+    }
+
+    val submitted: StateFlow<SearchRequest> = request.asStateFlow()
+    val results: StateFlow<PagedState> = pager.state
+    val partialFailed: StateFlow<Boolean> = mutablePartialFailed.asStateFlow()
+
+    fun submit(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return
+        request.value = request.value.copy(query = trimmed)
+        pager.refresh(clear = true)
+    }
+
+    fun setOrder(order: SearchOrder) {
+        if (request.value.order == order) return
+        request.value = request.value.copy(order = order)
+        if (request.value.query.isNotEmpty()) pager.refresh(clear = true)
+    }
+
+    fun loadMore() = pager.loadMore()
+    fun retry() = pager.retry()
+}
 
 /** Paged search results, plus hot tags and a chart for the empty page. */
 class SearchViewModel(

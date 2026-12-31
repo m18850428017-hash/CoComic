@@ -93,6 +93,7 @@ import com.zeroui.kit.components.Text
 import com.zeroui.kit.components.TextButton
 import com.zeroui.kit.components.ZeroPageFrame
 import com.zeroui.kit.theme.ZeroTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
@@ -103,6 +104,7 @@ import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Read
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Router
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Download
 import top.yukonga.miuix.kmp.icon.symbol.Favorites
@@ -142,10 +144,24 @@ fun DetailScreen(
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
+    val links by container.comicLinks.links.collectAsStateWithLifecycle()
+    val relatedLink = links.firstOrNull { it.sourceId == sourceId && it.albumId == albumId }
+    var showRelated by rememberSaveable { mutableStateOf(false) }
     var showLogin by rememberSaveable { mutableStateOf(false) }
     if (showLogin) LoginDialog(onDismiss = { showLogin = false }, sourceId = sourceId)
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val fallbackText = stringResource(R.string.related_comic_fallback)
+    LaunchedEffect(state.error, relatedLink) {
+        if (state.error != null && relatedLink != null) {
+            val target = container.serviceFor(relatedLink.targetSourceId)
+            if (target.detail(relatedLink.targetAlbumId) is Outcome.Ok) {
+                snackbar.showSnackbar(fallbackText)
+                delay(700)
+                onNavigate(AppRoute.AlbumDetail(relatedLink.targetAlbumId, relatedLink.targetSourceId.key))
+            }
+        }
+    }
     val addedText = stringResource(R.string.detail_favorite_added)
     val removedText = stringResource(R.string.detail_favorite_removed)
     val likedText = stringResource(R.string.detail_liked)
@@ -200,6 +216,13 @@ fun DetailScreen(
             actions = {
                 val loaded = state.detail
                 if (loaded != null) {
+                    IconButton(onClick = { showRelated = true }) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Router.vector(),
+                            contentDescription = stringResource(R.string.related_comic),
+                            tint = if (relatedLink != null) ZeroTheme.colors.accent else ZeroTheme.colors.content,
+                        )
+                    }
                     IconButton(onClick = { showMore = true }) {
                         Icon(
                             imageVector = MiuixIcons.Symbol.More.vector(),
@@ -302,6 +325,20 @@ fun DetailScreen(
             }
             Spacer(Modifier.height(16.dp))
         }
+    }
+    if (showRelated && detail != null) {
+        RelatedComicSheet(
+            sourceId = sourceId,
+            albumId = albumId,
+            title = detail.title,
+            currentDetail = detail,
+            onDismiss = { showRelated = false },
+            onNavigate = { targetAlbumId, targetSourceKey ->
+                showRelated = false
+                onNavigate(AppRoute.AlbumDetail(targetAlbumId, targetSourceKey))
+            },
+            onMessage = { message -> scope.launch { snackbar.showSnackbar(message.ifBlank { failedText }) } },
+        )
     }
     if (showMore && detail != null) {
         AlbumMoreSheet(

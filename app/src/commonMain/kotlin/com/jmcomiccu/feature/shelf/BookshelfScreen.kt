@@ -143,13 +143,9 @@ fun BookshelfScreen(onNavigate: (AppRoute) -> Unit, onBack: (() -> Unit)? = null
     val toggle: (String) -> Unit = { id -> selected = if (id in selected) selected - id else selected + id }
 
     val defaultName = stringResource(R.string.shelf_default_group)
-    val tabs = listOf(stringResource(R.string.shelf_all)) + if (shelf.groups.isEmpty()) emptyList() else listOf(defaultName) + shelf.groups
+    val tabs = listOf(defaultName) + shelf.groups
     val current = tab.coerceIn(0, tabs.lastIndex)
-    val group: String? = when {
-        current == 0 -> null
-        current == 1 -> ""
-        else -> shelf.groups.getOrNull(current - 2)
-    }
+    val group: String = if (current == 0) "" else shelf.groups.getOrNull(current - 1).orEmpty()
     val lastRead = remember(records) { records.associate { it.uid to it.updatedAt } }
     val albums = remember(shelf, group, sort, lastRead) { sortShelf(shelf.albumsIn(group), sort, lastRead) }
     LaunchedEffect(shelf) { selected = selected.filterTo(mutableSetOf()) { shelf.albumByUid(it) != null } }

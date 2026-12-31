@@ -41,7 +41,7 @@ private func loadSummary() -> ShelfSummary? {
 private func localized(_ key: String) -> String {
     let language = Locale.preferredLanguages.first ?? "en"
     let code: String
-    if language.hasPrefix("zh") { code = "zh" } else if language.hasPrefix("ru") { code = "ru" } else { code = "en" }
+    if language.hasPrefix("zh") { code = "zh" } else { code = "en" }
     switch (code, key) {
     case ("zh", "widget_name"): return "书架更新"
     case ("zh", "widget_description"): return "书架里有新章节的作品"
@@ -50,13 +50,6 @@ private func localized(_ key: String) -> String {
     case ("zh", "widget_updates"): return "%d 部作品有更新"
     case ("zh", "widget_checked"): return "%@ 检查"
     case ("zh", "widget_open_hint"): return "打开应用即可检查更新"
-    case ("ru", "widget_name"): return "Обновления полки"
-    case ("ru", "widget_description"): return "Альбомы с полки, у которых вышли новые главы"
-    case ("ru", "widget_empty"): return "Полка пуста"
-    case ("ru", "widget_no_updates"): return "Новых глав нет"
-    case ("ru", "widget_updates"): return "Обновлено альбомов: %d"
-    case ("ru", "widget_checked"): return "Проверено %@"
-    case ("ru", "widget_open_hint"): return "Откройте приложение для проверки обновлений"
     case (_, "widget_name"): return "Bookshelf updates"
     case (_, "widget_description"): return "Albums on your bookshelf with new chapters"
     case (_, "widget_empty"): return "Bookshelf is empty"

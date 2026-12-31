@@ -31,6 +31,7 @@ import com.jmcomiccu.comic.createComicCore
 import com.jmcomiccu.data.AccountRepository
 import com.jmcomiccu.data.BlockedWords
 import com.jmcomiccu.data.CheckInRepository
+import com.jmcomiccu.data.ComicLinkRepository
 import com.jmcomiccu.data.CredentialVault
 import com.jmcomiccu.data.FileTextStore
 import com.jmcomiccu.data.KeystoreCredentialVault
@@ -353,6 +354,9 @@ class AppContainer(context: AppContext) {
     }
     val history: ReadingHistoryRepository by lazy {
         ReadingHistoryRepository(SharedPreferencesTextStore(appContext, UserPreferences, "reading_history"))
+    }
+    val comicLinks: ComicLinkRepository by lazy {
+        ComicLinkRepository(SharedPreferencesTextStore(appContext, UserPreferences, "comic_links"))
     }
     val novelProgress: NovelProgressRepository by lazy {
         NovelProgressRepository(SharedPreferencesTextStore(appContext, UserPreferences, "novel_progress"))

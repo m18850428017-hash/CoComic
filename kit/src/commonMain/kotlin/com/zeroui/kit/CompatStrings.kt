@@ -9,7 +9,6 @@ import kotlin.math.roundToInt
 enum class AppLanguage(val code: String) {
     En("en"),
     Zh("zh"),
-    Ru("ru"),
 }
 
 /** Current UI language. Read by [androidx.compose.ui.res.stringResource] so text recomposes on change. */
@@ -19,10 +18,9 @@ object LanguageState {
     fun fromSetting(setting: Int, systemTag: String = "en"): AppLanguage = when (setting) {
         1 -> AppLanguage.Zh
         2 -> AppLanguage.En
-        3 -> AppLanguage.Ru
+        // old setting 3 (Russian) falls back to system language
         else -> when {
             systemTag.startsWith("zh", ignoreCase = true) -> AppLanguage.Zh
-            systemTag.startsWith("ru", ignoreCase = true) -> AppLanguage.Ru
             else -> AppLanguage.En
         }
     }
@@ -43,7 +41,6 @@ object StringRegistry {
                 val values = when (language) {
                     AppLanguage.En -> table.EN
                     AppLanguage.Zh -> table.ZH
-                    AppLanguage.Ru -> table.RU
                 }
                 val template = values.getOrNull(offset) ?: table.EN.getOrNull(offset) ?: return null
                 return formatTemplate(template, args)
