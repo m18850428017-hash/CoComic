@@ -59,70 +59,42 @@ Please align Skiko dependencies to the same version. If possible, avoid direct S
 > Task :app:kmpPartiallyResolvedDependenciesChecker
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
 
-> Task :platform:downloadKotlinNativeDistribution
+> Task :core:downloadKotlinNativeDistribution
 Kotlin/Native bundle directory /home/runner/.konan/kotlin-native-prebuilt-linux-x86_64-2.4.21 is not empty. Native bundle files will be overwritten.
 
-> Task :kit:downloadKotlinNativeDistribution
-> Task :core:downloadKotlinNativeDistribution
 > Task :app:downloadKotlinNativeDistribution
 > Task :app:convertXmlValueResourcesForAppleMain NO-SOURCE
+> Task :app:copyNonXmlValueResourcesForAppleMain NO-SOURCE
+> Task :kit:downloadKotlinNativeDistribution
+> Task :app:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :platform:downloadKotlinNativeDistribution
+> Task :app:prepareComposeResourcesTaskForAppleMain NO-SOURCE
+> Task :app:generateResourceAccessorsForAppleMain SKIPPED
 > Task :app:copyNonXmlValueResourcesForCommonMain NO-SOURCE
 > Task :app:convertXmlValueResourcesForIosArm64Main NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForAppleMain NO-SOURCE
-> Task :app:convertXmlValueResourcesForCommonMain NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForIosArm64Main NO-SOURCE
-> Task :app:prepareComposeResourcesTaskForAppleMain NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForCommonMain NO-SOURCE
 > Task :app:generateResourceAccessorsForCommonMain SKIPPED
-> Task :app:generateResourceAccessorsForAppleMain SKIPPED
+> Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
+> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
+> Task :app:convertXmlValueResourcesForNativeMain NO-SOURCE
 > Task :app:prepareComposeResourcesTaskForIosArm64Main NO-SOURCE
 > Task :app:generateResourceAccessorsForIosArm64Main SKIPPED
 > Task :app:generateComposeResClass SKIPPED
-> Task :app:generateExpectResourceCollectorsForCommonMain SKIPPED
-> Task :app:convertXmlValueResourcesForIosMain NO-SOURCE
-> Task :app:convertXmlValueResourcesForNativeMain NO-SOURCE
-> Task :app:copyNonXmlValueResourcesForIosMain NO-SOURCE
 > Task :app:copyNonXmlValueResourcesForNativeMain NO-SOURCE
-> Task :app:prepareComposeResourcesTaskForNativeMain NO-SOURCE
-> Task :app:generateResourceAccessorsForNativeMain SKIPPED
-> Task :core:exportCrossCompilationMetadataForIosArm64ApiElements
+> Task :app:generateExpectResourceCollectorsForCommonMain SKIPPED
 > Task :app:prepareComposeResourcesTaskForIosMain NO-SOURCE
 > Task :app:generateResourceAccessorsForIosMain SKIPPED
+> Task :app:prepareComposeResourcesTaskForNativeMain NO-SOURCE
+> Task :app:generateResourceAccessorsForNativeMain SKIPPED
 > Task :app:generateActualResourceCollectorsForIosArm64Main SKIPPED
+> Task :core:exportCrossCompilationMetadataForIosArm64ApiElements
 > Task :kit:exportCrossCompilationMetadataForIosArm64ApiElements
 > Task :platform:compileKotlinIosArm64 FROM-CACHE
 > Task :kit:compileKotlinIosArm64 FROM-CACHE
-
-> Task :core:compileKotlinIosArm64
-w: file:///home/runner/work/CoComic/CoComic/core/src/commonMain/kotlin/io/kazusa/jmcomic/core/network/ApiResponseDecoder.kt:120:204 'when' is exhaustive so 'else' is redundant here.
-
-> Task :app:compileKotlinIosArm64
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/CopyMangaRepository.kt:66:50 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/CopyMangaRepository.kt:239:58 Unnecessary safe call on a non-null receiver of type 'String'.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/CopyMangaRepository.kt:279:50 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/CopyMangaRepository.kt:666:48 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/CopyMangaRepository.kt:730:52 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/CopyMangaRepository.kt:742:49 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/CopyMangaRepository.kt:785:51 Elvis operator (?:) always returns the left operand of non-nullable type 'String'.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/ExtraSourceSupport.kt:312:100 Unnecessary safe call on a non-null receiver of type 'Exception'.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/ExtraSourceSupport.kt:387:96 Unnecessary safe call on a non-null receiver of type 'Exception'.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/HipmhRepository.kt:416:37 Redundant call of conversion method.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/ImageLoaderSetup.kt:47:26 This declaration needs opt-in. Its usage should be marked with '@coil3.annotation.DelicateCoilApi' or '@OptIn(coil3.annotation.DelicateCoilApi::class)'
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/comic/PicaRepository.kt:413:9 Expression is unused.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/data/AppServices.kt:81:63 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/data/DetailedLog.kt:24:39 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/data/stats/ReadingTimeRepository.kt:26:51 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/feature/community/TagFavoritesScreen.kt:115:28 Unnecessary safe call on a non-null receiver of type 'UserAccount'.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/feature/settings/AppearanceExtras.kt:95:59 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/feature/settings/BackupPage.kt:149:59 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/platform/DateText.kt:50:64 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/platform/DateText.kt:53:49 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/CoComic/CoComic/app/src/commonMain/kotlin/com/jmcomiccu/platform/DateTimeCompat.kt:9:65 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/data/PlatformFormat.ios.kt:37:79 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/data/PlatformFormat.ios.kt:46:79 'fun currentSystemDefault(): TimeZone' is deprecated. Use TimeZoneContext.System.currentTimeZone instead.
-w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/platform/ImagePlatform.ios.kt:156:36 This declaration needs opt-in. Its usage should be marked with '@kotlinx.cinterop.BetaInteropApi' or '@OptIn(kotlinx.cinterop.BetaInteropApi::class)'
-w: file:///home/runner/work/CoComic/CoComic/app/src/iosMain/kotlin/com/jmcomiccu/platform/ImagePlatform.ios.kt:170:97 Elvis operator (?:) always returns the left operand of non-nullable type 'UIImage'.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798692036838.json
+> Task :core:compileKotlinIosArm64 FROM-CACHE
+> Task :app:compileKotlinIosArm64 FROM-CACHE
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798692163605.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/CoComic/CoComic/build/reports/problems/problems-report.html
 
@@ -132,6 +104,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 59s
-17 actionable tasks: 15 executed, 2 from cache
+BUILD SUCCESSFUL in 20s
+17 actionable tasks: 13 executed, 4 from cache
 Configuration cache entry stored.
