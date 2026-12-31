@@ -106,6 +106,27 @@ class KmoeRepository(
             ?: Regex("""(?is)<meta[^>]+property="og:image"[^>]+content="([^"]+)"|(?is)<meta[^>]+content="([^"]+)"[^>]+property="og:image"""").find(html)
                 ?.groupValues?.drop(1)?.firstOrNull { it.isNotBlank() }.orEmpty()
         ExtraImageHosts.remember(SourceId.Kmoe, cover)
+        val chapters = mutableListOf<ComicChapter>()
+        val dataHash = Regex("""book_data\.php\?h=([0-9A-Za-z]+)""").find(html)?.groupValues?.get(1)
+        if (!dataHash.isNullOrBlank()) {
+            val dataHeaders = headers + ("Referer" to "$base/m/c/$id.htm")
+            val dataRes = http.getResilient(
+                primaryUrl = "$base/book_data.php?h=$dataHash",
+                headers = dataHeaders,
+                tag = "kmoe-volumes",
+                attempts = 2,
+            )
+            if (dataRes.ok) {
+                Regex("""volinfo=([^"]+)""").findAll(dataRes.body).forEachIndexed { index, match ->
+                    val fields = match.groupValues[1].split(',')
+                    if (fields.size < 6) return@forEachIndexed
+                    val volId = fields[0].trim().ifBlank { return@forEachIndexed }
+                    val number = fields[4].trim().toIntOrNull() ?: (index + 1)
+                    val volName = fields[5].trim().ifBlank { "第${index + 1}卷" }
+                    chapters.add(ComicChapter(id = volId, number = number, name = volName))
+                }
+            }
+        }
         val detail = ComicDetail(
             id = id,
             title = title,
@@ -119,7 +140,7 @@ class KmoeRepository(
             tags = emptyList(),
             works = emptyList(),
             actors = emptyList(),
-            chapters = emptyList(),
+            chapters = chapters,
             related = emptyList(),
             favorite = false,
             liked = false,
@@ -130,7 +151,7 @@ class KmoeRepository(
     }
 
     override suspend fun chapter(chapterId: String): Outcome<ReaderChapter> =
-        Outcome.Err("Kmoe 仅提供电子书下载，暂不支持在线阅读")
+        Outcome.Err("Kmoe 仅提供电子书下载，需登录官网下载，暂不支持在线阅读")
 
     override suspend fun lines(): Outcome<LineState> = runCatchingSource {
         val res = http.getResilient("$base/m/idx.php", headers = headers, tag = "kmoe-probe", attempts = 2)

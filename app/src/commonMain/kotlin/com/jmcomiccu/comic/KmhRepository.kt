@@ -76,7 +76,8 @@ class KmhRepository(
     }
 
     override suspend fun browse(category: String, order: String, time: String, page: Int): Outcome<ComicPage> = runCatchingSource {
-        val path = category.ifBlank { "/home" }.let { if (it.startsWith("/")) it else "/$it" }
+        val rawCategory = category.trim().takeUnless { it.isBlank() || it == "0" } ?: "/home"
+        val path = rawCategory.let { if (it.startsWith("/")) it else "/$it" }
         val withPage = if (page <= 1) path else if (path.contains("?")) "$path&page=$page" else "$path?page=$page"
         ComicPage(parseCards(fetch(withPage, "kmh-browse")), null)
     }
@@ -102,7 +103,7 @@ class KmhRepository(
         val author = Regex("""作者：([^"\\<]+)""").find(rsc)?.groupValues?.get(1)?.trim().orEmpty()
         val tags = Regex(""""href":"/tag\?value=([^"]+)"""").findAll(rsc).map { jsonString(it.groupValues[1]) }.distinct().take(10).toList()
 
-        val dataMarker = Regex(""""comicID":"[0-9a-f]{24}","data":\["""").find(rsc)
+        val dataMarker = Regex("\"comicID\":\"[0-9a-f]{24}\",\"data\":\\[").find(rsc)
         val chapters = mutableListOf<Pair<Int, ComicChapter>>()
         if (dataMarker != null) {
             val start = rsc.indexOf('[', dataMarker.range.first)
@@ -157,7 +158,7 @@ class KmhRepository(
             val url = item.str("url") ?: return@mapNotNull null
             ExtraImageHosts.remember(SourceId.Kmh, url)
             (item.int("sortIndex") ?: 0) to url
-        }.sortedBy { it.first }.map { it.second }.distinct()
+        }.sortedBy { it.first }.distinctBy { it.first }.map { it.second }
         if (urls.isEmpty()) throw Exception("该章节没有可显示的页面")
         val pages = newSourcePages(urls, SourceId.Kmh)
         ReaderChapter(chapterId, pages, SourceId.Kmh).also { chapterCache.put(chapterId, it) }

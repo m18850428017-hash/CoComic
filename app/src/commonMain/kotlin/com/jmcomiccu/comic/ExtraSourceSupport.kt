@@ -72,7 +72,11 @@ internal object ExtraImageHosts {
             "Accept-Encoding" to "identity",
         )
         SourceId.Gmh -> mapOf("User-Agent" to ExtraBrowserUa, "Referer" to refererOf(sourceId, "https://m.g-mh.org/"))
-        SourceId.Manga18 -> mapOf("User-Agent" to ExtraBrowserUa, "Referer" to refererOf(sourceId, "https://manga18.club/"))
+        SourceId.Manga18 -> mapOf(
+            "User-Agent" to "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+            "Referer" to refererOf(sourceId, "https://manga18.club/"),
+            "Accept-Language" to "en-US,en;q=0.9",
+        )
         SourceId.Aedex -> mapOf("User-Agent" to ExtraBrowserUa, "Referer" to refererOf(sourceId, "https://aedexnox.com/"))
         else -> emptyMap()
     }
@@ -151,9 +155,9 @@ internal class SimpleHttpClient(
         }
     }
 
-    private fun execute(builder: Request.Builder): SimpleResponse {
+    private fun execute(builder: Request.Builder, applyDefaultUserAgent: Boolean = true): SimpleResponse {
         val cookie = cookieHeader()
-        builder.header("User-Agent", userAgent)
+        if (applyDefaultUserAgent) builder.header("User-Agent", userAgent)
         if (cookie != null) builder.header("Cookie", cookie)
         val request = builder.build()
         return try {
@@ -173,10 +177,11 @@ internal class SimpleHttpClient(
     fun get(url: String, headers: Map<String, String> = emptyMap(), tag: String = "scraper"): SimpleResponse {
         val builder = Request.Builder().url(url).get()
         headers.forEach { (k, v) -> builder.header(k, v) }
+        val hasCustomUserAgent = headers.keys.any { it.equals("User-Agent", ignoreCase = true) }
         val started = platformCurrentTimeMillis()
         DetailedLog.log("HTTP", "REQ [$tag] GET $url")
         return try {
-            val response = execute(builder)
+            val response = execute(builder, applyDefaultUserAgent = !hasCustomUserAgent)
             val elapsed = platformCurrentTimeMillis() - started
             DetailedLog.log(
                 "HTTP",

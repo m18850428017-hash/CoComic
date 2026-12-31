@@ -1,12 +1,13 @@
 package com.jmcomiccu.comic
 
 import io.kazusa.jmcomic.core.api.HomePromoteSection
+import kotlinx.coroutines.delay
 
 /** Manga18 browse tabs. */
 val Manga18BrowseTabs: List<Pair<String, String>> = listOf(
-    "最新" to "/list-manga?order_by=lastest",
-    "最热" to "/list-manga?order_by=views",
-    "最新更新" to "/list-manga?order_by=lastest",
+    "最新" to "latest",
+    "最热" to "views",
+    "最新更新" to "latest_update",
 )
 
 /** Manga18 (manga18.club): English adult manhwa site with server-rendered pages. */
@@ -34,10 +35,30 @@ class Manga18Repository(
         return words.any { it.isNotBlank() && (card.title.contains(it, true) || card.author.contains(it, true)) }
     }
 
+    private fun isChallenge(body: String): Boolean =
+        body.contains("Just a moment") || body.contains("Attention Required") || body.contains("cf-challenge")
+
     private suspend fun fetch(path: String, tag: String): String {
-        val res = http.getResilient("$base$path", headers = headers, tag = tag, attempts = 4)
-        if (!res.ok) throw Exception("页面请求失败（${res.status}）")
-        return res.body
+        var lastError: Exception? = null
+        for (attempt in 0 until 5) {
+            val res = try {
+                http.getResilient("$base$path", headers = headers, tag = tag, attempts = 1)
+            } catch (error: Exception) {
+                lastError = error
+                if (attempt < 4) delay(500L * (attempt + 1))
+                continue
+            }
+            if (res.ok && !isChallenge(res.body)) return res.body
+            val challenge = isChallenge(res.body) || res.status == 403
+            lastError = if (challenge) {
+                Exception("Manga18 被 Cloudflare 验证拦截，请稍后重试")
+            } else {
+                Exception("页面请求失败（${res.status}）")
+            }
+            if (!challenge && res.status != 429 && res.status !in 500..599) break
+            if (attempt < 4) delay(500L * (attempt + 1))
+        }
+        throw lastError ?: Exception("页面请求失败")
     }
 
     private fun parseCards(html: String): List<ComicCard> {
@@ -62,18 +83,16 @@ class Manga18Repository(
 
     override suspend fun browse(category: String, order: String, time: String, page: Int): Outcome<ComicPage> = runCatchingSource {
         val path = when (category) {
-            "latest", "最新更新", "" -> "/list-manga?order_by=lastest"
-            "views", "最热" -> "/list-manga?order_by=views"
-            else -> category.ifBlank { "/list-manga?order_by=lastest" }
+            "views", "最热" -> "/list-manga/$page?order_by=views"
+            else -> "/list-manga/$page"
         }
-        val url = if (page <= 1) path else if (path.contains("?")) "$path&page=$page" else "$path?page=$page"
-        ComicPage(parseCards(fetch(url, "manga18-list")), null)
+        ComicPage(parseCards(fetch(path, "manga18-list")), null)
     }
 
     override suspend fun search(query: String, order: String, page: Int): Outcome<ComicPage> = runCatchingSource {
         val q = query.trim()
         if (q.isEmpty()) return@runCatchingSource ComicPage(emptyList(), 0)
-        val path = "/list-manga?search=${percentEncodeValue(q)}" + if (page > 1) "&page=$page" else ""
+        val path = "/list-manga/$page?search=${percentEncodeValue(q)}"
         ComicPage(parseCards(fetch(path, "manga18-search")), null)
     }
 

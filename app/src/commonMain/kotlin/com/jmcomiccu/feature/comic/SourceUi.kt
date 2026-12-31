@@ -4,6 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -82,22 +88,30 @@ fun SourceSwitcher(modifier: Modifier = Modifier) {
     }
     if (open) {
         ManagedBottomSheet(onDismiss = { open = false }, title = stringResource(R.string.source_switch_title)) {
-            ListSection(title = stringResource(R.string.source_switch_title)) {
-                SourceId.network.forEach { id ->
-                    ListRow(
-                        title = sourceDisplayName(id),
-                        endActions = {
-                            if (id == current) {
-                                Icon(
-                                    imageVector = MiuixIcons.Symbol.Ok.vector(),
-                                    contentDescription = null,
-                                    tint = ZeroTheme.colors.accent,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        },
-                        onClick = { close { container.switchSource(id) } },
-                    )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 16.dp),
+            ) {
+                ListSection(title = stringResource(R.string.source_switch_title)) {
+                    SourceId.network.forEach { id ->
+                        ListRow(
+                            title = sourceDisplayName(id),
+                            endActions = {
+                                if (id == current) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Symbol.Ok.vector(),
+                                        contentDescription = null,
+                                        tint = ZeroTheme.colors.accent,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            },
+                            onClick = { close { container.switchSource(id) } },
+                        )
+                    }
                 }
             }
         }
